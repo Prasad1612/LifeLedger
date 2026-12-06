@@ -11,22 +11,31 @@ Plan your day, build habits, track goals, journal every trade, manage money and 
 
 | Area | What you get |
 |---|---|
-| ⚡ **Dashboard** | Daily mindset quote, today's market plan, task & habit score, goals progress, risk & money status, week view, overdue warnings |
+| ⚡ **Dashboard** | All-round daily score, recent activity from every tab, 12 live tiles (Diary, Checklists, Watchlist, Market Knowledge, Trading Styles, Market Plan, Goals, Money, Trades, Learning, Strengths, Notes), daily mindset quote, today's market plan, task & habit score, goals progress, risk & money status, week view, overdue warnings |
 | 🎯 **Goals** | Milestones, progress history, linked habits, tap-to-expand cards, duplicate goal |
 | 🔥 **Habits** | Weekly consistency grid, streaks, drag to reorder, daily reminders |
+| 📔 **Diary** | Real notebook with page-flip. Left page = previous day, right page = selected day split into Morning / Afternoon / Evening / Night. Rich text (headings, sub-headings, bold, highlight, colours, bullets, checklists), mood, special-day ribbon, calendar + search, full look customisation |
 | 📋 **Daily Plans** | Tasks with priority, time of day, repeat (daily / weekdays / weekly / monthly / yearly / custom days), bulk actions for overdue tasks |
 | 🗺️ **Market Plan** | Pre-market bull / bear / neutral scenarios, key levels, post-market analysis, duplicate plan |
+| 🏛️ **Market** (hub) | One tab with four sub-tabs: Checklists, Watchlist, Trading Styles and Market Knowledge |
+| ✅ **Checklists** | Day, Trading and time-based Market Analysis checklists. Daily / weekly / monthly / yearly, tick boxes, notes, auto-create for the next period, copy / duplicate |
+| ⭐ **Watchlist** | Search F&O stocks, reason for adding, 11-star bearish ↔ neutral ↔ bullish strength, evening review, hit rate |
+| 🧭 **Trading Styles** | Intraday / Swing / Long-term plans by bullish, bearish or sideways market, for Stocks, Futures, Options Buyer or Options Writer (CE / PE), with rating, confidence, improvements and results log |
+| 🎓 **Market Knowledge** | Daily "what I learned", institution and algo thinking, tags, recall mode with spaced review, learning streak |
 | 📈 **Trading** | Risk settings, position-size calculator, strategies with pre-trade rule checklists, win / loss / drawdown stats |
 | 📓 **Trade Journal** | Live and Paper trades, ongoing trades with live P&L, filters, R:R, duplicate trade |
 | 💰 **Money Tracker** | Income & expenses, categories, budgets, calendar heatmap, duplicate entry |
 | 🧘 **Psychology & ✨ Motivation** | Your own rules and quotes that rotate on the dashboard |
 | 🧠 **Learning** | Searchable learning journal with tags |
-| 📊 **Analytics** | Task / habit trends, P&L curve, drawdown, activity heatmap, pie charts |
+| 📊 **Analytics** | All-tabs section (daily score, diary words & mood, knowledge, checklists, watchlist bias, strategies, market-plan follow rate, money, all-activity heatmap), task / habit trends, P&L curve, drawdown, activity heatmap, pie charts |
+| 🧾 **Log** | Last 150 activities (added / edited / deleted / completed) across every tab, filter + search, tap an entry to jump to that item. Stored locally and synced to your Sheet |
 | 📅 **Calendar** | Tasks, habits, trades and money in one monthly view |
 | 💪 **Strengths** | Strengths & weaknesses with a self-assessment radar |
 | 📝 **Notes** | Colourful sticky-note board |
 
 ### Quality-of-life
+- 📴 **Offline mode**: a header pill and banner show when the internet is gone. Keep editing; changes are saved on the device and uploaded to your Sheet automatically when you are back online
+- ☁️ **Automatic sync, no prompts**: opening the app pulls the Sheet to the device; if unsent offline changes exist they are merged with the Sheet and uploaded instead; every edit uploads a moment later
 - 🌙 Dark / ☀️ Light theme
 - 🔎 Global search
 - ↺ **Popup recovery**: if a popup closes by accident, your half-filled details come back automatically; the **↺** button resets it to a fresh form

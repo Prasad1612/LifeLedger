@@ -1074,7 +1074,7 @@
 .dy-li.sel{border-color:var(--accent);background:rgba(59,130,246,.1)}
 .dy-li .t{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600}
 .dy-li .t small{margin-left:auto;font-weight:400;color:var(--text3);font-size:10px}
-.dy-li .s{font-size:11px;color:var(--text2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.dy-li .s{font-size:11px;color:var(--text2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
 .dy-li mark{background:rgba(250,204,21,.4);color:inherit;border-radius:2px}
 .dy-dots{display:inline-flex;gap:2px}
 .dy-dots i{width:6px;height:6px;border-radius:50%;background:var(--border)}
@@ -1309,6 +1309,38 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
     .grid-5 > .card, .grid-4 > .card { padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
     .grid-5 > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
+
+  /* ── Strengths & Weaknesses visualization ── */
+  .sw-viz-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .sw-viz-title{font-weight:700;font-size:14px;color:var(--text)}
+  .sw-seg{display:inline-flex;background:var(--bg4);border-radius:8px;padding:3px;gap:2px}
+  .sw-seg button{border:0;background:transparent;color:var(--text2);font:inherit;font-size:12px;font-weight:600;padding:6px 14px;border-radius:6px;cursor:pointer;white-space:nowrap}
+  .sw-seg button.active{background:var(--accent);color:#fff}
+  .sw-viz-body{display:grid;grid-template-columns:minmax(300px,1.15fr) 1fr;gap:28px;align-items:center}
+  .sw-viz-chart{position:relative;width:100%;height:330px;min-width:0}
+  .sw-viz-chart canvas{width:100%;height:100%;display:block}
+  .sw-viz-side{min-width:0}
+  .sw-bal{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .sw-bal-bar{flex:1;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg4)}
+  .sw-bal-bar i{display:block;height:100%}
+  .sw-bal-val{font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono,monospace);white-space:nowrap}
+  .sw-bal-cap{font-size:10.5px;color:var(--text3);margin-bottom:12px}
+  .sw-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-bottom:12px}
+  .sw-key span i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .sw-row{display:grid;grid-template-columns:104px 1fr 78px;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:12px}
+  .sw-row:first-of-type{border-top:0}
+  .sw-cat{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw-mini{display:flex;flex-direction:column;gap:4px}
+  .sw-track{height:5px;border-radius:3px;background:var(--bg4);overflow:hidden}
+  .sw-track i{display:block;height:100%;border-radius:3px}
+  .sw-vals{text-align:right;font-family:var(--mono,monospace);font-size:11px;white-space:nowrap}
+  @media (max-width:768px){
+    .sw-viz-body{grid-template-columns:1fr;gap:16px}
+    .sw-viz-chart{height:290px}
+    .sw-seg{width:100%}
+    .sw-seg button{flex:1;padding:8px 6px}
+    .sw-row{grid-template-columns:92px 1fr 70px}
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -1317,7 +1349,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 
 <!-- HEADER -->
 <header class="header">
-  <div class="logo">Life Ledger <span>/ v3.0</span></div>
+  <div class="logo">Life Ledger <span>/ v1.0</span></div>
   <div class="header-date" id="headerDate"></div>
   <div class="header-clock" id="headerClock">⏱ --:--:--</div>
   <span class="net-pill on" id="netBadge" onclick="netInfo()" title="Tap for connection &amp; sync status"><span class="nd"></span><span class="nt">🟢 Online</span></span>
@@ -1924,12 +1956,19 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
     <div class="stat-card"><div class="stat-value" id="sw-mastered-count" style="color:var(--accent)">0</div><div class="stat-label">Mastered</div></div>
   </div>
 
-  <!-- Radar Visualization -->
-  <div class="card" style="margin-bottom:20px;">
-    <div style="font-weight:700;font-size:14px;color:var(--text);margin-bottom:12px;">📊 Self-Assessment Radar</div>
-    <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;">
-      <canvas id="swRadarChart" width="280" height="280" style="flex-shrink:0;"></canvas>
-      <div id="swRadarLegend" style="flex:1;min-width:200px;"></div>
+  <!-- Self-Assessment visualization (Radar / Bar / Line) -->
+  <div class="card sw-viz-card" style="margin-bottom:20px;">
+    <div class="sw-viz-head">
+      <div class="sw-viz-title">📊 Self-Assessment</div>
+      <div class="sw-seg" id="swModeSeg" role="tablist" aria-label="Chart type">
+        <button type="button" data-mode="radar" onclick="setSWChartMode('radar')">🕸️ Radar</button>
+        <button type="button" data-mode="bar" onclick="setSWChartMode('bar')">📊 Bar</button>
+        <button type="button" data-mode="line" onclick="setSWChartMode('line')">📈 Line</button>
+      </div>
+    </div>
+    <div class="sw-viz-body">
+      <div class="sw-viz-chart" id="swChartWrap"><canvas id="swRadarChart"></canvas></div>
+      <div class="sw-viz-side" id="swRadarLegend"></div>
     </div>
   </div>
 
@@ -2048,12 +2087,21 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
   <div class="section-header">
     <div>
       <div class="section-title">🧾 Activity Log</div>
-      <div class="section-subtitle">Your last 150 activities. Tap one to jump straight to it. Saved on this device and synced to your Google Sheet.</div>
+      <div class="section-subtitle">Your recent activities (up to 150 stored). Tap one to jump straight to it. Saved on this device and synced to your Google Sheet.</div>
     </div>
   </div>
   <div class="card" style="margin-bottom:12px;">
-    <input class="form-input" id="logSearch" placeholder="🔎 Search activity…" oninput="logSetQ(this.value)">
-    <button class="alert-toggle" id="logFilterBtn" onclick="toggleLogFilters()" style="margin:10px 0 0;">Filters ▾</button>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <input class="form-input" id="logSearch" placeholder="🔎 Search activity…" oninput="logSetQ(this.value)" style="flex:1 1 200px;min-width:0;width:auto;">
+      <div id="logLimitRow" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);white-space:nowrap;">
+        <span>Show last</span>
+        <button type="button" class="log-chip" data-n="50" onclick="logSetLimit(50)">50</button>
+        <button type="button" class="log-chip" data-n="100" onclick="logSetLimit(100)">100</button>
+        <button type="button" class="log-chip" data-n="150" onclick="logSetLimit(150)">150</button>
+        <input class="form-input" id="logLimitInput" type="number" min="1" max="150" inputmode="numeric" placeholder="custom" style="width:76px;padding:4px 8px;font-size:12px;" onchange="logSetLimit(this.value)" onkeydown="if(event.key==='Enter'){logSetLimit(this.value);this.blur();}">
+      </div>
+      <button class="alert-toggle" id="logFilterBtn" onclick="toggleLogFilters()" style="margin:0;white-space:nowrap;">Filters ▾</button>
+    </div>
     <div class="log-chips" id="logChips"></div>
   </div>
   <div class="card">
@@ -2352,6 +2400,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
   <!-- Filters -->
   <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
     <select class="form-select" style="width:auto;padding:6px 12px;" id="mp-filter" onchange="renderMarketPlans()">
+      <option value="last7" selected>Last 7 Entries</option>
       <option value="all">All Plans</option>
       <option value="today">Today</option>
       <option value="week">This Week</option>
@@ -4211,6 +4260,7 @@ function renderMarketPlans() {
   if (filter === 'week') filtered = filtered.filter(p => p.date >= wStart);
   if (filter === 'month') filtered = filtered.filter(p => p.date >= mStart);
   filtered = [...filtered].sort((a,b) => b.date.localeCompare(a.date));
+  if (filter === 'last7') filtered = filtered.slice(0, 7);
   const container = document.getElementById('marketPlanList');
   if (!container) return;
   if (!filtered.length) {
@@ -4945,6 +4995,8 @@ function applyTheme(t) {
   const lb = document.getElementById('btn-light-theme');
   if (db) { db.className = t === 'dark' ? 'btn btn-primary' : 'btn btn-ghost'; }
   if (lb) { lb.className = t === 'light' ? 'btn btn-primary' : 'btn btn-ghost'; }
+  // canvas radar uses theme colours: redraw it when the theme changes
+  try { if (typeof renderSWRadar === 'function' && document.getElementById('swRadarChart') && typeof renderStrengths === 'function') renderStrengths(); } catch (e) {}
 }
 function setTheme(t) { applyTheme(t); }
 function toggleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
@@ -7040,86 +7092,166 @@ function renderStrengths() {
   renderSWRadar(items);
 }
 
+const SW_CORE = ['trading','mindset','discipline','technical','emotional','financial'];
+const SW_LABEL = {trading:'Trading',mindset:'Mindset',discipline:'Discipline',technical:'Technical',emotional:'Emotional',financial:'Financial',social:'Social',health:'Health',other:'Other'};
+const SW_ICON = {trading:'📈',mindset:'🧠',discipline:'🎯',technical:'⚙️',emotional:'❤️',social:'🤝',financial:'💰',health:'🏃',other:'📌'};
+
+function getSWMode() {
+  try { const m = localStorage.getItem('lifeos_sw_chart_mode'); if (m === 'bar' || m === 'line' || m === 'radar') return m; } catch (e) {}
+  return 'radar';
+}
+function setSWChartMode(m) {
+  try { localStorage.setItem('lifeos_sw_chart_mode', m); } catch (e) {}
+  renderSWRadar(DB.get('strengths'));
+}
+
 function renderSWRadar(items) {
   const canvas = document.getElementById('swRadarChart');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const cats = ['trading','mindset','discipline','technical','emotional','financial'];
-  const labels = ['Trading','Mindset','Discipline','Technical','Emotional','Financial'];
-  const W = canvas.width, H = canvas.height;
-  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 30;
-  ctx.clearRect(0,0,W,H);
+  items = items || [];
+  const mode = getSWMode();
+  document.querySelectorAll('#swModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 
-  const getStyle = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888';
-  const textColor = getStyle('--text');
-  const borderColor = getStyle('--border');
-  const n = cats.length;
-  const angle = i => (Math.PI*2*i/n) - Math.PI/2;
-
-  for (let ring = 1; ring <= 5; ring++) {
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = angle(i), rr = r*(ring/5);
-      i===0 ? ctx.moveTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr) : ctx.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = borderColor || '#333';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-  for (let i=0;i<n;i++){
-    const a=angle(i);
-    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
-    ctx.strokeStyle = borderColor||'#333'; ctx.lineWidth=1; ctx.stroke();
-  }
-
-  const sOnly = cats.map(c => {
-    const rel = items.filter(x=>x.category===c && x.type==='strength');
-    if (!rel.length) return 0;
-    return (rel.reduce((s,x)=>s+(x.rating||5),0)/rel.length)/10;
-  });
-  const wOnly = cats.map(c => {
-    const rel = items.filter(x=>x.category===c && x.type==='weakness');
-    if (!rel.length) return 0;
-    return (rel.reduce((s,x)=>s+(x.rating||5),0)/rel.length)/10;
-  });
-
-  const drawShape = (vals, color, fill) => {
-    ctx.beginPath();
-    vals.forEach((v,i) => {
-      const a = angle(i), rr = r*v;
-      i===0 ? ctx.moveTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr) : ctx.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr);
-    });
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  // categories: the 6 core ones always, plus any other category that has data
+  const cats = SW_CORE.concat(['social','health','other'].filter(c => items.some(x => x.category === c)));
+  const avg = (c, type) => {
+    const rel = items.filter(x => x.category === c && x.type === type);
+    return rel.length ? rel.reduce((a, x) => a + (x.rating || 5), 0) / rel.length : null;   // 0-10, null = no data
   };
-  drawShape(sOnly, '#22c55e', 'rgba(34,197,94,0.18)');
-  drawShape(wOnly, '#ef4444', 'rgba(239,68,68,0.15)');
+  const S = cats.map(c => avg(c, 'strength'));
+  const W = cats.map(c => avg(c, 'weakness'));
+  const labels = cats.map(c => SW_LABEL[c]);
+  const hasData = S.some(v => v !== null) || W.some(v => v !== null);
 
-  ctx.fillStyle = textColor||'#ccc';
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  labels.forEach((lb,i) => {
-    const a = angle(i), dist = r+18;
-    ctx.fillText(lb, cx+Math.cos(a)*dist, cy+Math.sin(a)*dist);
-  });
+  // ── canvas set-up (sharp on retina, follows container width) ──
+  const wrap = canvas.parentElement;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (w > 0 && h > 0) {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+    const textColor = css('--text') || '#ccc', subColor = css('--text3') || '#888';
+    const GREEN = '#22c55e', RED = '#ef4444';
+    const font = 'Space Grotesk, sans-serif';
+    if (mode === 'radar') swDrawRadar(ctx, w, h, labels, S, W, textColor, subColor, GREEN, RED, font);
+    else swDrawAxes(ctx, w, h, mode, labels, S, W, textColor, subColor, GREEN, RED, font);
+    if (!hasData) {
+      ctx.fillStyle = subColor; ctx.font = '12px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Add strengths & weaknesses to see your chart', w / 2, h / 2);
+    }
+  }
 
+  // ── side panel: balance bar + legend + per-category rows ──
+  const sCnt = items.filter(x => x.type === 'strength').length;
+  const wCnt = items.filter(x => x.type === 'weakness').length;
+  const tot = sCnt + wCnt;
+  const sPct = tot ? Math.round(sCnt / tot * 100) : 0, wPct = tot ? 100 - sPct : 0;
+  const fmt = v => v === null ? '–' : v.toFixed(1);
   const legend = document.getElementById('swRadarLegend');
   if (legend) legend.innerHTML = `
-    <div style="font-size:12px;color:var(--text2);line-height:1.9;">
-      <div><span style="display:inline-block;width:12px;height:12px;background:#22c55e;border-radius:2px;margin-right:6px;vertical-align:middle;"></span>Strengths avg rating</div>
-      <div><span style="display:inline-block;width:12px;height:12px;background:#ef4444;border-radius:2px;margin-right:6px;vertical-align:middle;"></span>Weaknesses avg rating</div>
-      <div style="margin-top:12px;font-size:11px;color:var(--text3);">
-        ${cats.map((c,i)=>`<div style="margin-bottom:4px;"><b>${labels[i]}:</b> 
-          <span style="color:var(--green);">S: ${sOnly[i]>0?(sOnly[i]*10).toFixed(1):'-'}</span> · 
-          <span style="color:var(--red);">W: ${wOnly[i]>0?(wOnly[i]*10).toFixed(1):'-'}</span></div>`).join('')}
+    <div class="sw-bal">
+      <div class="sw-bal-bar" title="Strengths ${sCnt} · Weaknesses ${wCnt}">
+        <i style="width:${sPct}%;background:var(--green);"></i><i style="width:${wPct}%;background:var(--red);"></i>
       </div>
-    </div>`;
+      <span class="sw-bal-val">${tot ? sPct + '/' + wPct : '–/–'}</span>
+    </div>
+    <div class="sw-bal-cap">Strengths vs weaknesses · ${sCnt} strengths, ${wCnt} weaknesses</div>
+    <div class="sw-key"><span><i style="background:#22c55e"></i>Strengths avg rating</span><span><i style="background:#ef4444"></i>Weaknesses avg rating</span></div>
+    ${cats.map((c, i) => `
+      <div class="sw-row">
+        <span class="sw-cat">${SW_ICON[c]} ${labels[i]}</span>
+        <div class="sw-mini">
+          <div class="sw-track"><i style="width:${S[i] === null ? 0 : S[i] * 10}%;background:var(--green);"></i></div>
+          <div class="sw-track"><i style="width:${W[i] === null ? 0 : W[i] * 10}%;background:var(--red);"></i></div>
+        </div>
+        <span class="sw-vals"><span style="color:var(--green);">S ${fmt(S[i])}</span> · <span style="color:var(--red);">W ${fmt(W[i])}</span></span>
+      </div>`).join('')}`;
 }
+
+function swDrawRadar(ctx, w, h, labels, S, W, textColor, subColor, GREEN, RED, font) {
+  const n = labels.length, cx = w / 2, cy = h / 2;
+  const r = Math.max(40, Math.min(w / 2 - 62, h / 2 - 34));
+  const angle = i => (Math.PI * 2 * i / n) - Math.PI / 2;
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = subColor; ctx.lineWidth = 1;
+  for (let ring = 1; ring <= 5; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { const a = angle(i), rr = r * ring / 5; i ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.stroke();
+  }
+  for (let i = 0; i < n; i++) { const a = angle(i); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = subColor; ctx.font = '9px ' + font; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  [2, 4, 6, 8, 10].forEach(v => ctx.fillText(v, cx + 3, cy - r * v / 10));
+  const shape = (vals, color, fill) => {
+    ctx.beginPath();
+    vals.forEach((v, i) => { const a = angle(i), rr = r * (v || 0) / 10; i ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); });
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    vals.forEach((v, i) => { if (v === null) return; const a = angle(i), rr = r * v / 10; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 3, 0, 7); ctx.fillStyle = color; ctx.fill(); });
+  };
+  shape(S, GREEN, 'rgba(34,197,94,0.18)');
+  shape(W, RED, 'rgba(239,68,68,0.15)');
+  ctx.fillStyle = textColor; ctx.font = 'bold 11px ' + font; ctx.textBaseline = 'middle';
+  labels.forEach((lb, i) => {                       // side-aware alignment so labels never get clipped
+    const a = angle(i), cs = Math.cos(a), sn = Math.sin(a), d = r + 12;
+    ctx.textAlign = cs > 0.3 ? 'left' : cs < -0.3 ? 'right' : 'center';
+    ctx.fillText(lb, cx + cs * d, cy + sn * d + (Math.abs(cs) <= 0.3 ? (sn > 0 ? 6 : -6) : 0));
+  });
+}
+
+function swDrawAxes(ctx, w, h, mode, labels, S, W, textColor, subColor, GREEN, RED, font) {
+  const n = labels.length;
+  const L = 30, R = 10, T = 20, B = 34;
+  const pw = w - L - R, ph = h - T - B, gw = pw / n;
+  const y = v => T + ph - ph * v / 10;
+  ctx.font = '10px ' + font; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+  [0, 2, 4, 6, 8, 10].forEach(v => {
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = subColor; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(w - R, y(v)); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = subColor; ctx.fillText(v, L - 6, y(v));
+  });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = textColor; ctx.font = (gw < 56 ? '9.5px ' : 'bold 11px ') + font;
+  labels.forEach((lb, i) => ctx.fillText(gw < 56 ? lb.slice(0, 4) : (gw < 76 ? lb.slice(0, 6) : lb), L + gw * (i + .5), T + ph + 10));
+
+  if (mode === 'bar') {
+    const bw = Math.min(26, gw * 0.3), gap = 3;
+    ctx.font = 'bold 10px ' + font; ctx.textBaseline = 'bottom';
+    [[S, GREEN, -1], [W, RED, 1]].forEach(([vals, color, side]) => vals.forEach((v, i) => {
+      if (v === null) return;
+      const x = L + gw * (i + .5) + (side < 0 ? -bw - gap / 2 : gap / 2), top = y(v);
+      ctx.fillStyle = color; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, top, bw, T + ph - top, [4, 4, 0, 0]); else ctx.rect(x, top, bw, T + ph - top);
+      ctx.fill();
+      ctx.fillStyle = textColor; ctx.textAlign = 'center'; ctx.fillText(v.toFixed(1).replace('.0', ''), x + bw / 2, top - 2);
+    }));
+  } else {
+    [[S, GREEN, 'rgba(34,197,94,0.12)'], [W, RED, 'rgba(239,68,68,0.12)']].forEach(([vals, color]) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath();
+      let pen = false;
+      vals.forEach((v, i) => { if (v === null) { pen = false; return; } const px = L + gw * (i + .5); pen ? ctx.lineTo(px, y(v)) : ctx.moveTo(px, y(v)); pen = true; });
+      ctx.stroke();
+      ctx.font = 'bold 10px ' + font; ctx.textAlign = 'center';
+      vals.forEach((v, i) => {
+        if (v === null) return;
+        const px = L + gw * (i + .5);
+        ctx.beginPath(); ctx.arc(px, y(v), 4, 0, 7); ctx.fillStyle = color; ctx.fill();
+        ctx.textBaseline = color === GREEN ? 'bottom' : 'top'; ctx.fillStyle = textColor;
+        ctx.fillText(v.toFixed(1).replace('.0', ''), px, y(v) + (color === GREEN ? -8 : 8));
+      });
+    });
+  }
+}
+
+// keep the chart sharp & fitted when the window / phone orientation changes
+(function () {
+  let t;
+  window.addEventListener('resize', () => {
+    clearTimeout(t);
+    t = setTimeout(() => { if (document.getElementById('swRadarChart') && document.getElementById('page-strengths')?.classList.contains('active')) renderSWRadar(DB.get('strengths')); }, 120);
+  });
+})();
 
 // ══════ STICKY NOTES ══════
 const STICKY_COLORS = [
@@ -9185,7 +9317,13 @@ function syncMarkDirty() {
 const _dbSet = DB.set;
 
 // ══════ ACTIVITY LOG (last 150, stored locally + synced with the Sheet) ══════
-const LOG = { key: 'actlog', max: 150, on: false, q: '', f: 'all', notes: [] };
+const LOG = { key: 'actlog', max: 150, on: false, q: '', f: 'all', notes: [], limit: 50 };
+try { const _ll = parseInt(localStorage.getItem('lo_ui_loglimit')); if (_ll >= 1 && _ll <= 150) LOG.limit = _ll; } catch (e) {}
+function logSetLimit(v) {
+  let n = parseInt(v); if (!(n >= 1)) n = 50; if (n > LOG.max) n = LOG.max;
+  LOG.limit = n; try { localStorage.setItem('lo_ui_loglimit', String(n)); } catch (e) {}
+  renderLog();
+}
 setTimeout(() => { LOG.on = true; }, 2500);          // ignore start-up seeding / auto-created items
 try { LOG.notes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]'); } catch (e) {}
 const _g = x => x.title || x.topic || x.name || x.symbol || x.desc || x.text || x.what || x.content || '';
@@ -9282,13 +9420,16 @@ function renderLog() {
   const chip = (f, lbl) => '<button class="log-chip' + (LOG.f === f ? ' active' : '') + '" onclick="logSetFilter(\'' + f + '\')">' + lbl + '</button>';
   const el = document.getElementById('logChips');
   if (el) el.innerHTML = chip('all', 'All') + kinds.map(k => chip(k, (LOG_META[k] ? LOG_META[k].ic + ' ' + LOG_META[k].noun : LOG_OBJ[k][0] + ' Settings'))).join('');
+  document.querySelectorAll('#logLimitRow .log-chip').forEach(b => b.classList.toggle('active', +b.dataset.n === LOG.limit));
+  const li = document.getElementById('logLimitInput'); if (li && document.activeElement !== li) li.value = [50, 100, 150].includes(LOG.limit) ? '' : LOG.limit;
   renderLogList();
 }
 function renderLogList() {
   const box = document.getElementById('logList'); if (!box) return;
   const all = DB.get(LOG.key).sort((a, b) => a.ts < b.ts ? 1 : -1);
-  const rows = all.filter(e => (LOG.f === 'all' || e.key === LOG.f) && (!LOG.q || (e.title + ' ' + e.key + ' ' + e.action).toLowerCase().includes(LOG.q)));
-  const cnt = document.getElementById('logCount'); if (cnt) cnt.textContent = rows.length + ' shown · ' + all.length + ' / ' + LOG.max + ' stored';
+  const matched = all.filter(e => (LOG.f === 'all' || e.key === LOG.f) && (!LOG.q || (e.title + ' ' + e.key + ' ' + e.action).toLowerCase().includes(LOG.q)));
+  const rows = matched.slice(0, LOG.limit);
+  const cnt = document.getElementById('logCount'); if (cnt) cnt.textContent = rows.length + ' / ' + LOG.limit + ' shown' + (matched.length > rows.length ? ' · ' + (matched.length - rows.length) + ' older hidden' : '');
   if (!rows.length) { box.innerHTML = '<div class="empty-state"><p>No activity yet. Add or edit anything and it will appear here.</p></div>'; return; }
   const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
   let html = '', last = '';

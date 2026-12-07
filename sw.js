@@ -1,0 +1,44 @@
+/* Life Ledger service worker: offline app shell.
+   Bump CACHE_VERSION whenever you want every device to refresh its cached copy. */
+const CACHE_VERSION = 'v1';
+const SHELL_CACHE = 'life-ledger-shell-' + CACHE_VERSION;
+const FONT_CACHE  = 'life-ledger-fonts-' + CACHE_VERSION;
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('life-ledger-') && k !== SHELL_CACHE && k !== FONT_CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;                       // never touch Sheet sync POSTs
+  const url = new URL(req.url);
+  if (url.hostname.endsWith('google.com') || url.hostname.endsWith('googleusercontent.com')) return;   // Apps Script sync: always live network
+
+  // Google Fonts: cache as they are used, serve from cache offline
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONT_CACHE).then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone()); return r; }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
+
+  // The app itself (same origin): open instantly from cache, refresh in background for next time
+  if (url.origin === self.location.origin) {
+    e.respondWith(caches.open(SHELL_CACHE).then(async c => {
+      const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await c.match('./index.html') : null);
+      const net = fetch(req).then(r => { if (r && r.ok) c.put(req, r.clone()); return r; }).catch(() => null);
+      return hit || (await net) || (req.mode === 'navigate' ? c.match('./index.html') : Response.error());
+    }));
+  }
+});

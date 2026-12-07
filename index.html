@@ -52,6 +52,7 @@
     font-family: var(--font);
     min-height: 100vh;
     overflow-x: hidden;
+    overflow-x: clip;   /* clip (not hidden) so position:sticky header/tabs/search keep working */
     max-width: 100vw;
     transition: background 0.3s, color 0.3s;
   }
@@ -155,7 +156,7 @@
     background: var(--bg2);
     border-bottom: 1px solid var(--border);
     display: flex; gap: 10px; position: relative;
-    position: sticky; top: 104px; z-index: 98;
+    position: sticky; top: calc(var(--hdr-h, 60px) + var(--nav-h, 44px)); z-index: 98;
   }
   .search-input {
     flex: 1;
@@ -188,7 +189,7 @@
   .badge-trade { background: rgba(249,115,22,0.15); color: var(--orange); }
 
   /* ── Main Layout ── */
-  .main { padding: 20px; max-width: 1440px; margin: 0 auto; overflow-x: hidden; }
+  .main { padding: 20px; max-width: 1440px; margin: 0 auto; overflow-x: hidden; overflow-x: clip; }
   .page { display: none; }
   .page.active { display: block; }
 
@@ -776,7 +777,47 @@
   }
   .ms-check:hover:not(.checked) { border-color: var(--green); background: rgba(34,197,94,0.08); }
   .milestone-cb { display: none; } /* hide native, we use .ms-check */
-  .milestone-text { flex: 1; font-size: 13px; }
+  .milestone-text { flex: 1; font-size: 13px; min-width: 0; word-break: break-word; }
+  /* milestone groups / sub-groups */
+  .ms-group { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:8px; background:var(--bg3);
+    border:1px solid var(--border); border-left:3px solid var(--accent); margin-bottom:6px; cursor:pointer; user-select:none; }
+  .ms-group:hover { border-color: var(--accent); }
+  .ms-caret { width:14px; font-size:11px; color:var(--text3); flex-shrink:0; }
+  .ms-gname { font-size:13px; font-weight:700; color:var(--text); min-width:0; word-break:break-word; }
+  .ms-gcount { font-size:10px; color:var(--text3); font-family:var(--mono); white-space:nowrap; }
+  .ms-gbar { width:60px; height:5px; border-radius:3px; background:var(--bg4); overflow:hidden; flex-shrink:0; }
+  .ms-gbar > i { display:block; height:100%; background:var(--green); }
+  .ms-children { margin-left:14px; padding-left:10px; border-left:1px dashed var(--border); margin-bottom:6px; }
+  .ms-empty { font-size:11px; color:var(--text3); padding:4px 2px 8px; }
+  .ms-acts { display:flex; gap:3px; margin-left:auto; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+  .ms-btn { background:var(--bg2); border:1px solid var(--border); color:var(--text2); border-radius:5px; font-size:11px;
+    padding:2px 6px; cursor:pointer; line-height:1.4; font-family:var(--font); }
+  .ms-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--text); }
+  .ms-btn:disabled { opacity:.3; cursor:default; }
+  .ms-inline { display:flex; gap:6px; align-items:center; flex:1; margin:4px 0 8px; min-width:0; }
+  .ms-inline input { flex:1; min-width:0; font-size:13px; padding:7px 10px; }
+  .ms-addrow { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .ms-group { flex-wrap: wrap; }
+  .ms-gname { flex: 1 1 90px; }
+  .ms-more { display: none; }
+  @media (max-width: 640px) {
+    .ms-group, .milestone-item { flex-wrap: wrap; padding: 9px 10px; gap: 8px; }
+    .ms-gname { flex: 1 1 0; min-width: 0; font-size: 14px; }
+    .milestone-item .milestone-text { flex: 1 1 0; min-width: 0; }
+    .ms-gbar { width: 38px; height: 5px; flex: 0 0 38px; }
+    .ms-children { margin-left: 8px; padding-left: 6px; }
+    .ms-more { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; width: 30px; height: 28px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--bg2); color: var(--text2); font-size: 16px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+    .ms-open > .ms-more { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ms-acts { display: none; flex: 0 0 100%; margin: 0; justify-content: flex-start; padding-top: 6px; border-top: 1px dashed var(--border); gap: 5px; flex-wrap: wrap; }
+    .ms-open > .ms-acts { display: flex; }
+    .ms-acts .ms-btn { flex: 0 0 auto; width: 30px; height: 26px; padding: 0; font-size: 11px; min-width: 0; text-align: center; border-radius: 5px; }
+    .ms-inline { flex: 1 1 100%; }
+    .ms-addrow .btn { flex: 1 1 auto; justify-content: center; }
+  }
+  .msf-day { padding:6px 11px; border-radius:7px; border:1px solid var(--border); background:var(--bg3); color:var(--text2);
+    font-size:12px; font-family:var(--font); cursor:pointer; }
+  .msf-day.on { background:var(--accent); border-color:var(--accent); color:#fff; }
 
   /* ── Goal progress log ── */
   .goal-log-entry {
@@ -1008,7 +1049,7 @@
 .dy-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
 .dy-layout.noside{grid-template-columns:minmax(0,1fr)}
 .dy-layout.noside .dy-side{display:none}
-.dy-side{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;position:sticky;top:150px;max-height:calc(100vh - 166px);overflow:auto}
+.dy-side{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;position:sticky;top:calc(var(--stick-h,150px) + 6px);max-height:calc(100vh - var(--stick-h,150px) - 20px);overflow:auto}
 .dy-cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px}
 .dy-cal-h b{font-size:14px;font-family:var(--serif);font-weight:400;font-size:18px}
 .dy-cal-h button{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:6px;width:28px;height:26px;cursor:pointer}
@@ -1040,7 +1081,7 @@
 .dy-empty{font-size:12px;color:var(--text3);padding:10px 4px}
 
 /* toolbar */
-.dy-tools{position:sticky;top:150px;z-index:30;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:6px 8px;margin-bottom:12px;box-shadow:var(--shadow)}
+.dy-tools{position:sticky;top:calc(var(--stick-h,150px) + 4px);z-index:30;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:6px 8px;margin-bottom:12px;box-shadow:var(--shadow)}
 .dy-tg{display:flex;gap:3px;align-items:center;padding-right:6px;margin-right:2px;border-right:1px solid var(--border)}
 .dy-tg:last-child{border-right:0}
 .dy-tb{min-width:30px;height:30px;padding:0 7px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--text);cursor:pointer;font-family:var(--font);font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
@@ -1218,7 +1259,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
   .a-edited,.a-bulk,.a-reopened{background:rgba(59,130,246,.15);color:var(--accent)}
   .a-deleted{background:rgba(239,68,68,.15);color:var(--red)}
 
-  html { overflow-x: hidden; max-width: 100%; }
+  html { overflow-x: hidden; overflow-x: clip; max-width: 100%; }
   .alert-toggle { margin-left: auto; font-size: 11px; font-family: var(--font); cursor: pointer; color: var(--text2); background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; white-space: nowrap; }
   .alert-toggle:hover { color: var(--text); }
   #alertBanner.collapsed { padding-top: 5px; padding-bottom: 5px; }
@@ -2852,10 +2893,13 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
         <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">🏁 Milestone Checkpoints</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:10px;">Add specific checkpoints to track goal progress step-by-step.</div>
         <div id="g-milestones-list" style="margin-bottom:10px;"></div>
-        <div style="display:flex;gap:8px;">
-          <input class="form-input" id="g-new-milestone" placeholder="e.g. Complete 10 paper trades, Read 1 trading book…" style="flex:1;">
-          <button class="btn btn-ghost btn-sm" onclick="addGoalMilestone()">+ Add</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input class="form-input" id="g-new-milestone" placeholder="e.g. Complete 10 paper trades, Read 1 trading book…" style="flex:1;min-width:180px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addGoalMilestone();}">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addGoalMilestone()">+ Add</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msAct('','addGroup','')">📁 Group</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msAct('','fill','')">📅 Auto-fill dates</button>
         </div>
+        <div style="font-size:10px;color:var(--text3);margin-top:6px;">Tap a group to expand / hide it. Inside a group use 📁 for sub-groups. ✏️ edit · 📋 copy · ↑↓ rearrange.</div>
       </div>
 
       <!-- Linked habits -->
@@ -2888,6 +2932,40 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('goalProgressModal')">Cancel</button>
       <button class="btn btn-primary" onclick="saveGoalProgress()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Milestone auto-fill dates modal -->
+<div class="modal-overlay" id="msFillModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📅 Auto-fill date milestones</div>
+      <button class="modal-close" onclick="closeModal('msFillModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Month</label><input class="form-input" type="month" id="msf-month" onchange="msfPreview()"></div>
+      <div class="form-group">
+        <label class="form-label">Days to include</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msfPreset('weekdays')">Mon – Fri</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msfPreset('weekend')">Weekend</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msfPreset('all')">Every day</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="msfPreset('none')">Clear</button>
+        </div>
+        <div id="msf-days" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:12px;cursor:pointer;"><input type="checkbox" id="msf-future" checked onchange="msfPreview()"> Skip past dates (today and later only)</label>
+      <div class="form-group"><label class="form-label">Text after the date (optional)</label><input class="form-input" id="msf-suffix" placeholder="e.g. Take max 1 trade" oninput="msfPreview()"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">Add inside</label><select class="form-select" id="msf-target"></select></div>
+        <div class="form-group"><label class="form-label">New group name (optional)</label><input class="form-input" id="msf-group" placeholder="e.g. Week 1"></div>
+      </div>
+      <div id="msf-preview" style="font-size:12px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('msFillModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="msfApply()">Add milestones</button>
     </div>
   </div>
 </div>
@@ -3074,6 +3152,242 @@ function handleHabitDrop(e, targetId) {
 let tempMilestones = [];
 let tempLinkedHabits = [];
 
+// ── Milestone tree: items + groups / sub-groups (flat array, parentId links, group = {type:'group'}) ──
+const expandedMsGroups = new Set();
+const MS_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MS_DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const msLeaves = arr => (arr || []).filter(m => m.type !== 'group');
+const msProgress = arr => { const l = msLeaves(arr); return l.length ? Math.round(l.filter(m => m.done).length / l.length * 100) : null; };
+const msKids = (arr, pid) => arr.filter(m => (m.parentId || '') === (pid || ''));
+function msDesc(arr, id) {
+  const out = [];
+  (function walk(p) { msKids(arr, p).forEach(k => { out.push(k); if (k.type === 'group') walk(k.id); }); })(id);
+  return out;
+}
+function msGetArr(ctx) {
+  if (!ctx) return tempMilestones;
+  const g = DB.get('goals').find(x => x.id === ctx);
+  return g ? (g.milestones || []) : [];
+}
+// run fn on the milestone array (modal draft or a saved goal), then save + re-render
+function msMutate(ctx, fn) {
+  if (!ctx) { fn(tempMilestones); renderGoalModalMilestones(); return; }
+  const goals = DB.get('goals');
+  const g = goals.find(x => x.id === ctx);
+  if (!g) return;
+  g.milestones = g.milestones || [];
+  fn(g.milestones);
+  const p = msProgress(g.milestones);
+  if (p !== null) { g.progress = p; if (p === 100) g.status = 'completed'; }
+  DB.set('goals', goals);
+  renderGoals(); renderDashboard();
+}
+function msBtn(ctx, act, id, icon, title, dis) {
+  return `<button type="button" class="ms-btn" title="${title}" ${dis ? 'disabled' : ''} onclick="event.stopPropagation();msAct('${ctx}','${act}','${id}')">${icon}</button>`;
+}
+const msOpenActs = new Set();   // rows whose action menu is open (mobile)
+function msMenu(id) { if (msOpenActs.has(id)) msOpenActs.delete(id); else msOpenActs.add(id); const el = document.querySelector('[data-msid="' + id + '"]'); if (el) el.classList.toggle('ms-open'); }
+let msInline = null;   // {ctx, mode:'addItem'|'addGroup'|'edit', id}  (id = parent group for add, item id for edit)
+function msInlHtml(mode, val) {
+  const ph = mode === 'addGroup' ? 'Group name… (Enter to add)' : mode === 'addItem' ? 'Milestone text… (Enter to add, Esc to close)' : '';
+  return `<div class="ms-inline" onclick="event.stopPropagation()"><input id="ms-inl" class="form-input" value="${escHtml(val || '')}" placeholder="${ph}" onclick="event.stopPropagation()" onkeydown="msInlKey(event)">` +
+    `<button type="button" class="ms-btn" style="padding:6px 10px" title="Save" onclick="event.stopPropagation();msInlSave()">✓</button>` +
+    `<button type="button" class="ms-btn" style="padding:6px 10px" title="Cancel" onclick="event.stopPropagation();msInlCancel()">✕</button></div>`;
+}
+function msFocusInline() {
+  setTimeout(() => { const i = document.getElementById('ms-inl'); if (i) { i.focus(); const n = i.value.length; try { i.setSelectionRange(n, n); } catch (e) {} } }, 0);
+}
+function msRerender(ctx) { if (!ctx) renderGoalModalMilestones(); else renderGoals(); msFocusInline(); }
+function msInlKey(e) {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); msInlSave(); }
+  else if (e.key === 'Escape') { e.preventDefault(); msInlCancel(); }
+}
+function msInlCancel() { const c = msInline ? msInline.ctx : ''; msInline = null; msRerender(c); }
+function msInlSave() {
+  if (!msInline) return;
+  const st = msInline, inp = document.getElementById('ms-inl'), t = (inp ? inp.value : '').trim();
+  if (!t) { msInlCancel(); return; }
+  if (st.mode === 'edit') {
+    msInline = null;
+    msMutate(st.ctx, arr => { const m = arr.find(x => x.id === st.id); if (m) m.text = t; });
+    return;
+  }
+  const isG = st.mode === 'addGroup';
+  if (isG) msInline = null;                       // groups: one at a time; milestones: stay open for the next one
+  msMutate(st.ctx, arr => {
+    const node = { id: DB.id(), text: t, done: false };
+    if (isG) { node.type = 'group'; delete node.done; expandedMsGroups.add(node.id); }
+    if (st.id) { node.parentId = st.id; expandedMsGroups.add(st.id); }
+    arr.push(node);
+  });
+  msFocusInline();
+}
+function renderMsTree(arr, ctx, pid) {
+  pid = pid || '';
+  const kids = msKids(arr, pid), n = kids.length;
+  return kids.map((m, i) => {
+    const common = msBtn(ctx, 'edit', m.id, '✏️', 'Edit') + msBtn(ctx, 'copy', m.id, '📋', 'Copy') +
+      msBtn(ctx, 'up', m.id, '↑', 'Move up', i === 0) + msBtn(ctx, 'down', m.id, '↓', 'Move down', i === n - 1) +
+      msBtn(ctx, 'del', m.id, '✕', 'Delete');
+    if (m.type === 'group') {
+      const open = expandedMsGroups.has(m.id) || (msInline && msInline.ctx === ctx && msInline.mode !== 'edit' && msInline.id === m.id);
+      const leaves = msLeaves(msDesc(arr, m.id)), done = leaves.filter(x => x.done).length;
+      const pct = leaves.length ? Math.round(done / leaves.length * 100) : 0;
+      const inner = renderMsTree(arr, ctx, m.id);
+      return `<div>
+        <div class="ms-group ${msOpenActs.has(m.id) ? 'ms-open' : ''}" data-msid="${m.id}" onclick="msAct('${ctx}','toggle','${m.id}')">
+          <span class="ms-caret">${open ? '▾' : '▸'}</span>
+          ${msInline && msInline.ctx === ctx && msInline.mode === 'edit' && msInline.id === m.id ? '<span style="flex:1;min-width:0;">' + msInlHtml('edit', m.text) + '</span>' : `<span class="ms-gname">📁 ${escHtml(m.text)}</span>`}
+          <span class="ms-gbar"><i style="width:${pct}%"></i></span>
+          <span class="ms-gcount">${done}/${leaves.length}</span>
+          <button type="button" class="ms-more" title="Actions" onclick="event.stopPropagation();msMenu('${m.id}')">⋯</button>
+          <span class="ms-acts">${msBtn(ctx, 'addItem', m.id, '＋', 'Add milestone inside')}${msBtn(ctx, 'addGroup', m.id, '📁', 'Add sub-group inside')}${msBtn(ctx, 'fill', m.id, '📅', 'Auto-fill dates inside')}${common}</span>
+        </div>
+        ${open ? `<div class="ms-children">${inner || '<div class="ms-empty">Empty group. Use ＋ / 📁 / 📅 above to add things.</div>'}</div>` : ''}
+      </div>`;
+    }
+    return `<div class="milestone-item ${m.done ? 'done-ms' : ''} ${msOpenActs.has(m.id) ? 'ms-open' : ''}" data-msid="${m.id}" onclick="msAct('${ctx}','toggle','${m.id}')">
+      <div class="ms-check ${m.done ? 'checked' : ''}"></div>
+      ${msInline && msInline.ctx === ctx && msInline.mode === 'edit' && msInline.id === m.id ? msInlHtml('edit', m.text) : `<span class="milestone-text">${escHtml(m.text)}</span>`}
+      <button type="button" class="ms-more" title="Actions" onclick="event.stopPropagation();msMenu('${m.id}')">⋯</button>
+      <span class="ms-acts">${common}</span>
+    </div>`;
+  }).join('') + (msInline && msInline.ctx === ctx && msInline.mode !== 'edit' && (msInline.id || '') === pid ? msInlHtml(msInline.mode, '') : '');
+}
+function msAct(ctx, act, id) {
+  ctx = ctx || ''; id = id || '';
+  const arr0 = msGetArr(ctx);
+  const cur = id ? arr0.find(m => m.id === id) : null;
+  if (act === 'toggle') {
+    if (!cur) return;
+    if (cur.type === 'group') {
+      if (expandedMsGroups.has(id)) expandedMsGroups.delete(id); else expandedMsGroups.add(id);
+      if (!ctx) renderGoalModalMilestones(); else renderGoals();
+      return;
+    }
+    msMutate(ctx, arr => { const m = arr.find(x => x.id === id); if (m) m.done = !m.done; });
+    return;
+  }
+  if (act === 'fill') { openMsFill(ctx, id); return; }
+  if (act === 'addItem' || act === 'addGroup') {
+    if (id) expandedMsGroups.add(id);
+    msInline = { ctx, mode: act, id };
+    msRerender(ctx);
+    return;
+  }
+  if (!cur) return;
+  if (act === 'edit') {
+    msInline = { ctx, mode: 'edit', id };
+    msRerender(ctx);
+  } else if (act === 'copy') {
+    msMutate(ctx, arr => {
+      const src = arr.find(x => x.id === id); if (!src) return;
+      const clone = JSON.parse(JSON.stringify(src));
+      clone.id = DB.id();
+      if (clone.type === 'group') { clone.text += ' (Copy)'; expandedMsGroups.add(clone.id); } else clone.done = false;
+      arr.splice(arr.indexOf(src) + 1, 0, clone);
+      if (src.type === 'group') {            // deep-copy everything inside the group
+        const dup = (oldPid, newPid) => msKids(arr, oldPid).filter(k => k.id !== clone.id).forEach(k => {
+          const c = JSON.parse(JSON.stringify(k)); c.id = DB.id(); c.parentId = newPid; if (c.type !== 'group') c.done = false;
+          arr.push(c); if (k.type === 'group') dup(k.id, c.id);
+        });
+        dup(src.id, clone.id);
+      }
+    });
+  } else if (act === 'up' || act === 'down') {
+    msMutate(ctx, arr => {
+      const sibs = msKids(arr, cur.parentId || ''), i = sibs.findIndex(x => x.id === id);
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= sibs.length) return;
+      const a = arr.indexOf(sibs[i]), b = arr.indexOf(sibs[j]);
+      [arr[a], arr[b]] = [arr[b], arr[a]];
+    });
+  } else if (act === 'del') {
+    const inside = cur.type === 'group' ? msDesc(arr0, id).length : 0;
+    if (inside && !confirm('Delete this group and the ' + inside + ' item(s) inside it?')) return;
+    msMutate(ctx, arr => {
+      const drop = new Set([id, ...msDesc(arr, id).map(x => x.id)]);
+      for (let k = arr.length - 1; k >= 0; k--) if (drop.has(arr[k].id)) arr.splice(k, 1);
+    });
+  }
+}
+
+// ── Auto-fill date milestones ──
+let _msFillCtx = '', _msfDays = new Set([1, 2, 3, 4, 5]);
+function msfRenderDays() {
+  document.getElementById('msf-days').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d =>
+    `<button type="button" class="msf-day ${_msfDays.has(d) ? 'on' : ''}" onclick="msfToggleDay(${d})">${MS_DOW[d]}</button>`).join('');
+}
+function msfToggleDay(d) { if (_msfDays.has(d)) _msfDays.delete(d); else _msfDays.add(d); msfRenderDays(); msfPreview(); }
+function msfPreset(p) {
+  _msfDays = new Set(p === 'weekdays' ? [1, 2, 3, 4, 5] : p === 'weekend' ? [0, 6] : p === 'all' ? [0, 1, 2, 3, 4, 5, 6] : []);
+  msfRenderDays(); msfPreview();
+}
+function msfDates() {
+  const v = document.getElementById('msf-month').value;
+  if (!/^\d{4}-\d{2}$/.test(v)) return [];
+  const y = +v.slice(0, 4), mo = +v.slice(5) - 1, last = new Date(y, mo + 1, 0).getDate();
+  const now = new Date(), tk = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const fut = document.getElementById('msf-future').checked, out = [];
+  for (let d = 1; d <= last; d++) {
+    if (!_msfDays.has(new Date(y, mo, d).getDay())) continue;
+    if (fut && y * 10000 + (mo + 1) * 100 + d < tk) continue;
+    out.push({ iso: `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, label: `${String(d).padStart(2, '0')}-${MS_MON[mo]}-${y}` });
+  }
+  return out;
+}
+function msfPreview() {
+  const l = msfDates(), el = document.getElementById('msf-preview');
+  el.textContent = l.length ? `${l.length} date(s): ${l[0].label}${l.length > 1 ? ' … ' + l[l.length - 1].label : ''}` : 'No dates match. Pick a month and at least one day.';
+}
+function openMsFill(ctx, parentId) {
+  _msFillCtx = ctx || '';
+  const now = new Date();
+  document.getElementById('msf-month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById('msf-suffix').value = '';
+  document.getElementById('msf-group').value = '';
+  document.getElementById('msf-future').checked = true;
+  _msfDays = new Set([1, 2, 3, 4, 5]);
+  const arr = msGetArr(_msFillCtx);
+  let opts = '<option value="">(Top level)</option>';
+  (function walk(p, depth) {
+    msKids(arr, p).filter(m => m.type === 'group').forEach(g => {
+      opts += `<option value="${g.id}">${'— '.repeat(depth)}${escHtml(g.text)}</option>`; walk(g.id, depth + 1);
+    });
+  })('', 1);
+  const sel = document.getElementById('msf-target');
+  sel.innerHTML = opts; sel.value = parentId || '';
+  msfRenderDays(); msfPreview();
+  openModal('msFillModal');
+}
+function msfApply() {
+  const dates = msfDates();
+  if (!dates.length) { alert('No dates match. Pick a month and at least one day.'); return; }
+  const suffix = document.getElementById('msf-suffix').value.trim();
+  const gname = document.getElementById('msf-group').value.trim();
+  const target = document.getElementById('msf-target').value;
+  let added = 0;
+  msMutate(_msFillCtx, arr => {
+    let parent = target;
+    if (gname) {
+      let grp = arr.find(m => m.type === 'group' && m.text === gname && (m.parentId || '') === target);
+      if (!grp) { grp = { id: DB.id(), type: 'group', text: gname }; if (target) grp.parentId = target; arr.push(grp); }
+      parent = grp.id;
+    }
+    if (parent) expandedMsGroups.add(parent);
+    const have = new Set(arr.filter(m => (m.parentId || '') === parent && m.date).map(m => m.date));
+    dates.forEach(x => {
+      if (have.has(x.iso)) return;
+      const node = { id: DB.id(), text: x.label + (suffix ? ' — ' + suffix : ''), done: false, date: x.iso };
+      if (parent) node.parentId = parent;
+      arr.push(node); added++;
+    });
+  });
+  closeModal('msFillModal');
+  showToast(added ? added + ' milestone(s) added' : 'Those dates already exist');
+}
+
 function addGoalMilestone() {
   const input = document.getElementById('g-new-milestone');
   const text = input.value.trim();
@@ -3086,17 +3400,7 @@ function addGoalMilestone() {
 function renderGoalModalMilestones() {
   const el = document.getElementById('g-milestones-list');
   if (!el) return;
-  el.innerHTML = tempMilestones.map(ms => `
-    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);padding:6px 10px;border-radius:6px;margin-bottom:4px;border:1px solid var(--border);">
-      <span style="font-size:13px;color:var(--text);">${escHtml(ms.text)}</span>
-      <button class="btn btn-danger btn-sm" onclick="removeTempMilestone('${ms.id}')" style="padding:2px 6px;">✕</button>
-    </div>
-  `).join('');
-}
-
-function removeTempMilestone(id) {
-  tempMilestones = tempMilestones.filter(ms => ms.id !== id);
-  renderGoalModalMilestones();
+  el.innerHTML = (tempMilestones.length || (msInline && msInline.ctx === '')) ? `<div class="ms-tree">${renderMsTree(tempMilestones, '')}</div>` : '';
 }
 
 function renderGoalModalHabitsPicker() {
@@ -3122,24 +3426,7 @@ function toggleTempLinkedHabit(id) {
   renderGoalModalHabitsPicker();
 }
 
-function toggleGoalMilestone(goalId, milestoneId) {
-  const goals = DB.get('goals');
-  const g = goals.find(x => x.id === goalId);
-  if (g) {
-    const ms = g.milestones.find(m => m.id === milestoneId);
-    if (ms) {
-      ms.done = !ms.done;
-      if (g.milestones.length > 0) {
-        const completed = g.milestones.filter(m => m.done).length;
-        g.progress = Math.round((completed / g.milestones.length) * 100);
-        if (g.progress === 100) g.status = 'completed';
-      }
-      DB.set('goals', goals);
-      renderGoals();
-      renderDashboard();
-    }
-  }
-}
+function toggleGoalMilestone(goalId, milestoneId) { msAct(goalId, 'toggle', milestoneId); }
 
 function openAddGoal() {
   ['g-title', 'g-why', 'g-deadline', 'g-target-val', 'g-progress', 'g-steps'].forEach(id => {
@@ -3152,6 +3439,7 @@ function openAddGoal() {
   document.getElementById('g-edit-id').value = '';
   tempMilestones = [];
   tempLinkedHabits = [];
+  msInline = null;
   renderGoalModalMilestones();
   renderGoalModalHabitsPicker();
   document.getElementById('goalModalTitle').textContent = 'Add Goal';
@@ -3173,6 +3461,7 @@ function openEditGoal(id) {
   document.getElementById('g-priority').value = g.priority || 'high';
   document.getElementById('g-steps').value = g.steps || '';
   
+  msInline = null;
   tempMilestones = g.milestones || [];
   tempLinkedHabits = g.linkedHabits || [];
   renderGoalModalMilestones();
@@ -3188,10 +3477,8 @@ function saveGoal() {
   const progressInput = parseInt(document.getElementById('g-progress').value) || 0;
   
   let progress = progressInput;
-  if (tempMilestones.length > 0) {
-    const completed = tempMilestones.filter(m => m.done).length;
-    progress = Math.round((completed / tempMilestones.length) * 100);
-  }
+  const _mp = msProgress(tempMilestones);
+  if (_mp !== null) progress = _mp;
   
   const data = {
     title,
@@ -3266,7 +3553,7 @@ function saveGoalProgress() {
 
 const expandedGoals = new Set();
 function goalCardClick(e, id) {
-  if (e.target.closest('button, .milestone-item, input, select, textarea')) return;
+  if (e.target.closest('button, .milestone-item, .ms-tree, input, select, textarea')) return;
   if (expandedGoals.has(id)) expandedGoals.delete(id); else expandedGoals.add(id);
   renderGoals();
 }
@@ -3280,7 +3567,8 @@ function duplicateGoal(id) {
   copy.progress = 0;
   copy.status = 'active';
   copy.progressHistory = [];
-  copy.milestones = (g.milestones || []).map(m => ({ id: DB.id(), text: m.text, done: false }));
+  const _idm = {}; (g.milestones || []).forEach(m => { _idm[m.id] = DB.id(); });
+  copy.milestones = (g.milestones || []).map(m => { const c = Object.assign({}, m, { id: _idm[m.id], done: false }); if (m.parentId) c.parentId = _idm[m.parentId]; if (m.type === 'group') delete c.done; return c; });
   DB.push('goals', copy);
   expandedGoals.add(copy.id);
   showToast('Goal duplicated!');
@@ -3327,7 +3615,7 @@ function renderGoals() {
           <div>
             <div style="font-weight:700; font-size:15px; color:var(--text);">
               <span style="display:inline-block;width:14px;font-size:11px;color:var(--text3);">${expandedGoals.has(g.id) ? '▾' : '▸'}</span>${catIcons[g.category] || '🎯'} ${escHtml(g.title)}
-              ${!expandedGoals.has(g.id) && g.milestones && g.milestones.length ? `<span style="font-size:10px;font-weight:500;color:var(--text3);margin-left:6px;">(${g.milestones.filter(m=>m.done).length}/${g.milestones.length} milestones)</span>` : ''}
+              ${!expandedGoals.has(g.id) && msLeaves(g.milestones).length ? `<span style="font-size:10px;font-weight:500;color:var(--text3);margin-left:6px;">(${msLeaves(g.milestones).filter(m=>m.done).length}/${msLeaves(g.milestones).length} milestones)</span>` : ''}
             </div>
             ${g.why ? `<div style="font-size:12px; color:var(--text2); margin-top:4px; font-style:italic;">"${escHtml(g.why)}"</div>` : ''}
             <div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--text3);">
@@ -3354,15 +3642,15 @@ function renderGoals() {
           </div>
         </div>
         
-        ${expandedGoals.has(g.id) && g.milestones && g.milestones.length ? `
-          <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px;">
+        ${expandedGoals.has(g.id) ? `
+          <div class="ms-tree" style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px;">
             <div style="font-size:11px; font-weight:700; color:var(--text3); text-transform:uppercase; margin-bottom:6px;">Milestones</div>
-            ${g.milestones.map(m => `
-              <div class="milestone-item ${m.done ? 'done-ms' : ''}" onclick="toggleGoalMilestone('${g.id}', '${m.id}')">
-                <div class="ms-check ${m.done ? 'checked' : ''}"></div>
-                <span class="milestone-text">${escHtml(m.text)}</span>
-              </div>
-            `).join('')}
+            ${renderMsTree(g.milestones || [], g.id)}
+            <div class="ms-addrow">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="msAct('${g.id}','addItem','')">＋ Milestone</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="msAct('${g.id}','addGroup','')">📁 Group</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="msAct('${g.id}','fill','')">📅 Auto-fill dates</button>
+            </div>
           </div>
         ` : ''}
         
@@ -6121,9 +6409,15 @@ function navReveal(name) {
 }
 (function () {
   const h = document.querySelector('.header'); if (!h) return;
-  const set = () => document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px');
+  const nav = document.querySelector('.nav-tabs'), srch = document.querySelector('.search-row');
+  const set = () => {
+    const r = document.documentElement.style;
+    r.setProperty('--hdr-h', h.offsetHeight + 'px');
+    if (nav) r.setProperty('--nav-h', nav.offsetHeight + 'px');
+    r.setProperty('--stick-h', (h.offsetHeight + (nav ? nav.offsetHeight : 0) + (srch ? srch.offsetHeight : 0)) + 'px');
+  };
   set(); window.addEventListener('resize', set);
-  if (window.ResizeObserver) new ResizeObserver(set).observe(h);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(set); [h, nav, srch].forEach(x => x && ro.observe(x)); }
   applyWarnCard();
 })();
 

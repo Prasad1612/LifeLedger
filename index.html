@@ -1348,6 +1348,61 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
     .sw-seg button{flex:1;padding:8px 6px}
     .sw-row{grid-template-columns:92px 1fr 70px}
   }
+#llAi{position:fixed;right:12px;bottom:12px;width:min(360px,calc(100vw - 24px));max-height:70vh;display:none;flex-direction:column;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);z-index:9999;font-family:var(--font);color:var(--text)}
+#llAi.open{display:flex}
+.llai-h{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}.llai-h b{flex:1;font-size:14px}
+.llai-x{background:none;border:none;color:var(--text2);font-size:16px;cursor:pointer}
+.llai-sw{position:relative;width:38px;height:22px}.llai-sw input{opacity:0;width:0;height:0}
+.llai-sw span{position:absolute;inset:0;background:var(--bg4);border-radius:22px;cursor:pointer;transition:.2s}
+.llai-sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.llai-sw input:checked+span{background:var(--green)}.llai-sw input:checked+span:before{transform:translateX(16px)}
+.llai-st{padding:6px 12px;font-size:11px;color:var(--text2);font-family:var(--mono)}
+.llai-bar{height:4px;margin:0 12px 4px;background:var(--bg4);border-radius:4px;overflow:hidden;display:none}
+.llai-bar>div{height:100%;width:0;background:var(--accent);transition:width .15s}
+.llai-q{display:flex;gap:6px;padding:4px 12px 6px;flex-wrap:wrap}
+.llai-q button{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
+.llai-q button:hover{color:var(--text);border-color:var(--accent)}
+.llai-log{flex:1;min-height:90px;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.llai-m{padding:7px 10px;border-radius:10px;font-size:13px;max-width:88%;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.llai-m.me{align-self:flex-end;background:var(--accent);color:#fff}.llai-m.ai{align-self:flex-start;background:var(--bg3);border:1px solid var(--border)}
+.llai-in{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--border)}
+.llai-in input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px;font-size:13px}
+.llai-in button{background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:0 10px;cursor:pointer}
+#llAiMic.rec{background:var(--red);color:#fff}
+.llai-set{padding:6px 12px 10px;font-size:12px;color:var(--text2);max-height:220px;overflow-y:auto}.llai-set label{display:block;margin:6px 0}
+.llai-set input[type=password],.llai-set input[type=text],.llai-set input:not([type]),.llai-set select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px;margin-top:3px}
+.llai-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.llai-smart{display:flex;gap:6px;align-items:center;padding:0 12px 4px;font-size:12px;color:var(--text2);cursor:pointer}#llAiMic.rec{background:var(--red)}
+.llai-b{background:none;border:1px solid var(--red);color:var(--red);border-radius:6px;padding:5px 8px;cursor:pointer;font-size:11px}
+.llai-b.ok{border-color:var(--accent);color:var(--accent)}
+.llai-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;padding:1px 7px;border-radius:999px;margin-bottom:5px}
+.llai-tag.rule{background:rgba(59,130,246,.18);color:#7db4ff}.llai-tag.ai{background:rgba(168,85,247,.22);color:#d0a8ff}.llai-tag.sys{background:var(--bg4);color:var(--text2)}
+.llai-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.llai-btns i{font-size:11px;color:var(--text2)}
+.llai-btns button{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
+.llai-btns button:first-child{background:var(--green);border-color:var(--green);color:#fff}.llai-btns button.danger:first-child{background:var(--red);border-color:var(--red)}
+.llai-modes{display:flex;gap:4px;padding:2px 12px 6px}
+.llai-modes button{flex:1;font-size:11px;padding:5px 2px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
+.llai-modes button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.llai-sug{display:none;flex-direction:column;margin:0 12px 4px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg3)}
+.llai-sug button{text-align:left;background:none;border:none;border-bottom:1px solid var(--border);color:var(--text);padding:7px 10px;font-size:12px;cursor:pointer}
+.llai-sug button:last-child{border-bottom:none}.llai-sug button small{color:var(--text2);margin-left:6px}.llai-sug button:hover{background:var(--bg4)}
+#llAiGo.stop{background:var(--red);border-color:var(--red);color:#fff}
+.llai-btns.act button:first-child,.llai-btns.act button{background:var(--bg4);border-color:var(--border);color:var(--text);font-weight:500}
+/* header: one row on phones, never wraps, never scrolls sideways (logo shrinks first) */
+.gs{display:none}
+@media (max-width:768px){
+  .header{height:46px;min-height:0;flex-wrap:nowrap;padding:0 6px;gap:4px;row-gap:0;overflow:hidden}
+  .header>*{flex:0 0 auto}
+  .header .logo{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+}
+@media (max-width:560px){
+  .header-clock{font-size:10px;padding:3px 5px}.header-clock .ck{display:none}
+  #globalTradingModeHeaderBtn .gl{display:none}#globalTradingModeHeaderBtn .gs{display:inline}
+  #llAiPill .aif{display:none}
+  .header .theme-toggle{padding:4px 6px;font-size:10px;gap:2px}
+}
+@media (max-width:340px){#backupBtn{display:none}}
+.llai-info{margin-top:6px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:11px;line-height:1.4}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -1362,7 +1417,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
   <span class="net-pill on" id="netBadge" onclick="netInfo()" title="Tap for connection &amp; sync status"><span class="nd"></span><span class="nt">🟢 Online</span></span>
   <button class="theme-toggle" id="syncBadge" onclick="syncBadgeClick()" title="Google Sheet sync status (click to sync now)">☁️ …</button>
   <button class="theme-toggle" id="backupBtn" onclick="openBackupModal()" title="Export Backup" style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);color:var(--accent);font-size:11px;">⬇️<span class="bt"> Backup</span></button>
-  <div class="theme-toggle" onclick="toggleGlobalTradingMode()" id="globalTradingModeHeaderBtn" style="cursor:pointer;font-weight:bold;">🔴 Live Trading</div>
+  <div class="theme-toggle" onclick="toggleGlobalTradingMode()" id="globalTradingModeHeaderBtn" style="cursor:pointer;font-weight:bold;"><span style="color:var(--red);">🔴</span><span class="gl"> Live Trading</span><span class="gs"> Live</span></div>
   <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙<span class="tt"> Dark</span></button>
 </header>
 
@@ -3149,9 +3204,9 @@ function updateGlobalTradingModeUI() {
   const btn = document.getElementById('globalTradingModeHeaderBtn');
   if (btn) {
     if (mode === 'live') {
-      btn.innerHTML = `<span style="color:var(--red);">🔴</span> Live Trading`;
+      btn.innerHTML = `<span style="color:var(--red);">🔴</span><span class="gl"> Live Trading</span><span class="gs"> Live</span>`;
     } else {
-      btn.innerHTML = `<span style="color:var(--yellow);">📝</span> Paper Trading`;
+      btn.innerHTML = `<span style="color:var(--yellow);">📝</span><span class="gl"> Paper Trading</span><span class="gs"> Paper</span>`;
     }
   }
   // Sync select input on Trading page
@@ -5191,7 +5246,7 @@ function wipeLocalData() {
 // ══════ CLOCK ══════
 function updateClock() {
   const now = new Date();
-  document.getElementById('headerClock').textContent = '⏱ ' + now.toLocaleTimeString('en-IN', {hour12: false});
+  document.getElementById('headerClock').innerHTML = '<span class="ck">⏱ </span>' + now.toLocaleTimeString('en-IN', {hour12: false});
   document.getElementById('headerDate').textContent = now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'short', year:'numeric'});
 }
 setInterval(updateClock, 1000);
@@ -9696,5 +9751,713 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed', e)); });
 }
 </script>
+<script>
+/* ===== Life Ledger AI Assistant (Jarvis) =====
+   Master switch OFF = zero cost. ON = instant voice/text commands (no model).
+   "Use Gemma" = optional on-device model for free questions and "ai summary". Downloads once, unloads when idle.
+   App changes are always done by the rules below, never by the model, so a small model cannot damage data. */
+(() => {
+const P = 'll_ai_', LS = k => localStorage.getItem(P + k), SS = (k, v) => localStorage.setItem(P + k, v);
+const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak') !== '0', confirm: LS('confirm') !== '0', hands: LS('hands') === '1',
+  lang: LS('lang') || 'en-IN', tok: LS('tok') || '', eng2: LS('eng2') || 'auto', curl: LS('curl') || '', mode: LS('mode') || 'normal', aionly: LS('aionly') === '1' };
+const $ = id => document.getElementById(id);
+/* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
+   Everything that goes into a prompt is passed through redact(), and secret questions are refused by rule. */
+const SECRET_KEYS = ['losync_token', 'losync_url', 'll_ai_tok'];
+const secretVals = () => SECRET_KEYS.map(k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }).filter(v => v.length >= 6);
+const redact = t => { t = String(t == null ? '' : t); for (const v of secretVals()) t = t.split(v).join('[hidden]');
+  return t.replace(/hf_[A-Za-z0-9]{8,}/g, '[hidden]').replace(/https?:\/\/script\.google\.com\/macros\/[^\s"']+/gi, '[hidden]'); };
+const SECRET_ASK = /\b(secret|token|password|passcode|api[\s-]?key|hf_\w*|sync url|web app url|losync\w*|apps script)\b/i;
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+const fixHfUrl = u => (u || '').trim().replace(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/blob\//, 'https://huggingface.co/$1/resolve/');
+/* 3-way answer control: Quick = tiny prompt, fastest first word. Normal = balanced. Deep = long structured analysis. */
+const MODES = {
+  quick:  { name: 'Quick',  label: '⚡ Quick',  tokens: 70,  temp: .2, chars: 600,  hist: 0, map: false, hint: 'Reply in one or two short sentences.' },
+  normal: { name: 'Normal', label: '⚖️ Normal', tokens: 180, temp: .4, chars: 1800, hist: 2, map: true,  hint: 'Reply in at most 4 short sentences.' },
+  deep:   { name: 'Deep',   label: '🔬 Deep',   tokens: 450, temp: .6, chars: 4200, hist: 2, map: true,  hint: 'Give a structured analysis with these headings: Summary, What is going well, Risks, Next steps. Use short bullet points and the real numbers from the DATA.' }
+};
+if (!MODES[cfg.mode]) cfg.mode = 'normal';
+const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats', goals: 'goals|goal', habits: 'habits|habit', daily: 'daily plans|daily|tasks|task|plans|todo',
+  diary: 'diary|journal book', psychology: 'psychology|mindset', marketplan: 'market plan', checklists: 'checklists|checklist', watchlist: 'watchlist',
+  styles: 'trading styles|styles', knowledge: 'market knowledge|knowledge', trading: 'trading|risk', journal: 'trade journal|trades', money: 'money|expenses|finance',
+  learning: 'learning', calendar: 'calendar', strengths: 'strengths', stickynotes: 'notes|sticky notes', log: 'log|activity', settings: 'settings', motivation: 'motivation|quotes' };
+const tabOf = s => { s = (s || '').trim().toLowerCase(); for (const k in TABS) if (TABS[k].split('|').includes(s)) return k; return null; };
+const findTabIn = s => { s = (s || '').toLowerCase(); for (const k in TABS) for (const a of TABS[k].split('|')) if (new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(s)) return k; return null; };
+const activeTab = () => { const p = document.querySelector('.page.active'); return p ? p.id.replace('page-', '') : 'dashboard'; };
+const CAT = [[/food|lunch|dinner|breakfast|tea|coffee|snack|grocer|restaurant/, 'food'], [/rent/, 'rent'], [/petrol|fuel|bus|auto|uber|ola|cab|metro|train/, 'transport'],
+  [/bill|recharge|electric|wifi|internet|water|gas/, 'bills'], [/medic|doctor|hospital|pharma/, 'health'], [/course|book|fees|school|class/, 'education'],
+  [/salary/, 'salary'], [/trading|profit/, 'trading'], [/freelance|client/, 'freelance'], [/invest|sip|mutual|stock/, 'investment']];
+const catOf = s => (CAT.find(([r]) => r.test(s.toLowerCase())) || [0, 'other'])[1];
+/* ---------- tab data snapshot & pros/cons analyzer ---------- */
+function tabData(tab) {
+  const td = addDays(0), mt = td.slice(0, 7), pos = [], neg = [], lines = [];
+  const tasks = DB.get('tasks'), goals = DB.get('goals'), habits = DB.get('habits'), money = DB.get('money'),
+    trades = DB.get('trades'), strats = DB.get('strategies'), diary = DB.get('diary'), wl = DB.get('watchlist'),
+    plans = DB.get('marketPlans'), cls = DB.get('checklists'), styles = DB.get('tradeStyles'), know = DB.get('mktKnowledge'),
+    learn = DB.get('learnings'), str = DB.get('strengths'), rem = DB.get('reminders');
+  if (tab === 'daily' || tab === 'calendar') {
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td);
+    lines.push(`Today: ${tt.length} tasks (${dn} done, ${tt.length - dn} pending), ${od.length} overdue, ${tasks.length} total.`);
+    tt.slice(0, 8).forEach(t => lines.push(`- [${t.done ? 'x' : ' '}] ${t.title} (${t.priority || 'medium'}${t.time ? ' ' + t.time : ''})`));
+    const tm = addDays(1), tmT = tasks.filter(t => t.date === tm && !t.done), nx = tasks.filter(t => !t.done && t.date > tm && t.date <= addDays(7));
+    lines.push(`Tomorrow (${tm}): ${tmT.length} tasks.`);
+    tmT.slice(0, 8).forEach(t => lines.push(`- ${t.title} (${t.priority || 'medium'}${t.time ? ' ' + t.time : ''})`));
+    if (nx.length) { lines.push(`Next 7 days: ${nx.length} more tasks.`); nx.slice(0, 5).forEach(t => lines.push(`- ${t.date} ${t.title}`)); }
+    if (od.length) { lines.push(`Overdue: ${od.length}.`); od.slice(0, 4).forEach(t => lines.push(`- ${t.date} ${t.title}`)); }
+    if (dn > 0) pos.push(`${dn}/${tt.length} today's tasks completed`);
+    if (od.length === 0) pos.push('Zero overdue tasks'); else neg.push(`${od.length} overdue tasks piling up`);
+    if (tt.length && dn === 0) neg.push('No tasks completed yet today');
+  } else if (tab === 'habits') {
+    const dn = habits.filter(h => h.completions?.[td]).length;
+    lines.push(`Habits: ${habits.length} total, ${dn}/${habits.length} done today.`);
+    habits.slice(0, 8).forEach(h => lines.push(`- [${h.completions?.[td] ? 'x' : ' '}] ${h.name || h.title || 'Habit'} (streak ${h.streak || 0})`));
+    if (dn > 0) pos.push(`${dn} habits checked off today`);
+    if (habits.length && dn === habits.length) pos.push('100% habit completion today');
+    if (habits.length - dn > 0) neg.push(`${habits.length - dn} habits still pending today`);
+    if (!habits.length) neg.push('No habits tracked yet');
+  } else if (tab === 'goals') {
+    const act = goals.filter(g => g.status === 'active'), done = goals.filter(g => g.status === 'completed');
+    const avg = act.length ? Math.round(act.reduce((s, g) => s + (+g.progress || 0), 0) / act.length) : 0;
+    const od = act.filter(g => g.deadline && g.deadline < td);
+    lines.push(`Goals: ${act.length} active (avg ${avg}%), ${done.length} completed.`);
+    act.slice(0, 8).forEach(g => lines.push(`- ${g.title}: ${g.progress || 0}%${g.deadline ? ' (due ' + g.deadline + ')' : ''}`));
+    if (done.length) pos.push(`${done.length} goals completed`);
+    if (avg >= 50) pos.push(`Strong average goal progress (${avg}%)`); else if (act.length) neg.push(`Low average progress (${avg}%)`);
+    if (od.length) neg.push(`${od.length} active goal(s) past deadline`);
+  } else if (tab === 'money') {
+    const m = money.filter(x => (x.date || '').startsWith(mt));
+    const inc = m.filter(x => x.type === 'income').reduce((s, x) => s + (+x.amount || 0), 0);
+    const exp = m.filter(x => x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
+    const cats = {}; m.filter(x => x.type === 'expense').forEach(x => { cats[x.category || 'other'] = (cats[x.category || 'other'] || 0) + (+x.amount || 0); });
+    const topC = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(', ');
+    lines.push(`Money (${mt}): Income ${inc}, Expense ${exp}, Net ${inc - exp}. Top spend: ${topC || 'none'}.`);
+    m.slice(-6).forEach(x => lines.push(`- ${x.date} ${x.type}: ${x.amount} (${x.desc || x.category})`));
+    if (inc > exp) pos.push(`Positive monthly cashflow (+${inc - exp})`); else if (exp > inc) neg.push(`Expenses exceed income by ${exp - inc}`);
+    if (topC) neg.push(`Highest expense category: ${topC.split(',')[0]}`);
+  } else if (tab === 'journal' || tab === 'trading' || tab === 'analytics') {
+    const closed = trades.filter(t => t.result !== 'ongoing'), wins = closed.filter(t => (+t.pnl || 0) > 0), losses = closed.filter(t => (+t.pnl || 0) < 0);
+    const net = closed.reduce((s, t) => s + (+t.pnl || 0), 0), wr = closed.length ? Math.round((wins.length / closed.length) * 100) : 0;
+    const noEm = trades.filter(t => !t.review && !t.emotion).length;
+    lines.push(`Trades: ${trades.length} total (${closed.length} closed), Win rate ${wr}%, Net P&L ${net.toFixed(2)}. Strategies: ${strats.length}.`);
+    trades.slice(-6).forEach(t => lines.push(`- ${t.date} ${t.symbol} ${t.direction} ${t.result} PnL:${t.pnl}${t.emotion ? ' [' + t.emotion + ']' : ''}`));
+    if (net > 0) pos.push(`Net profitable (+${net.toFixed(2)})`); else if (net < 0) neg.push(`Net drawdown (${net.toFixed(2)})`);
+    if (wr >= 50) pos.push(`Healthy win rate (${wr}%)`); else if (closed.length) neg.push(`Win rate below 50% (${wr}%)`);
+    if (noEm > 0) neg.push(`${noEm} trades missing review/emotion notes`);
+  } else if (tab === 'diary') {
+    lines.push(`Diary: ${diary.length} entries.`);
+    diary.slice(-5).forEach(d => lines.push(`- ${d.date || ''}: ${(d.title || d.text || d.content || '').slice(0, 80)}`));
+    if (diary.some(d => d.date === td)) pos.push('Wrote diary entry today'); else neg.push('No diary entry written today');
+  } else if (tab === 'watchlist') {
+    const bull = wl.filter(x => x.bias > 0).length, bear = wl.filter(x => x.bias < 0).length;
+    lines.push(`Watchlist: ${wl.length} symbols (${bull} bullish, ${bear} bearish).`);
+    wl.slice(-6).forEach(x => lines.push(`- ${x.symbol} (${x.date || ''}): ${x.reason || ''}`));
+    if (wl.length) pos.push(`${wl.length} setups tracked with reasons`); else neg.push('Watchlist is empty');
+  } else if (tab === 'marketplan') {
+    lines.push(`Market Plans: ${plans.length} total.`);
+    plans.slice(-5).forEach(p => lines.push(`- ${p.date || ''}: ${(p.plan || p.notes || p.bias || JSON.stringify(p)).slice(0, 80)}`));
+    if (plans.some(p => p.date === td)) pos.push('Market plan ready for today'); else neg.push('No market plan logged for today');
+  } else if (tab === 'checklists') {
+    const tot = cls.reduce((s, c) => s + (c.items?.length || 0), 0), dn = cls.reduce((s, c) => s + (c.items?.filter(i => i.done).length || 0), 0);
+    lines.push(`Checklists: ${cls.length} lists, ${dn}/${tot} items done.`);
+    if (dn === tot && tot > 0) pos.push('All checklist items completed'); else if (tot) neg.push(`${tot - dn} checklist items unchecked`);
+  } else if (tab === 'styles') {
+    lines.push(`Trading Styles: ${styles.length}.`);
+    styles.slice(0, 6).forEach(s => lines.push(`- ${s.name || s.title || 'Style'}`));
+    if (styles.length) pos.push(`${styles.length} trading styles defined`); else neg.push('No trading styles documented');
+  } else if (tab === 'knowledge') {
+    const due = know.filter(k => k.nextReview && k.nextReview <= td).length;
+    lines.push(`Market Knowledge: ${know.length} notes, ${due} due for review.`);
+    if (due === 0 && know.length) pos.push('All knowledge notes reviewed on time'); else if (due) neg.push(`${due} knowledge notes overdue for review`);
+  } else if (tab === 'learning') {
+    lines.push(`Learning: ${learn.length} entries.`);
+    learn.slice(-5).forEach(l => lines.push(`- ${l.date || ''}: ${(l.topic || l.title || l.notes || '').slice(0, 80)}`));
+    if (learn.length) pos.push(`${learn.length} learnings logged`); else neg.push('No learning entries yet');
+  } else if (tab === 'strengths') {
+    lines.push(`Strengths: ${str.length} entries.`);
+    str.slice(0, 6).forEach(s => lines.push(`- ${s.title || s.name || ''}`));
+    if (str.length) pos.push(`${str.length} strengths recorded`); else neg.push('No strengths recorded yet');
+  } else if (tab === 'stickynotes') {
+    let sn = []; try { sn = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]'); } catch (e) {}
+    lines.push(`Sticky Notes: ${sn.length}.`);
+    sn.slice(0, 6).forEach(n => lines.push(`- ${n.title || 'Untitled'}: ${(n.body || '').slice(0, 60)}`));
+    if (sn.length) pos.push(`${sn.length} quick notes saved`); else neg.push('No sticky notes yet');
+  } else if (tab === 'psychology') {
+    lines.push(`Psychology Reminders: ${rem.length}.`);
+    rem.slice(0, 6).forEach(r => lines.push(`- ${r.text || r.title || ''}`));
+    if (rem.length) pos.push(`${rem.length} mindset rules active`); else neg.push('Add psychology rules to stay disciplined');
+  } else if (tab === 'settings') {
+    lines.push('Settings page is private and is never shared with the assistant.');
+  } else if (tab === 'log' || tab === 'motivation') {
+    lines.push(`${tab} page: ` + pageText(tab, 500));
+  } else {
+    // dashboard / overview
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td).length;
+    const actG = goals.filter(g => g.status === 'active'), avgG = actG.length ? Math.round(actG.reduce((s, g) => s + (+g.progress || 0), 0) / actG.length) : 0;
+    const m = money.filter(x => (x.date || '').startsWith(mt)), inc = m.filter(x => x.type === 'income').reduce((s, x) => s + (+x.amount || 0), 0), exp = m.filter(x => x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
+    const closed = trades.filter(t => t.result !== 'ongoing'), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0);
+    lines.push(`Overview (${td}): Tasks ${dn}/${tt.length} today (${od} overdue) | Goals ${actG.length} active (${avgG}% avg) | Habits ${habits.filter(h => h.completions?.[td]).length}/${habits.length} | Money ${mt}: +${inc} / -${exp} | Trades: ${closed.length} closed (PnL ${net.toFixed(2)}).`);
+    if (dn > 0) pos.push(`${dn} tasks done today`); if (inc > exp) pos.push(`Monthly cashflow positive (+${inc - exp})`); if (net > 0) pos.push(`Trading net positive (+${net.toFixed(2)})`);
+    if (od > 0) neg.push(`${od} overdue tasks`); if (exp > inc) neg.push(`Monthly spend exceeds income`); if (net < 0) neg.push(`Trading net negative (${net.toFixed(2)})`);
+  }
+  return { tab, lines: lines.join('\n'), pos, neg };
+}
+function pageText(tab, max = 600) {          // visible text of a page, minus inputs, and never the Settings page
+  if (tab === 'settings') return '';
+  const p = document.getElementById('page-' + tab); if (!p) return '';
+  const c = p.cloneNode(true);
+  c.querySelectorAll('script,style,input,textarea,select,button,svg,canvas,#sync-url,#sync-token').forEach(e => e.remove());
+  return redact((c.textContent || '').replace(/\s+/g, ' ').trim()).slice(0, max);
+}
+const tabLabel = k => (TABS[k] || k).split('|')[0];
+function buildContext(tab, ctxTokens, mode) {   // what the small model may know; stable prefix first so the engine can reuse its cache
+  const M = MODES[mode] || MODES.normal, now = new Date();
+  const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - M.tokens - 150) * 3.2)));
+  const d = tabData(tab), fl = d.lines.split('\n');
+  const parts = [
+    `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI). When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
+    `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Screen open: "${tabLabel(activeTab())}".`,
+    `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 400) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
+  ];
+  if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation') continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
+  let out = ''; for (const part of parts) { const room = budget - out.length - 2; if (room < 80) break; out += part.slice(0, room) + '\n\n'; }
+  return redact(out.trim());
+}
+function formatAnalysis(tab) {
+  const d = tabData(tab);
+  let out = `📊 ${tab.toUpperCase()} SUMMARY:\n${d.lines}`;
+  if (d.pos.length) out += `\n\n✅ Positive:\n• ${d.pos.join('\n• ')}`;
+  if (d.neg.length) out += `\n\n⚠️ Watch-outs / Negative:\n• ${d.neg.join('\n• ')}`;
+  return out;
+}
+
+/* ---------- tools ---------- */
+const refresh = () => ['syncRepeatTasks', 'renderTasks', 'renderGoals', 'renderHabits', 'renderDiary', 'renderMoney', 'renderDashboard', 'checkAlerts', 'renderDailyWarnings', 'renderStickyNotes', 'renderLearnings', 'renderChecklists', 'renderWatchlist']
+  .forEach(f => { try { typeof window[f] === 'function' && window[f](); } catch (e) {} });
+const pick = (arr, q, key) => { const w = String(q).toLowerCase().split(/\s+/).filter(Boolean); let best = null, bs = 0;
+  arr.forEach(x => { const t = String(x[key] || '').toLowerCase(); const s = t === String(q).toLowerCase() ? 2 : w.filter(a => t.includes(a)).length / (w.length || 1); if (s > bs) { bs = s; best = x; } });
+  return bs >= 0.6 ? best : null; };
+let undoState = null;
+const write = (key, fn) => { const k = key.startsWith('lifeos') ? key : 'lifeos2_' + key, before = localStorage.getItem(k); fn(); undoState = { k, before, after: localStorage.getItem(k) }; refresh(); };
+function undo() {
+  const u = undoState; if (!u) return 'Nothing to undo.';
+  if (localStorage.getItem(u.k) !== u.after) { undoState = null; return 'That data has changed since, so I did not undo it.'; }
+  u.before === null ? localStorage.removeItem(u.k) : localStorage.setItem(u.k, u.before); undoState = null; refresh(); return 'Undone.';
+}
+const periodNow = h => h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function dateOf(s) {                                   // returns YYYY-MM-DD, or '' when not understood
+  s = s.toLowerCase().trim().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/\bof\s+/g, ''); let m;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (s === 'today') return addDays(0); if (s === 'tomorrow') return addDays(1); if (s === 'day after tomorrow') return addDays(2); if (s === 'next week') return addDays(7);
+  if ((m = s.match(/^(?:in\s+)?(\d+)\s+(day|week|month)s?$/))) { const d = new Date(), n = +m[1]; m[2] === 'month' ? d.setMonth(d.getMonth() + n) : d.setDate(d.getDate() + n * (m[2] === 'week' ? 7 : 1)); return ymd(d); }
+  const a = s.match(/^(\d{1,2})\s+([a-z]{3,})\s*(\d{4})?$/), b = s.match(/^([a-z]{3,})\s+(\d{1,2}),?\s*(\d{4})?$/);
+  const day = a ? +a[1] : b ? +b[2] : 0, mon = MONTHS.indexOf((a ? a[2] : b ? b[1] : '').slice(0, 3)); let yr = +((a || b || [])[3] || 0);
+  if (!day || mon < 0) return '';
+  if (!yr) { yr = new Date().getFullYear(); if (ymd(new Date(yr, mon, day)) < addDays(0)) yr++; }
+  const d = new Date(yr, mon, day); return d.getMonth() === mon ? ymd(d) : '';
+}
+
+/* find(args) resolves the real record BEFORE asking "yes?", so you always see exactly what will change */
+const findGoal = a => { a.item = pick(DB.get('goals'), a.query, 'title'); return a.item ? '' : `I couldn't find a goal like "${a.query}".`; };
+const findTask = (a, openOnly) => { a.item = pick(DB.get('tasks').filter(x => !openOnly || !x.done), a.query, 'title'); return a.item ? '' : `I couldn't find a task like "${a.query}".`; };
+const findHabit = a => { a.item = pick(DB.get('habits'), a.query, 'name'); return a.item ? '' : `I couldn't find a habit like "${a.query}".`; };
+
+const TOOLS = {
+  open_tab: { run: a => { switchTab(a.tab); return 'Opening ' + a.tab + '.'; } },
+  summary: { run: a => formatAnalysis(a.tab || activeTab()) },
+  plan: { run: a => { const t = DB.get('tasks').filter(x => x.date === a.date).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
+    if (!t.length) return `No tasks planned for ${a.label} (${a.date}).`;
+    return `📅 ${a.label} (${a.date}): ${t.length} task(s)\n` + t.map(x => `${x.done ? '✅' : '⬜'} ${x.time ? x.time + ' ' : ''}${x.title}${x.priority === 'high' ? ' 🔥' : ''}`).join('\n'); } },
+  undo: { run: undo },
+  add_task: { w: 1, say: a => `Add task "${a.title}" for ${a.date}${a.time ? ' at ' + a.time : ''}, ${a.priority} priority`, run: a => {
+    write('tasks', () => DB.push('tasks', { id: DB.id(), done: false, createdAt: new Date().toISOString(), title: a.title, desc: '', type: 'personal', priority: a.priority, date: a.date, time: a.time, repeat: 'none', customDays: '', period: a.time ? periodNow(+a.time.slice(0, 2)) : '' }));
+    return 'Task added: ' + a.title; } },
+  complete_task: { w: 1, find: a => findTask(a, true), say: a => `Mark task "${a.item.title}" done`, run: a => { write('tasks', () => DB.update('tasks', a.item.id, { done: true })); return 'Done: ' + a.item.title; } },
+  edit_task: { w: 1, find: a => findTask(a), say: a => `Change task "${a.item.title}": ${a.label}`, run: a => { write('tasks', () => DB.update('tasks', a.item.id, a.change)); return 'Task updated: ' + a.label; } },
+  delete_task: { w: 1, danger: 1, find: a => findTask(a), say: a => `Delete task "${a.item.title}"`, run: a => { write('tasks', () => DB.remove('tasks', a.item.id)); return 'Deleted. Say "undo" to bring it back.'; } },
+  add_goal: { w: 1, say: a => `Add goal "${a.title}"${a.deadline ? ' by ' + a.deadline : ''}`, run: a => {
+    write('goals', () => DB.push('goals', { id: DB.id(), progressHistory: [], createdAt: new Date().toISOString(), title: a.title, why: '', category: 'personal', status: 'active', deadline: a.deadline || '', targetVal: '', progress: 0, priority: 'medium', steps: '', milestones: [], linkedHabits: [] }));
+    return 'Goal added: ' + a.title; } },
+  goal_progress: { w: 1, find: findGoal, say: a => `Set goal "${a.item.title}" to ${a.progress}%`, run: a => {
+    write('goals', () => DB.update('goals', a.item.id, { progress: a.progress, status: a.progress >= 100 ? 'completed' : a.item.status === 'completed' ? 'active' : a.item.status }));
+    return `${a.item.title} is now ${a.progress} percent.`; } },
+  edit_goal: { w: 1, find: findGoal, say: a => `Change goal "${a.item.title}": ${a.label}`, run: a => { write('goals', () => DB.update('goals', a.item.id, a.change)); return 'Goal updated: ' + a.label; } },
+  delete_goal: { w: 1, danger: 1, find: findGoal, say: a => `Delete goal "${a.item.title}"`, run: a => { write('goals', () => DB.remove('goals', a.item.id)); return 'Deleted. Say "undo" to bring it back.'; } },
+  add_habit: { w: 1, say: a => `Add habit "${a.title}"`, run: a => { write('habits', () => DB.push('habits', { id: DB.id(), name: a.title, category: 'personal', target: 7, time: '', notes: '', completions: {}, createdAt: new Date().toISOString() })); return 'Habit added: ' + a.title; } },
+  habit_done: { w: 1, find: findHabit, say: a => `Tick habit "${a.item.name}" for today`, run: a => { write('habits', () => DB.update('habits', a.item.id, { completions: { ...(a.item.completions || {}), [addDays(0)]: true } })); return 'Habit ticked: ' + a.item.name; } },
+  add_diary: { w: 1, say: a => `Write in today's diary: "${a.text}"`, run: a => {
+    const date = addDays(0), slot = periodNow(new Date().getHours()), line = '<div>' + esc(a.text) + '</div>', now = new Date().toISOString();
+    write('diary', () => { const arr = DB.get('diary'), i = arr.findIndex(x => x.date === date);
+      if (i < 0) arr.push({ id: 'dy_' + date, date, morning: '', afternoon: '', evening: '', night: '', mood: '', title: '', star: false, createdAt: now, updatedAt: now, [slot]: line });
+      else arr[i] = { ...arr[i], [slot]: (arr[i][slot] || '') + line, updatedAt: now };
+      DB.set('diary', arr); });
+    return 'Added to your ' + slot + ' diary.'; } },
+  add_money: { w: 1, say: a => `Record ${a.type} of ${a.amount} for ${a.desc}`, run: a => {
+    write('money', () => DB.push('money', { id: DB.id(), createdAt: new Date().toISOString(), desc: a.desc || a.type, amount: a.amount, type: a.type, date: addDays(0), category: catOf(a.desc || ''), mode: 'upi', notes: 'via AI' }));
+    return `Saved ${a.type} of ${a.amount}.`; } },
+};
+
+const ckKind = x => /trad|intraday|swing|option|scalp|pre-?market/.test(x) ? 'trading' : /analy|research/.test(x) ? 'analysis' : 'day';
+const mkChecklist = (title, kind, items) => { const day = addDays(0), per = 'daily';
+  const key = typeof clPeriodKey === 'function' ? clPeriodKey(per, day) : day, start = typeof clPeriodStart === 'function' ? clPeriodStart(per, day) : day;
+  return { id: DB.id(), seriesId: DB.id(), kind, period: per, periodKey: key, date: start, title, auto: false, notes: '', createdAt: new Date().toISOString(), items: items.map(x => ({ id: DB.id(), text: x, time: '', done: false })) }; };
+const catIn = x => (CAT.find(([r]) => new RegExp('\\b(' + r.source + ')', 'i').test(x)) || [0, 'other'])[1];
+Object.assign(TOOLS, {
+  greet: { run: () => { const td = addDays(0), tasks = DB.get('tasks'), tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td).length;
+    return `Good ${periodNow(new Date().getHours())}! Today: ${dn}/${tt.length} tasks done${od ? ', ' + od + ' overdue' : ''}. Say "help" for commands, or type /gemma to ask the AI.`; } },
+  who: { run: () => 'I am the Life Ledger assistant. Commands, lists and summaries are done by built-in rules (instant, tagged ⚙️ Rule-based). For free questions and deep analysis type /gemma: that answer comes from the on-device Gemma AI (tagged 🤖).' },
+  thanks: { run: () => "You're welcome!" },
+  overdue: { run: () => { const td = addDays(0), od = DB.get('tasks').filter(t => !t.done && t.date < td).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    return od.length ? `⚠️ ${od.length} overdue task(s):\n` + od.slice(0, 15).map(t => `• ${t.date} ${t.title}`).join('\n') : '✅ No overdue tasks.'; } },
+  spend: { run: a => { const l = a.text, inc = /earn|income|salary|received/.test(l), td = addDays(0); let from = td.slice(0, 7) + '-01', to = td, label = 'this month';
+    if (/\btoday\b/.test(l)) { from = td; label = 'today'; } else if (/yesterday/.test(l)) { from = to = addDays(-1); label = 'yesterday'; }
+    else if (/week/.test(l)) { from = addDays(-6); label = 'last 7 days'; }
+    else if (/last month/.test(l)) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); from = ymd(d); to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); label = 'last month'; }
+    const cat = catIn(l), rows = DB.get('money').filter(x => x.type === (inc ? 'income' : 'expense') && (x.date || '') >= from && (x.date || '') <= to && (cat === 'other' || x.category === cat));
+    const sum = rows.reduce((n, x) => n + (+x.amount || 0), 0), by = {}; rows.forEach(x => { const k = x.desc || x.category || 'other'; by[k] = (by[k] || 0) + (+x.amount || 0); });
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `• ${k}: ${v}`).join('\n');
+    return `💰 ${inc ? 'Income' : 'Spent'}${cat !== 'other' ? ' on ' + cat : ''}, ${label}: ${sum} (${rows.length} entries)` + (top ? '\n' + top : ''); } },
+  add_note: { w: 1, say: a => `Add sticky note "${a.text}"`, run: a => {
+    write('lifeos_stickynotes', () => { const notes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]'), cols = ['#fde68a', '#86efac', '#93c5fd', '#f9a8d4', '#fdba74', '#d8b4fe'];
+      notes.push({ id: 'sn_' + Date.now(), title: '', body: a.text, color: cols[notes.length % cols.length], created: new Date().toLocaleDateString('en-IN'), rot: 0 });
+      typeof saveStickyNotes === 'function' ? saveStickyNotes(notes) : localStorage.setItem('lifeos_stickynotes', JSON.stringify(notes)); });
+    return 'Sticky note added.'; } },
+  add_learning: { w: 1, say: a => `Add learning "${a.title}"`, run: a => {
+    write('learnings', () => DB.push('learnings', { id: DB.id(), title: a.title, body: '', category: 'personal', source: 'via assistant', tags: [], date: addDays(0), createdAt: new Date().toISOString() })); return 'Learning added: ' + a.title; } },
+  add_watch: { w: 1, say: a => `Add ${a.symbol} to today's watchlist${a.reason ? ' (' + a.reason + ')' : ''}`, run: a => {
+    if (DB.get('watchlist').some(x => x.symbol === a.symbol && x.date === addDays(0))) return a.symbol + ' is already on today\'s watchlist.';
+    write('watchlist', () => DB.push('watchlist', { id: DB.id(), createdAt: new Date().toISOString(), symbol: a.symbol, date: addDays(0), reason: a.reason || '', bias: 0, eve: '', outcome: '', move: '' })); return a.symbol + ' added to the watchlist.'; } },
+  add_checklist: { w: 1, say: a => `Create ${a.kind} checklist "${a.title}" with ${a.items.length} items for today`, run: a => { write('checklists', () => DB.push('checklists', mkChecklist(a.title, a.kind, a.items))); return `Checklist saved: ${a.title} (${a.items.length} items). Open the Checklists tab to see it.`; } },
+  check_item: { w: 1, find: a => { const flat = []; DB.get('checklists').forEach(c => (c.items || []).forEach(it => { if (!it.done) flat.push({ c, it, text: it.text }); })); a.item = pick(flat, a.query, 'text'); return a.item ? '' : `I couldn't find an open checklist item like "${a.query}".`; },
+    say: a => `Tick "${a.item.it.text}" in checklist "${a.item.c.title}"`, run: a => { write('checklists', () => { const arr = DB.get('checklists'), c = arr.find(x => x.id === a.item.c.id), it = c && c.items.find(i => i.id === a.item.it.id); if (it) it.done = true; DB.set('checklists', arr); }); return 'Ticked: ' + a.item.it.text; } },
+  delete_habit: { w: 1, danger: 1, find: findHabit, say: a => `Delete habit "${a.item.name}"`, run: a => { write('habits', () => DB.remove('habits', a.item.id)); return 'Deleted. Say "undo" to bring it back.'; } },
+  reopen_task: { w: 1, find: a => { a.item = pick(DB.get('tasks').filter(x => x.done), a.query, 'title'); return a.item ? '' : `I couldn't find a finished task like "${a.query}".`; }, say: a => `Re-open task "${a.item.title}"`, run: a => { write('tasks', () => DB.update('tasks', a.item.id, { done: false })); return 'Re-opened: ' + a.item.title; } },
+});
+
+/* ---------- rule parser: instant, no model ---------- */
+function mods(s) {
+  let date = addDays(0), time = '', pr = 'medium', m;
+  if (/\bday after tomorrow\b/i.test(s)) { date = addDays(2); s = s.replace(/\bday after tomorrow\b/i, ''); }
+  else if (/\btomorrow\b/i.test(s)) { date = addDays(1); s = s.replace(/\btomorrow\b/i, ''); }
+  else if (/\btoday\b/i.test(s)) s = s.replace(/\btoday\b/i, '');
+  if ((m = s.match(/\bin (\d+) days?\b/i))) { date = addDays(+m[1]); s = s.replace(m[0], ''); }
+  if ((m = s.match(/\b(\d{4}-\d{2}-\d{2})\b/))) { date = m[1]; s = s.replace(m[0], ''); }
+  if ((m = s.match(/\bat (\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![a-z0-9])/i))) { let h = +m[1]; const ap = (m[3] || '').toLowerCase()[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+    if (h < 24) { time = String(h).padStart(2, '0') + ':' + (m[2] || '00'); s = s.replace(m[0], ''); } }
+  if (/\b(high priority|urgent|important)\b/i.test(s)) { pr = 'high'; s = s.replace(/\b(high priority|urgent|important)\b/i, ''); }
+  else if (/\blow priority\b/i.test(s)) { pr = 'low'; s = s.replace(/\blow priority\b/i, ''); }
+  return { s: s.replace(/\s+/g, ' ').replace(/\b(on|by|for)\s*$/i, '').trim(), date, time, pr };
+}
+const cmd = (tool, args = {}) => ({ tool, args });
+const wantsList = x => /\b(create|make|generate|build|prepare|draft|give|write|new)\b/.test(x) && !/\b(delete|remove|tick|complete)\b/.test(x);
+function parseRules(raw) {
+  const t = raw.trim().replace(/(?<![ap]\.m)[.!?]+$/i, '').replace(/^(?:hey\s+|ok\s+)?jarvis[,\s]+/i, ''), l = t.toLowerCase(); let m;
+  if (/^undo( that| last)?$/.test(l)) return cmd('undo');
+  if (/^(hi+|hello+|hey+|hai+|hii+|namaste|good (morning|afternoon|evening|night))\b[\s!.,]*$/.test(l)) return cmd('greet');
+  if (/^(who are you|what are you|your name|what is your name|what's your name)\b/.test(l)) return cmd('who');
+  if (/^(thanks|thank you|thx|ok thanks|great|nice)\b/.test(l)) return cmd('thanks');
+  if ((m = l.match(/^(?:open|go to|show|switch to|take me to)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:tab|page))?$/)) && tabOf(m[1])) return cmd('open_tab', { tab: tabOf(m[1]) });
+  // text-writing commands come first so words like "summary" inside them are kept as text
+  if ((m = t.match(/^(?:dear diary|diary|(?:write|add|note|put)\s+(?:in|to|into)\s+(?:my\s+)?diary)\s*[:,]?\s+(.+)$/i))) return cmd('add_diary', { text: m[1] });
+  if ((m = t.match(/^(?:add|create|new)\s+(?:a\s+)?habit\s*(?:to|:)?\s+(.+)$/i))) return cmd('add_habit', { title: m[1] });
+  if ((m = t.match(/^(?:complete|mark|tick|finish|done)\s+(?:the\s+)?habit\s+(.+?)(?:\s+(?:as\s+)?done)?$/i)) || (m = t.match(/^(?:complete|mark|tick|finish)\s+(.+?)\s+habit(?:\s+(?:as\s+)?done)?$/i))) return cmd('habit_done', { query: m[1] });
+  // goals: edit before add
+  if ((m = t.match(/^(?:delete|remove)\s+(?:the\s+|my\s+)?(goal|task|habit)\s+(.+)$/i))) return cmd('delete_' + m[1].toLowerCase(), { query: m[2] });
+  if ((m = t.match(/^(?:rename|change)\s+(goal|task)\s+(.+?)\s+to\s+(.+)$/i)) && (m[1].toLowerCase() === 'task' || !/^\d{1,3}\s*(%|percent)?$/.test(m[3]) && !/\s(deadline|priority|progress|why)$/i.test(m[2])))
+    return cmd('edit_' + m[1].toLowerCase(), { query: m[2], change: { title: m[3] }, label: `rename to "${m[3]}"` });
+  if ((m = t.match(/^(?:move|reschedule|postpone)\s+(?:task\s+)?(.+?)\s+to\s+(.+)$/i))) {
+    const o = mods(m[2]), date = o.s ? dateOf(o.s) : o.date;
+    if (date) { const change = { date, ...(o.time ? { time: o.time, period: periodNow(+o.time.slice(0, 2)) } : {}) }; return cmd('edit_task', { query: m[1], change, label: `move to ${date}${o.time ? ' ' + o.time : ''}` }); }
+  }
+  if ((m = t.match(/^(?:set|change|update)\s+(?:the\s+)?goal\s+(.+?)\s+(deadline|priority|why)\s+(?:to\s+|as\s+)?(.+)$/i))) {
+    const field = m[2].toLowerCase(), v = field === 'deadline' ? dateOf(m[3]) : field === 'priority' ? (m[3].toLowerCase().match(/^(high|medium|low)$/) || [])[1] : m[3];
+    return v ? cmd('edit_goal', { query: m[1], change: { [field]: v }, label: `${field} = ${v}` }) : cmd('help');
+  }
+  if ((m = t.match(/^(?:complete|finish)\s+(?:the\s+|my\s+)?goal\s+(.+)$/i))) return cmd('goal_progress', { query: m[1], progress: 100 });
+  if ((m = l.match(/^(?:(?:set|update|change)\s+)?(?:the\s+)?goal\s+(.+?)\s+(?:progress\s+)?(?:to|at)\s+(\d{1,3})\s*(?:%|percent)?$/))) return cmd('goal_progress', { query: m[1].replace(/\s+progress$/, ''), progress: Math.min(100, +m[2]) });
+  if ((m = t.match(/^(?:add|create|new|set)\s+(?:a\s+)?(?:new\s+)?goal\s*(?:to\s|:)?\s*(.+)$/i))) {
+    const by = m[1].match(/^(.*?)\s+by\s+(.+)$/i), d = by ? dateOf(by[2]) : '';
+    return cmd('add_goal', { title: d ? by[1] : m[1], deadline: d });
+  }
+  // other tabs: notes, learning, watchlist, checklists (these come before the generic "add ..." task rule)
+  if ((m = t.match(/^(?:add|new|write|save|create|make)\s+(?:a\s+)?(?:sticky\s+)?note\s*[:,-]?\s+(.+)$/i)) || (m = t.match(/^note\s*[:,]\s*(.+)$/i))) return cmd('add_note', { text: m[1] });
+  if ((m = t.match(/^(?:add|log|save|new)\s+(?:a\s+)?(?:learning|lesson)\s*[:,-]?\s+(.+)$/i))) return cmd('add_learning', { title: m[1] });
+  if ((m = t.match(/^(?:add|put)\s+([A-Za-z][\w&-]{1,15})\s+(?:to|in|into)\s+(?:my\s+|the\s+)?watch\s?list(?:\s+(?:because|for|reason|as)\s+(.+))?$/i)) || (m = t.match(/^add\s+watch\s?list\s+([A-Za-z][\w&-]{1,15})(?:\s+(.+))?$/i)) || (m = t.match(/^watch\s+([A-Za-z][\w&-]{1,15})(?:\s+(?:because|for)\s+(.+))?$/i)))
+    return cmd('add_watch', { symbol: m[1].toUpperCase(), reason: m[2] || '' });
+  if (/\bcheck\s?lists?\b/.test(l)) {
+    if ((m = t.match(/^(?:create|make|new|add)\s+(?:a\s+)?(?:new\s+)?check\s?list\s+(.+?)\s*[:=]\s*(.+)$/i))) { const items = m[2].split(/\s*[,;|]\s*/).map(x => x.trim()).filter(Boolean).slice(0, 30); if (items.length) return cmd('add_checklist', { title: m[1].trim(), kind: ckKind(l), items }); }
+    if (wantsList(l)) return cmd('ai_checklist', { text: t });
+  }
+  if ((m = t.match(/^(?:tick|check off|check|complete|finish|done)\s+(?:the\s+)?(?:check\s?list\s+)?item\s+(.+)$/i)) || (m = t.match(/^(?:tick|check off|complete)\s+(.+?)\s+(?:in|on|from)\s+(?:the\s+|my\s+)?check\s?list$/i))) return cmd('check_item', { query: m[1] });
+  if ((m = t.match(/^(?:reopen|re-open|uncomplete|unmark)\s+(?:the\s+)?(?:task\s+)?(.+)$/i))) return cmd('reopen_task', { query: m[1] });
+  if ((m = l.match(/^(?:i\s+)?(spent|paid|expense|earned|received|income)\s+(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|₹)?\s*(?:on|for|from)?\s*(.*)$/)))
+    return cmd('add_money', { type: /earn|receiv|income/.test(m[1]) ? 'income' : 'expense', amount: +m[2].replace(/,/g, ''), desc: m[3] || m[1] });
+  if ((m = t.match(/^(?:complete|finish|mark|done with|tick)\s+(?:the\s+)?(?:task\s+)?(.+?)(?:\s+(?:as\s+)?(?:done|completed?))?$/i))) return cmd('complete_task', { query: m[1] });
+  if ((m = t.match(/^(?:(?:add|create|new)\s+(?:a\s+)?(?:new\s+)?(?:task|todo|plan|reminder)|add|remind me to)\s*(?:to\s|:)?\s*(.+)$/i))) { const o = mods(m[1]); if (o.s) return cmd('add_task', { title: o.s, date: o.date, time: o.time, priority: o.pr }); }
+  if (/\boverdue\b/.test(l) && !/^(delete|remove|complete|mark|add|move)\b/.test(l)) return cmd('overdue');
+  if (/^(?:how much|what(?:'s| is| was| are)?(?: the)?|total|show)\b.*\b(?:spen[dt]|spending|expenses?|earn\w*|income)\b/.test(l)) return cmd('spend', { text: l });
+  if (!/^(add|create|new|remind|move|complete|mark|delete|remove|rename|change|set|tick|finish)\b/.test(l) && (m = l.match(/\b(today|tomorrow|day after tomorrow|yesterday)\b/)) && /\b(plan|plans|tasks?|schedule|agenda|todo)\b/.test(l))
+    return cmd('plan', { date: addDays({ yesterday: -1, today: 0, tomorrow: 1, 'day after tomorrow': 2 }[m[1]]), label: m[1] });
+  if (/^(?:list|what(?:'s| is| are)|how many|how is|how am i doing|tell me about|give me|my)\b/.test(l) && findTabIn(l)) return cmd('summary', { tab: findTabIn(l) });
+  if (/^(?:please\s+)?(?:summar\w*|brief me|overview|status|analy\w*|pros\b|read (?:me )?(?:my|the|this))/.test(l)) return cmd('summary', { tab: findTabIn(l) || activeTab() });
+  return null;
+}
+const HELP = `COMMANDS (instant, ⚙️ rule-based):
+• add task call mom tomorrow at 6 pm · move task X to 12 Dec · complete task X · reopen task X · delete task X
+• tomorrow plan · overdue · summarize goals · how much did I spend on food this month
+• add goal read 12 books by 31 December · set goal read to 40% · delete goal X
+• add habit walk · tick habit walk · delete habit X
+• spent 250 on lunch · earned 5000 salary
+• diary good day · note: buy milk · add learning: gap fill rules · add RELIANCE to watchlist because breakout
+• create checklist Morning: wake up, walk, plan · tick checklist item walk
+• open money tab · undo
+
+AI (🤖 on-device Gemma): type /gemma your question (/g autocompletes). Modes: /quick /normal /deep.
+AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers: /save /saved /download.`;
+
+/* ---------- optional Gemma ---------- */
+let idleT = null, chatHist = [], busy = false;
+const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; };
+const setProg = pct => { const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return; b.style.display = pct > 0 && pct < 100 ? 'block' : 'none'; f.style.width = (pct || 0) + '%'; };
+const fmtErr = e => e?.message || String(e);
+const fmtMB = b => (b / 1048576).toFixed(1) + ' MB';
+const hooks = () => { if (!window.LLAI) throw new Error('llai-engine.js is missing. Upload it next to index.html.'); LLAI.hooks.status = setSt; LLAI.hooks.progress = setProg; };
+
+async function checkCache() {
+  const el = $('llAiCache'); if (!el) return;
+  try { el.style.whiteSpace = 'pre-wrap'; el.textContent = window.LLAI ? await LLAI.info() : '⚠️ llai-engine.js not loaded'; }
+  catch (e) { el.textContent = 'Model status unavailable: ' + fmtErr(e); }
+}
+async function load() {
+  if (window.NativeLLM) return setSt('Ready (Native Android Gemma)');
+  if (location.protocol === 'file:') throw new Error('Open via https:// or http://localhost (file:// blocks AI workers and storage).');
+  hooks(); navigator.storage?.persist?.();
+  await LLAI.load(cfg.eng2, { url: fixHfUrl(cfg.curl), token: cfg.tok });
+  setSt('Ready (' + LLAI.active.label + ')'); setProg(0); checkCache();
+}
+async function unload() {
+  clearTimeout(idleT); try { await window.LLAI?.unload(); } catch (e) {}
+  setProg(0); if (cfg.on) setSt(cfg.smart ? 'Ready (model not in memory)' : 'Ready (commands only, no model)');
+}
+const idle = () => { clearTimeout(idleT); idleT = setTimeout(() => busy ? idle() : unload(), 60000); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; stopVoice(); if (window.LLAI?.loaded) { clearTimeout(idleT); idleT = setTimeout(unload, 30000); } });
+
+async function gen(build, o = {}) {              // one place that talks to the model (browser engine or native Android)
+  busy = true; stopped = false; clearTimeout(idleT);
+  try {
+    await load();
+    const messages = typeof build === 'function' ? build() : build; let out = '';
+    if (window.NativeLLM) {
+      const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), rest = messages.filter(m => m.role !== 'system');
+      const body = rest.map((m, i) => `<start_of_turn>${m.role === 'assistant' ? 'model' : 'user'}\n${i === 0 && sys ? sys + '\n\n' : ''}${m.content}<end_of_turn>\n`).join('') + '<start_of_turn>model\n';
+      if (window.NativeLLM.generateStream) await new Promise((res, rej) => {
+        window.__nativeLLMChunk = (part, done) => { out += part || ''; o.onChunk?.(out); if (done) res(); };
+        window.__nativeLLMError = err => rej(new Error(err));
+        window.NativeLLM.generateStream(body); });
+      else out = window.NativeLLM.generate(body);
+    } else out = await LLAI.generate(messages, { onToken: o.onChunk, maxTokens: o.tokens || 160, temp: o.temp });
+    out = String(out || '').trim();
+    if (!out && !stopped) throw new Error('Model returned an empty answer. Tap Clear and retry.');
+    return out;
+  } finally { busy = false; idle(); }
+}
+function stopAI() { stopped = true; try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
+const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
+async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
+  if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
+  const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : '');
+  const t0 = Date.now(); let first = false; setBusyUI(true);
+  const tick = setInterval(() => setSt((first ? 'Writing… ' : 'Reading your data… ') + Math.round((Date.now() - t0) / 1000) + 's  (⏹ to stop)'), 500);
+  try {
+    const out = await gen(build, { tokens: o.tokens, temp: o.temp, onChunk: full => { first = true; d.body.textContent = full; $('llAiLog').scrollTop = 1e9; } });
+    if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = '⏹ Stopped.'; setSt('Ready'); return { d, out: '', error: true }; }
+    d.body.textContent = out + (stopped ? '\n\n⏹ (stopped early)' : ''); setSt('Ready'); return { d, out };
+  } catch (e) {
+    setProg(0); const msg = fmtErr(e); setSt('Model error: ' + msg); d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys;
+    d.body.textContent = `Model error: ${msg}\n\n(Commands and "summarize this tab" still work.)`; speak('The model had a problem.'); return { d, out: '', error: true };
+  } finally { clearInterval(tick); setBusyUI(false); }
+}
+
+/* ---------- speech out / handle input ---------- */
+let pending = null, rec = null, listening = false, silent = 0, loadOK = false, asked = false, stopped = false, lastQ = '', lastItem = null;
+function speak(t) {
+  const next = () => { if (listening && cfg.hands) setTimeout(listen, 250); };
+  if (!cfg.speak || !window.speechSynthesis) return next();
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*_#`•📊✅⚠️]/gu, '')); u.lang = cfg.lang; u.onend = next; speechSynthesis.speak(u);
+}
+const TAGS = { rule: '⚙️ Rule-based', ai: '🤖 AI generated (Gemma)', sys: 'ℹ️ System' };
+const bubble = (t, who, src) => {
+  const b = $('llAiLog'), d = document.createElement('div'); d.className = 'llai-m ' + who;
+  if (who === 'ai') { const g = document.createElement('div'); g.className = 'llai-tag ' + (src || 'sys'); g.textContent = TAGS[src || 'sys']; d.appendChild(g); }
+  const body = document.createElement('div'); body.textContent = t; d.appendChild(body); d.body = body;
+  b.appendChild(d); b.scrollTop = b.scrollHeight; return d;
+};
+const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
+
+/* ---------- keep long analyses: save in the app, download as .md, copy ---------- */
+const libGet = () => { try { return JSON.parse(LS('saved') || '[]'); } catch (e) { return []; } };
+const libSet = a => { try { SS('saved', JSON.stringify(a.slice(0, 100))); return true; } catch (e) { return false; } };
+const stamp = () => { const n = new Date(); return ymd(n) + '-' + String(n.getHours()).padStart(2, '0') + String(n.getMinutes()).padStart(2, '0'); };
+const SRC_NAME = { ai: 'AI generated (Gemma) - double-check important numbers', rule: 'Rule-based summary (no AI)', sys: 'System' };
+function mkItem(text, meta) {
+  let data = ''; try { data = meta.tab ? tabData(meta.tab).lines : ''; } catch (e) {}
+  return { id: Date.now().toString(36), at: new Date().toISOString(), title: String(meta.q || meta.tab || 'Analysis').slice(0, 70), text: redact(text).slice(0, 20000), tab: meta.tab || '', mode: meta.mode || '', src: meta.src || 'ai', q: meta.q || '', data: meta.src === 'ai' ? redact(data).slice(0, 3000) : '' };
+}
+const toMd = it => `# Life Ledger analysis\n\n- Date: ${it.at.slice(0, 16).replace('T', ' ')}\n- Tab: ${it.tab || '-'}\n- Source: ${SRC_NAME[it.src] || it.src}${it.mode ? '\n- Mode: ' + (MODES[it.mode]?.name || it.mode) : ''}\n${it.q ? '- Question: ' + it.q + '\n' : ''}\n## Answer\n\n${it.text}\n${it.data ? '\n## Data snapshot used\n\n```\n' + it.data + '\n```\n' : ''}`;
+function saveFile(name, text) {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return true; }
+  catch (e) { return false; }
+}
+function attachActions(d, text, meta) {
+  const it = mkItem(text, meta); lastItem = it; const row = document.createElement('div'); row.className = 'llai-btns act';
+  const mk = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.appendChild(b); };
+  mk('💾 Save', () => { const a = libGet(); if (!a.some(x => x.id === it.id)) a.unshift(it); say(libSet(a) ? `Saved. Open it later with 📚 Saved (${a.length} stored on this device).` : 'Could not save: storage is full. Use Download instead.', 'sys'); });
+  mk('⬇️ Download', () => say(saveFile(`life-ledger-analysis-${stamp()}.md`, toMd(it)) ? 'Downloaded as a .md file (opens in any text app).' : 'Download is blocked here. Use Copy instead.', 'sys'));
+  mk('📋 Copy', () => { navigator.clipboard?.writeText(text).then(() => say('Copied.', 'sys'), () => say('Copy blocked by the browser.', 'sys')); });
+  d.appendChild(row);
+}
+function showSaved() {
+  const a = libGet(); if (!a.length) return say('Nothing saved yet. Long answers show 💾 Save / ⬇️ Download buttons under them.', 'sys');
+  const d = bubble(`📚 ${a.length} saved analysis(es):`, 'ai', 'sys'), all = document.createElement('div'); all.className = 'llai-btns act';
+  const ab = document.createElement('button'); ab.textContent = '⬇️ Download all'; ab.onclick = () => saveFile(`life-ledger-all-analyses-${stamp()}.md`, libGet().map(toMd).join('\n\n---\n\n')); all.appendChild(ab); d.appendChild(all);
+  a.slice(0, 12).forEach(it => { const box = document.createElement('div'); box.style.cssText = 'margin-top:8px;padding-top:6px;border-top:1px solid var(--border)';
+    box.innerHTML = `<b>${esc(it.title)}</b><br><small style="color:var(--text2)">${esc(it.at.slice(0, 16).replace('T', ' '))} · ${esc(it.tab || '-')} · ${it.src === 'ai' ? '🤖 AI' : '⚙️ Rule'}</small>`;
+    const r = document.createElement('div'); r.className = 'llai-btns act';
+    [['👁 View', () => bubble(it.text, 'ai', it.src)], ['⬇️', () => saveFile(`life-ledger-analysis-${it.at.slice(0, 10)}-${it.id}.md`, toMd(it))], ['🗑', () => { libSet(libGet().filter(x => x.id !== it.id)); box.remove(); }]]
+      .forEach(([l, f]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = f; r.appendChild(b); });
+    box.appendChild(r); d.appendChild(box); });
+  $('llAiLog').scrollTop = 1e9;
+}
+const attempt = fn => { try { return fn(); } catch (e) { return '❌ ' + fmtErr(e); } };
+
+/* tap-to-choose buttons (typing yes / no works too). First button = yes, last = no. Nothing happens until one is chosen. */
+function expire() { if (pending) { pending.row.innerHTML = '<i>(expired)</i>'; pending = null; } }
+function choice(text, opts, src = 'rule', danger = false) {
+  expire(); const d = bubble(text, 'ai', src), row = document.createElement('div'); row.className = 'llai-btns' + (danger ? '' : '');
+  const settle = i => { if (!pending || pending.d !== d) return; pending = null; row.innerHTML = '<i>' + esc(opts[i].label) + '</i>'; opts[i].fn(); };
+  opts.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o.label; if (danger && i === 0) b.className = 'danger'; b.onclick = () => settle(i); row.appendChild(b); });
+  d.appendChild(row); pending = { d, row, n: opts.length, settle }; $('llAiLog').scrollTop = 1e9; speak(text);
+}
+const YES = /^(yes|yeah|yep|ok|okay|sure|confirm|do it|go ahead)$/, NO = /^(no|nope|cancel|never mind|don't)$/;
+
+/* ---------- model: remember it, and only ever ASK before loading ---------- */
+const remembered = () => { try { return JSON.parse(LS('model') || 'null'); } catch (e) { return null; } };
+const remember = o => SS('model', JSON.stringify({ ...remembered(), ...o, at: Date.now() }));
+const IDB = { open: () => new Promise((res, rej) => { const r = indexedDB.open('ll-ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+  async get(k) { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const db = await this.open(); await new Promise(res => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = t.onerror = () => res(); }); } catch (e) {} } };
+const useModel = () => { cfg.on = cfg.smart = true; SS('on', '1'); SS('smart', '1'); $('llAiOn').checked = $('llAiSmart').checked = true; paint(); };
+async function doLoad(then) {
+  loadOK = true; useModel();
+  try { await load(); say('✅ Model loaded.', 'sys'); if (!remembered()?.name && window.LLAI?.active) remember({ name: LLAI.active.label, via: 'download' }); idle(); if (then) await then(); }
+  catch (e) { setProg(0); setSt('Model error: ' + fmtErr(e)); say('❌ Model failed: ' + fmtErr(e), 'sys'); }
+  checkCache();
+}
+async function importPicked(f) {
+  useModel();
+  try { hooks(); navigator.storage?.persist?.(); await LLAI.unload(); const id = await LLAI.importFile(f); cfg.eng2 = id; SS('eng2', id); $('llAiEng').value = id;
+    remember({ id, name: f.name, size: f.size, via: 'file' }); loadOK = true; await load(); say(`✅ Loaded ${f.name} (${fmtMB(f.size)}). It is saved on this device, so next time you only need to tap Load.`, 'sys'); idle(); }
+  catch (err) { setProg(0); setSt('Model error: ' + fmtErr(err)); say('❌ ' + fmtErr(err), 'sys'); }
+  checkCache();
+}
+async function pickModel() {                       // desktop: file picker that can remember the file; phone: normal picker (copy is stored in the app)
+  if (window.NativeLLM?.pickModelFile) return window.NativeLLM.pickModelFile();
+  if (window.showOpenFilePicker) {
+    try { const [h] = await showOpenFilePicker({ types: [{ description: 'Gemma model', accept: { 'application/octet-stream': ['.gguf', '.task', '.litertlm'] } }] });
+      await IDB.set('model', h); return importPicked(await h.getFile()); }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  $('llAiFile').click();
+}
+async function askLoad(then, why) {                // never loads by itself: shows buttons and waits for a tap
+  if (window.NativeLLM || window.LLAI?.loaded || loadOK) { loadOK = true; return then && then(); }
+  let sv = null; try { hooks(); sv = await LLAI.saved(cfg.eng2); } catch (e) {}
+  const rm = remembered(), h = await IDB.get('model'), head = why ? why + '\n' : '';
+  if (sv) return choice(`${head}Saved model on this device: ${sv.label}${rm?.name && rm.via === 'file' ? ' (' + rm.name + ')' : ''}, ${Math.round(sv.mb)} MB.\nLoad it now?`,
+    [{ label: '✅ Load now', fn: () => doLoad(then) }, { label: '❌ Not now', fn: () => say('OK, I will not load it. Rule commands still work.', 'sys') }], 'sys');
+  const opts = [{ label: '⬇️ Download', fn: () => doLoad(then) }, { label: '📁 Pick file', fn: pickModel }];
+  if (h) opts.unshift({ label: '🔗 Re-link ' + (rm?.name || 'saved file'), fn: async () => { try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') throw new Error('Permission not given'); await importPicked(await h.getFile()); if (then) await then(); } catch (e) { say('❌ ' + fmtErr(e), 'sys'); } } });
+  opts.push({ label: '❌ Not now', fn: () => say('OK, not loading.', 'sys') });
+  choice(`${head}No model is saved on this device yet. Download needs about 280 MB, or pick a .gguf/.task/.litertlm file from your device.`, opts, 'sys');
+}
+async function startAsk() {                        // once per app start: only if a saved model exists, and only asks
+  if (asked || !cfg.on || !cfg.smart || window.NativeLLM || !window.LLAI) return; asked = true;
+  let sv = null; try { sv = await LLAI.saved(cfg.eng2); } catch (e) {}
+  if (sv) askLoad(null, 'Welcome back.');
+}
+async function runAI(q, mode = cfg.mode) {
+  const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab();
+  const r = await streamAI(() => [{ role: 'system', content: buildContext(tab, window.LLAI?.ctx || 1024, mode) }, ...chatHist.slice(-M.hist), { role: 'user', content: `Question: ${redact(q).slice(0, 500)}\n${M.hint}` }], { tokens: M.tokens, temp: M.temp, label: M.name });
+  if (!r || r.error || !r.out) return;
+  chatHist = [...chatHist, { role: 'user', content: q }, { role: 'assistant', content: r.out }].slice(-4);
+  speak(r.out.slice(0, 400));
+  if (r.out.length > 200 || mode === 'deep') attachActions(r.d, r.out, { q, tab, mode, src: 'ai' });
+}
+async function aiChecklist(text) {                 // AI drafts the items, YOU confirm, then rules insert them
+  const n = Math.min(15, Math.max(3, +((text.match(/\b(\d{1,2})\b/) || [])[1]) || 8)), kind = ckKind(text.toLowerCase());
+  const topic = text.replace(/\b(please|create|make|generate|build|prepare|draft|give|write|me|a|an|the|new|day|based|for|on|of|about|items?|points?|steps?|list|trading)\b/gi, ' ').replace(/\b\d{1,2}\b/g, ' ').replace(/check\s?lists?/gi, ' ').replace(/[.:,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = (topic ? topic.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 36) + ' ' : '') + (typeof CL_KINDS !== 'undefined' ? CL_KINDS[kind].label : 'Checklist');
+  const r = await streamAI(() => [{ role: 'user', content: `Write exactly ${n} short, practical checklist items for: ${topic || 'my daily routine'}${kind === 'trading' ? ' (for a stock market trader)' : ''}.\nOne item per line, each starting with "- ". No numbering, no explanations.` }], { tokens: Math.min(480, 40 + n * 26), temp: .5, label: 'Checklist draft' });
+  if (!r || r.error || !r.out) return;
+  const items = [...new Set(r.out.split('\n').map(x => x.replace(/^[\s\-*•\d.)]+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100))].slice(0, n);
+  if (items.length < 3) return say('The small model could not make a clean list. Try /deep, or give a clearer topic, e.g. "create 10 intraday trading checklist".', 'sys');
+  choice(`Save these ${items.length} items as ${kind} checklist "${title}" for today?\n` + items.map((x, i) => `${i + 1}. ${x}`).join('\n'),
+    [{ label: '✅ Save to Checklists', fn: () => say(attempt(() => TOOLS.add_checklist.run({ title, kind, items }))) }, { label: '🔁 Try again', fn: () => aiChecklist(text) }, { label: '❌ No', fn: () => say('Not saved.', 'sys') }], 'rule');
+}
+
+/* ---------- slash commands + autocomplete ---------- */
+const SLASH = [
+  { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
+  { n: 'save', a: [], d: 'save the last answer' }, { n: 'saved', a: [], d: 'open saved analyses' }, { n: 'download', a: ['dl'], d: 'download the last answer (.md)' },
+  { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'help', a: ['?'], d: 'list commands' }];
+const slashOf = w => { w = w.toLowerCase(); return SLASH.find(c => c.n === w || c.a.includes(w)); };
+function slashComplete() {
+  const inp = $('llAiTxt'), v = inp.value; if (!/^\/\w*$/.test(v) || v === '/') return false;
+  const q = v.slice(1).toLowerCase(), c = SLASH.find(x => x.a.includes(q)) || SLASH.find(x => x.n.startsWith(q)); if (!c) return false;
+  if (v === '/' + c.n && c.n !== 'gemma') return false;
+  inp.value = '/' + c.n + ' '; return true;
+}
+function sugUpdate() {
+  const box = $('llAiSug'), v = $('llAiTxt').value; if (!/^\/\w*$/.test(v)) { box.style.display = 'none'; return; }
+  const q = v.slice(1).toLowerCase(), list = SLASH.filter(c => !q || c.n.startsWith(q) || c.a.some(a => a.startsWith(q)));
+  box.innerHTML = ''; if (!list.length) { box.style.display = 'none'; return; }
+  list.forEach(c => { const b = document.createElement('button'); b.innerHTML = `<b>/${c.n}</b><small>${esc(c.d)}</small>`; b.onclick = () => { const i = $('llAiTxt'); i.value = '/' + c.n + ' '; i.focus(); sugUpdate(); }; box.appendChild(b); });
+  box.style.display = 'flex';
+}
+const phHint = () => { const e = $('llAiTxt'); if (e) e.placeholder = cfg.aionly ? 'AI only: everything goes to Gemma' : 'Command, or type / for Gemma AI'; };
+function setMode(m) { cfg.mode = m; SS('mode', m); document.querySelectorAll('#llAiModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+
+async function handle(text, opt) {
+  text = text.trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
+  if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
+  bubble(text, 'me'); const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
+  if (pending) { if (YES.test(l)) return pending.settle(0); if (NO.test(l)) return pending.settle(pending.n - 1); expire(); }
+  if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
+  let ask = null, mode = cfg.mode, m;
+  if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
+    const c = slashOf(m[1]); if (!c) return say(`Unknown command /${m[1]}. Type / to see the list.`, 'sys');
+    if (c.n === 'gemma') ask = m[2];
+    else if (c.n === 'quick' || c.n === 'normal' || c.n === 'deep') { if (m[2].trim()) { ask = m[2]; mode = c.n; } else { setMode(c.n); return say(`${MODES[c.n].label} mode is on. ` + { quick: 'Short answers, fastest start.', normal: 'Balanced answers.', deep: 'Long structured analysis (slower). Use 💾 Save to keep it.' }[c.n], 'sys'); } }
+    else if (c.n === 'save') { if (!lastItem) return say('Nothing to save yet. Ask a long question first.', 'sys'); const a = libGet(); if (!a.some(x => x.id === lastItem.id)) a.unshift(lastItem); return say(libSet(a) ? 'Saved. Open with 📚 Saved.' : 'Storage is full. Use /download.', 'sys'); }
+    else if (c.n === 'saved') return showSaved();
+    else if (c.n === 'download') return lastItem ? say(saveFile(`life-ledger-analysis-${stamp()}.md`, toMd(lastItem)) ? 'Downloaded.' : 'Download is blocked here.', 'sys') : say('Nothing to download yet.', 'sys');
+    else if (c.n === 'stop') { if (busy) stopAI(); return say('Stopped.', 'sys'); }
+    else if (c.n === 'clear') return $('llAiClrBtn').click();
+    else return say(HELP);
+  } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
+  else if (cfg.aionly && !opt?.rule) ask = text;                 // AI only: everything that is not a slash command goes to Gemma
+  if (ask !== null) {
+    if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
+    if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+    if (!cfg.smart) useModel();
+    if (wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
+    if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
+    return askLoad(() => runAI(ask, mode), 'This goes to the AI model (' + MODES[mode].name + ').');
+  }
+  // 2) rules: instant, all tabs
+  const c = parseRules(text);
+  if (c?.tool === 'help') return say(HELP);
+  if (!(c && TOOLS[c.tool]?.w) && SECRET_ASK.test(text)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+  if (c?.tool === 'ai_checklist') { if (!cfg.smart) useModel(); return askLoad(() => aiChecklist(c.args.text), 'AI will draft the checklist.'); }
+  if (!c) {                                         // 3) no rule matched: fall back to the AI if it is on
+    if (!cfg.smart) return say('I did not understand that as a command. Type "help", or /gemma followed by your question to ask the AI.', 'sys');
+    return askLoad(() => runAI(text, cfg.mode), 'No rule matched, so this goes to the AI model (' + MODES[cfg.mode].name + ').');
+  }
+  const T = TOOLS[c.tool], missing = T.find?.(c.args);
+  if (missing) return say(missing);
+  if (T.w && (cfg.confirm || T.danger)) return choice((T.danger ? '⚠️ ' : '') + T.say(c.args) + '?',
+    [{ label: '✅ Yes, do it', fn: () => say(attempt(() => T.run(c.args))) }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }], 'rule', !!T.danger);
+  say(attempt(() => T.run(c.args)), 'rule', T.w ? null : { q: lastQ, tab: c.args?.tab || activeTab(), src: 'rule' });
+}
+
+/* ---------- voice in ---------- */
+function stopVoice() { listening = false; try { rec?.abort(); } catch (e) {} window.speechSynthesis?.cancel(); $('llAiMic')?.classList.remove('rec'); }
+function listen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return void bubble('Voice input is not supported in this browser. Type instead.', 'ai', 'sys');
+  if (rec || !cfg.on) return;
+  let heard = false; const r = rec = new SR(); r.lang = cfg.lang; r.interimResults = false;
+  r.onresult = e => { heard = true; silent = 0; handle(e.results[0][0].transcript); };
+  r.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') { listening = false; bubble('Mic: ' + e.error, 'ai', 'sys'); } };
+  r.onend = () => { rec = null; $('llAiMic').classList.remove('rec'); if (!heard && listening && cfg.hands) { if (++silent < 3) setTimeout(listen, 250); else listening = false; } };
+  $('llAiMic').classList.add('rec');
+  try { r.start(); } catch (e) { rec = null; $('llAiMic').classList.remove('rec'); }
+}
+function mic() { if (rec) return stopVoice(); window.speechSynthesis?.cancel(); listening = true; silent = 0; listen(); }
+
+/* ---------- UI ---------- */
+function ui() {
+  const pill = document.createElement('button'); pill.className = 'theme-toggle'; pill.id = 'llAiPill'; pill.onclick = () => { $('llAi').classList.toggle('open'); checkCache(); };
+  const th = $('themeBtn'); th.parentNode.insertBefore(pill, th);
+  const box = document.createElement('div'); box.id = 'llAi';
+  box.innerHTML = `<div class="llai-h"><b>🤖 Assistant</b><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-x" id="llAiX">✕</button></div>
+  <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
+  <label class="llai-smart"><input type="checkbox" id="llAiSmart"> Use Gemma model (asks before loading)</label>
+  <label class="llai-smart"><input type="checkbox" id="llAiOnly"> <b>AI only</b>: send every message to Gemma (like /gemma)</label>
+  <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start">⚡ Quick</button><button data-m="normal" title="Balanced">⚖️ Normal</button><button data-m="deep" title="Detailed analysis, slower">🔬 Deep</button></div>
+  <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button><button id="llAiClrBtn">🧹 Clear</button></div>
+  <div id="llAiLog" class="llai-log"></div>
+  <div id="llAiSug" class="llai-sug"></div>
+  <div class="llai-in"><input id="llAiTxt" placeholder='Command, or type / for Gemma AI' autocomplete="off"><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
+  <details class="llai-set"><summary>Settings & Model Status</summary>
+   <div id="llAiCache" class="llai-info">Checking model cache…</div>
+   <label><input type="checkbox" id="llAiSpeak"> Speak replies</label><label><input type="checkbox" id="llAiConf"> Confirm before changes</label>
+   <label><input type="checkbox" id="llAiHands"> Hands-free (keep listening after each reply)</label>
+   <label>Voice language <input type="text" id="llAiLang"></label>
+   <label>Engine <select id="llAiEng">
+     <option value="auto">Auto (recommended)</option>
+     <option value="cpu">Gemma 3 270M · CPU (phone and desktop, ~278 MB)</option>
+     <option value="gpu">Gemma 3 270M · WebGPU .task (HF token or file)</option>
+     <option value="lrt">Gemma 3 270M · LiteRT-LM (experimental, HF token or file)</option>
+     <option value="e2b">Gemma 4 E2B · LiteRT-LM (high-end desktop, multi-GB)</option>
+   </select></label>
+   <label>Custom model URL (optional) <input type="text" id="llAiUrl" placeholder="leave empty to use the default"></label>
+   <label>HF Token (only for gated models) <input id="llAiTok" type="password" placeholder="hf_..."></label>
+   <input type="file" id="llAiFile" accept=".gguf,.task,.litertlm,application/octet-stream" hidden>
+   <div class="llai-row">
+     <button id="llAiTest" class="llai-b ok">Download / Load Model</button>
+     <button id="llAiPick" class="llai-b ok">📁 Load local file (.gguf/.task/.litertlm)</button>
+     <button id="llAiSelf" class="llai-b ok">🩺 Run self-test</button>
+     <button id="llAiReset" class="llai-b">Retry all engines</button>
+     <button id="llAiDel" class="llai-b">Delete model</button>
+   </div></details>`;
+  document.body.appendChild(box);
+  const bind = (id, k, after) => { const e = $(id), chk = e.type === 'checkbox'; e[chk ? 'checked' : 'value'] = cfg[k];
+    e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
+  bind('llAiOn', 'on', paint); bind('llAiSmart', 'smart', () => { if (!cfg.smart) unload(); paint(); }); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
+  bind('llAiOnly', 'aionly', () => { if (cfg.aionly && !cfg.smart) useModel(); phHint(); say(cfg.aionly ? 'AI only is ON: every message goes to Gemma. Slash commands (/stop, /save, /deep …) and the Yes/No buttons still work.' : 'AI only is OFF: commands use instant rules again.', 'sys'); }); phHint(); bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiTok', 'tok');
+  $('llAiX').onclick = () => { stopVoice(); box.classList.remove('open'); };
+  $('llAiGo').onclick = () => { if (busy) return stopAI(); const e = $('llAiTxt'); handle(e.value); e.value = ''; };
+  $('llAiTxt').oninput = sugUpdate;
+  $('llAiTxt').onkeydown = e => { if (e.key === 'Tab' && slashComplete()) { e.preventDefault(); sugUpdate(); return; }
+    if (e.key === 'Enter') { if (slashComplete()) { e.preventDefault(); sugUpdate(); return; } $('llAiGo').click(); } };
+  $('llAiMic').onclick = mic;
+  document.querySelectorAll('#llAiModes button').forEach(b => b.onclick = () => { setMode(b.dataset.m); say(`${MODES[b.dataset.m].label} mode on.`, 'sys'); }); setMode(cfg.mode);
+  $('llAiSavedBtn').onclick = showSaved;
+  $('llAiSumBtn').onclick = () => handle('summarize this tab', { rule: true });
+  $('llAiAnaBtn').onclick = () => handle('ai summary');
+  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; say('Chat cleared.', 'sys'); };
+  $('llAiPick').onclick = pickModel;
+  $('llAiFile').onchange = async e => { const f = e.target.files?.[0]; if (f) await importPicked(f); e.target.value = ''; };
+  $('llAiSelf').onclick = async () => { useModel(); loadOK = true; say('Running self-test (downloads the model first if needed)…', 'sys');
+    try { hooks(); bubble(await LLAI.selfTest({ choice: cfg.eng2, url: fixHfUrl(cfg.curl), token: cfg.tok }), 'ai', 'sys'); } catch (e) { say(fmtErr(e), 'sys'); } setProg(0); checkCache(); idle(); };
+  $('llAiReset').onclick = () => { window.LLAI?.resetBad(); say('Failure flags cleared.', 'sys'); checkCache(); };
+  $('llAiTest').onclick = () => doLoad();
+  $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };
+  paint(); checkCache(); setTimeout(startAsk, 1500);
+}
+function paint() {
+  const p = $('llAiPill'); if (!p) return; p.innerHTML = '🤖<span class="aif"> AI</span> ' + (cfg.on ? 'On' : 'Off'); p.style.color = cfg.on ? 'var(--green)' : 'var(--text2)';
+  if (!cfg.on) { stopVoice(); expire(); unload(); setSt('Off. Nothing is loaded.'); } else setSt(cfg.smart ? 'Ready (Gemma loads when needed)' : 'Ready (commands only, no model)');
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
+})();
+</script>
+<script src="llai-engine.js" defer></script>
 </body>
 </html>

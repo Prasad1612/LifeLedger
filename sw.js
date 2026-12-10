@@ -1,6 +1,6 @@
 /* Life Ledger service worker: offline app shell.
    Bump CACHE_VERSION whenever you want every device to refresh its cached copy. */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v30';
 const SHELL_CACHE = 'life-ledger-shell-' + CACHE_VERSION;
 const FONT_CACHE  = 'life-ledger-fonts-' + CACHE_VERSION;
 const AI_CACHE = 'llai-runtime';   // AI engine files: NOT versioned, so app updates never re-download them

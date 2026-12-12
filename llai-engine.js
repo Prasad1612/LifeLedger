@@ -9,7 +9,7 @@
 (() => {
 'use strict';
 const CDN = 'https://cdn.jsdelivr.net/npm/';
-const VER = { mediapipe: '@0.10.30', wllama: '@2.4.0', litertlm: '@0.20.1' };   // pinned: engine files download once and API changes cannot break the app
+const VER = { mediapipe: '@0.10.30', wllama: '@2.4.0', wllama3: '@3.8.1', litertlm: '@0.20.1' };   // pinned: engine files download once and API changes cannot break the app
 const MODELS = {
   cpu: { engine: 'wllama', label: 'Gemma 3 270M · CPU', file: 'll-model.gguf', ext: 'gguf', mb: 278,
          url: 'https://huggingface.co/unsloth/gemma-3-270m-it-GGUF/resolve/main/gemma-3-270m-it-Q8_0.gguf' },
@@ -17,6 +17,7 @@ const MODELS = {
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8-web.task' },
   lrt: { engine: 'litertlm', label: 'Gemma 3 270M · LiteRT-LM (experimental)', file: 'll-model-270m.litertlm', ext: 'litertlm', mb: 304,
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm' },   // gated: needs token or file import
+  e2bg: { engine: 'wllama3', label: 'Gemma 4 E2B · CPU (GGUF)', file: 'll-model-e2b.gguf', ext: 'gguf', mb: 3200, rich: true, url: '' },   // import a Gemma 4 E2B .gguf (Q4_K_M ~3.2 GB); wllama 3.x knows the gemma4 architecture
   e2b: { engine: 'litertlm', label: 'Gemma 4 E2B · WebGPU', file: 'll-model.litertlm', ext: 'litertlm', mb: 2500, full: true,   // full = thinking, image, audio, video, MTP
          url: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-web.litertlm' }
 };
@@ -151,9 +152,10 @@ const ADAPT = {
     const base = CDN + '@mediapipe/tasks-genai' + VER.mediapipe;
     const mod = await import(base + '/+esm'), fs = await mod.FilesetResolver.forGenAiTasks(base + '/wasm');
     let llm = null, ctx = 0, err = null;
-    for (const mt of [1024, 512]) {
-      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30 }); ctx = mt; break; }
-      catch (e) { err = e; }
+    const known = +ls.get('mpctx') || 0;                                 // remember the biggest window this device accepted, so later loads skip failed tries
+    for (const mt of (known ? [known, 1024, 512] : [2048, 1280, 1024, 512])) {
+      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30 }); ctx = mt; ls.set('mpctx', mt); break; }
+      catch (e) { err = e; ls.del('mpctx'); }
     }
     if (!llm) throw err;
     return { ctx, feat: {}, close() { try { llm.close(); } catch {} },
@@ -177,6 +179,39 @@ const ADAPT = {
             sampling: { temp: o.temp == null ? 0.3 : o.temp, top_k: 30, top_p: 0.9, penalty_repeat: 1.12 },
             onNewToken: (token, piece, text) => { part = text; o.onToken && o.onToken(text); } });
         } catch (err) { if (o.signal && o.signal.aborted) return part; throw err; }       // Stop button: keep what was written
+      } };
+  },
+  async wllama3(src, m, opt) {
+    const base = CDN + '@wllama/wllama' + VER.wllama3 + '/esm/';
+    const mod = await import(base + 'index.js'), { Wllama } = mod;
+    let paths = null; try { paths = (await import(base + 'wasm-from-cdn.js')).default; } catch {}
+    const w = new Wllama(paths || { default: base + 'wasm/wllama.wasm' });
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), cores = navigator.hardwareConcurrency || 4, ctx = mobile ? 1536 : 4096;
+    /* Phone freeze guard: without JSPI wllama falls back to mmap = copies the WHOLE file (3+ GB) into WASM memory => tab hangs / is killed.
+       With JSPI the file is streamed from disk, so a 3 GB model is fine. Refuse early with a clear message instead of freezing. */
+    const jspi = !!(WebAssembly && WebAssembly.Suspending), big = (src.size || 0) > 1.5e9;
+    if (mobile && big && !jspi) { try { w.exit(); } catch {} throw Object.assign(new Error('This browser cannot stream a ' + (src.size / 1e9).toFixed(1) + ' GB model (no WebAssembly JSPI), so loading would freeze the phone. Update Chrome, or turn on chrome://flags "Experimental WebAssembly JSPI", or use a smaller model.'), { network: true }); }
+    const t0 = Date.now(), tick = setInterval(() => H.status('Loading ' + m.label + ' into memory… ' + Math.round((Date.now() - t0) / 1000) + ' s (first load can take 1 to 3 min)'), 1000);
+    let dog; const timeout = new Promise((_, rej) => { dog = setTimeout(() => rej(Object.assign(new Error('Model load timed out after 5 min (phone ran out of memory?). Close other apps/tabs, or use a smaller quant.'), { network: true })), 300000); });
+    try {
+      await Promise.race([ w.loadModel([src], { n_ctx: ctx, n_batch: mobile ? 128 : 512, n_ubatch: mobile ? 128 : 512, n_parallel: 1,        // n_parallel 1: default is 4 and costs extra memory
+        n_threads: mobile ? Math.min(4, Math.max(2, cores >> 1)) : Math.max(2, Math.min(8, cores - 2)) }), timeout ]);
+    } catch (e) { try { w.exit(); } catch {} throw e; }
+    finally { clearInterval(tick); clearTimeout(dog); }
+    const clean = t => /<\|channel>|<channel\|>|<think>|<thinking>/.test(t) ? (splitThink(t).answer || '') : t;      // hide Gemma 4's own thinking markers
+    return { ctx, feat: {}, rich: !!m.rich, close() { try { w.exit(); } catch {} },
+      async gen(msgs, o) {
+        let part = '';
+        try {
+          const stream = await w.createChatCompletion({ messages: msgs, max_tokens: o.maxTokens || 256, stream: true,
+            temperature: o.temp == null ? 0.4 : o.temp, top_k: 64, top_p: 0.95, chat_template_kwargs: { enable_thinking: false } });
+          for await (const ch of stream) {
+            if (o.signal && o.signal.aborted) break;
+            part += (ch && ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || '';
+            o.onToken && o.onToken(clean(part));
+          }
+        } catch (err) { if (!(o.signal && o.signal.aborted)) throw err; }                     // Stop button: keep what was written
+        return clean(part);
       } };
   },
   async litertlm(src, m, opt = {}) {
@@ -269,11 +304,12 @@ async function unload() {            // also cancels a running download, load or
 }
 const alive = epoch => { if (epoch !== S.epoch) throw new Error('Cancelled'); };
 const featKey = o => JSON.stringify([o.vision !== false, o.audio !== false, o.mtp !== false]);
-const featTail = () => { const f = S.feat || {}; if (!S.h || !S.h.rich) return ''; const on = ['thinking', f.vision && 'image+video', f.audio && 'audio', f.mtp && 'MTP'].filter(Boolean);
+const featTail = () => { const f = S.feat || {}; if (!S.h || !S.h.rich) return ''; const on = [f.think && 'thinking', f.vision && 'image+video', f.audio && 'audio', f.mtp && 'MTP'].filter(Boolean);
   return ' · ' + on.join(' · ') + (f.dropped && f.dropped.length ? ' (not loaded: ' + f.dropped.map(x => x.split(' (')[0]).join(', ') + ')' : ''); };
 async function start(id, opt, explicit, epoch) {
   const m = MODELS[id]; H.status('Preparing ' + m.label + '…');
   let src = await stored(m.file, true);
+  if (!src && !m.url && !(explicit && opt.url)) { const er = new Error('No file yet: tap \u201cLoad model file\u201d and pick your Gemma 4 E2B .gguf'); er.network = true; throw er; }
   if (!src) {
     try { await download((explicit && opt.url) || m.url, m.file, opt.token); src = await stored(m.file, true); if (!src) throw new Error('Could not save the model (storage full or private window?)'); }
     catch (e) { e.network = true; throw e; }              // not the engine's fault: do not flag it as bad
@@ -326,9 +362,10 @@ async function generate(messages, o = {}) {
 }
 async function importFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device).');
+  if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device; a Gemma 4 E2B .gguf is accepted too).');
   let id = Object.keys(MODELS).find(k => MODELS[k].ext === ext);
   if (ext === 'litertlm') id = /270m/i.test(file.name) ? 'lrt' : 'e2b';
+  if (ext === 'gguf' && (/e2b|e4b|gemma[-_ .]?4/i.test(file.name) || file.size > 1.2e9)) id = 'e2bg';      // Gemma 4 E2B .gguf -> wllama 3 adapter (270M .gguf keeps the old one)
   if (!id) throw new Error('Unsupported file type .' + ext + ' (use .gguf, .task or .litertlm)');
   const m = MODELS[id]; delete DIRECT[m.file];
   H.status('Saving ' + file.name + ' to app storage…');

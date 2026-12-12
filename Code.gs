@@ -1,4 +1,4 @@
-// LifeOS Cloud Sync v4 — paste into Google Sheet > Extensions > Apps Script
+// LifeOS Cloud Sync v5 (adds end-to-end encryption support) — paste into Google Sheet > Extensions > Apps Script
 // IMPORTANT: after pasting, click Deploy > Manage deployments > (pencil) > Version: "New version" > Deploy.
 // Saving the code alone does NOT update the live /exec URL.
 //
@@ -7,7 +7,7 @@
 //           * Import can rebuild data from the View_ tabs if LifeOS_Data was cleared
 const TOKEN = 'CHANGE_THIS_TO_YOUR_OWN_SECRET';   // same secret goes in LifeOS Settings
 const CHUNK = 40000;                               // cell limit is 50k chars
-const VERSION = 4;                                 // app checks this to detect an outdated deployment
+const VERSION = 5;                                 // app checks this to detect an outdated deployment
 const DATA_SHEET = 'LifeOS_Data';
 const BACKUP_PREFIX = 'Backup_';
 const KEEP_BACKUPS = 10;                           // newest N backups are kept, older ones auto-deleted
@@ -68,7 +68,8 @@ function doPost(e){
     if (!b.data) return out_({ok:false, error:'no data in request'});
     const ts = Date.now();
     writeData_(b.data, ts);
-    mirror_(b.data);
+    if (b.data._enc) deleteViewTabs_([]);            // encrypted: no readable View_ tabs (they would leak the data)
+    else mirror_(b.data);
     SpreadsheetApp.flush();
     return out_({ok:true, updatedAt:ts});
   } catch (err) {
@@ -97,6 +98,7 @@ function writeData_(data, ts){ fillChunks_(sh_(DATA_SHEET), data, ts); }
 
 function countRecords_(d){
   if (!d || typeof d !== 'object') return 0;
+  if (d._enc) return 1;                              // encrypted envelope: counts as data so backups/wipe-protection still work
   return Object.keys(d).reduce((n, k) => n + ((k.charAt(0) !== '_' && Array.isArray(d[k])) ? d[k].length : 0), 0);
 }
 
@@ -142,7 +144,7 @@ function restore_(name){
   if (snap.records > 0) saveBackup_(snap.data, 'before-restore');
   const ts = Date.now();
   writeData_(data, ts);
-  mirror_(data);
+  if (data._enc) deleteViewTabs_([]); else mirror_(data);
   return {updatedAt:ts, data:data, name:name};
 }
 
@@ -213,3 +215,66 @@ function rebuildFromViews_(){
   });
   return d;
 }
+
+
+// ================= Encryption: read your data inside the Sheet =================
+// The app encrypts before upload, so the Sheet only holds scrambled text.
+// Menu "LifeOS > Read encrypted data" opens a window; you type your passphrase and it decrypts IN YOUR BROWSER.
+// The passphrase and the readable data are never written to the Sheet.
+function onOpen(){
+  SpreadsheetApp.getUi().createMenu('🔐 LifeOS')
+    .addItem('🔓 Read encrypted data', 'showReader')
+    .addItem('🧹 Delete readable View_ tabs', 'clearViews')
+    .addToUi();
+}
+function clearViews(){ const n = deleteViewTabs_([]).length; SpreadsheetApp.getUi().alert('Deleted ' + n + ' View_ tab(s).'); }
+function showReader(){
+  const html = HtmlService.createHtmlOutput(READER_HTML).setWidth(900).setHeight(620);
+  SpreadsheetApp.getUi().showModalDialog(html, 'LifeOS: read encrypted data');
+}
+function lifeosGetCipher(){ const d = readData_().data; return d ? JSON.stringify(d) : ''; }   // public on purpose: called by the dialog
+
+const READER_HTML = `<!DOCTYPE html><html><head><base target="_top"><meta charset="utf-8"><style>
+body{font:13px Arial,sans-serif;margin:12px;color:#222}input,select,button{font:inherit;padding:6px 8px}#out{margin-top:10px}
+table{border-collapse:collapse;margin:6px 0 18px;font-size:12px}th,td{border:1px solid #ccc;padding:3px 6px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+th{background:#f1f3f4;position:sticky;top:0}.w{max-height:360px;overflow:auto}.e{color:#b00020}
+</style></head><body>
+<div id="login"><b>Passphrase</b> <input id="p" type="password" size="28" autofocus> <button onclick="go()">Decrypt</button> <span id="msg" class="e"></span></div>
+<div id="bar" style="display:none">Table: <select id="t" onchange="show()"></select> Search: <input id="q" oninput="show()" size="20"> <button onclick="location.reload()">Lock</button></div>
+<div id="out"></div>
+<script>
+var DATA=null;
+function u(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function esc(x){return String(x==null?'':x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function go(){
+  var m=document.getElementById('msg');m.textContent='Working...';
+  google.script.run.withFailureHandler(function(e){m.textContent=String(e)}).withSuccessHandler(async function(txt){
+    try{
+      if(!txt){m.textContent='Sheet is empty.';return}
+      var env=JSON.parse(txt);
+      if(!env._enc){DATA=env}else{
+        var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('p').value),'PBKDF2',false,['deriveKey']);
+        var k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(env.salt),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+        DATA=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(env.iv)},k,u(env.ct))));
+      }
+      document.getElementById('p').value='';document.getElementById('login').style.display='none';document.getElementById('bar').style.display='block';
+      var sel=document.getElementById('t');sel.innerHTML='';
+      Object.keys(DATA).forEach(function(k){if(Array.isArray(DATA[k])&&DATA[k].length&&typeof DATA[k][0]==='object')sel.add(new Option(k+' ('+DATA[k].length+')',k))});
+      show();
+    }catch(e){m.textContent='Wrong passphrase or damaged data'}
+  }).lifeosGetCipher();
+}
+document.getElementById('p').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+function show(){
+  var k=document.getElementById('t').value,q=document.getElementById('q').value.toLowerCase(),rows=(DATA&&DATA[k])||[];
+  var cols=[];rows.forEach(function(o){Object.keys(o||{}).forEach(function(c){if(cols.indexOf(c)<0)cols.push(c)})});
+  var h='<div class="w"><table><tr>'+cols.map(function(c){return'<th>'+esc(c)+'</th>'}).join('')+'</tr>',n=0;
+  rows.forEach(function(o){
+    var cells=cols.map(function(c){var v=o[c];return v&&typeof v==='object'?JSON.stringify(v):v});
+    if(q&&cells.join(' ').toLowerCase().indexOf(q)<0)return;
+    if(n++>=500)return;
+    h+='<tr>'+cells.map(function(v){return'<td title="'+esc(v)+'">'+esc(v)+'</td>'}).join('')+'</tr>';
+  });
+  document.getElementById('out').innerHTML=h+'</table></div><div>'+Math.min(n,500)+' of '+n+' rows shown</div>';
+}
+</script></body></html>`;

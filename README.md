@@ -59,6 +59,7 @@ Plan your day, build habits, track goals, journal every trade, manage money and 
 - 📴 **Offline mode.** A header pill and banner show when you are offline. Keep editing: changes are saved on the device and uploaded when you are back online.
 - 📲 **Installable PWA.** Add it to your home screen. A service worker keeps the app and the assistant's engine files available with no internet.
 - 📲 **One-tap device setup.** *Copy setup link* in Settings gives a link that connects another device to your Sheet automatically.
+- 🔀 **Rearrangeable tabs.** Hold a tab in the bar for half a second and drag it, or open *Settings → Tab Order & Visibility* to drag tabs by their handle, switch tabs on or off, or reset. Dashboard and Settings always stay visible. Keyboard: `Alt+Shift+←/→` on a tab, or arrow keys on a handle. Saved per device.
 - 🌙 / ☀️ **Dark and light theme**, 🔎 **global search**, ⏱ **12-hour header clock**.
 - ↺ **Popup recovery.** If a popup closes by accident, half-filled details come back; the **↺** button resets to a fresh form.
 - 🛡️ Selecting text in a popup and releasing the mouse outside no longer closes it.
@@ -197,11 +198,41 @@ Tap the **🤖 AI** pill in the header. It works on phone and desktop. With the 
 | `cpu` | wllama (llama.cpp WebAssembly) | Gemma 3 270M GGUF, about 280 MB | Phones and any device. No WebGPU needed |
 | `gpu` | MediaPipe LLM (WebGPU) | Gemma 3 270M `.task`, about 276 MB | Desktop, fast |
 | `e2b` | LiteRT-LM JS (WebGPU) | Gemma 4 E2B `.litertlm`, about 2.5 GB | Desktop. Thinking, pictures, audio, video, MTP speed-up |
-| `e2bg` | wllama 3.x (CPU) | Gemma 4 E2B GGUF (import your own, about 3.2 GB) | CPU fallback for Gemma 4 |
+| `e2bg` | wllama 3.x (CPU) | Gemma 4 E2B GGUF (import your own, about 3.2 GB) | **Desktop only.** Blocked on phones: a 3 GB model does not fit in a phone browser tab |
+| `srv` | Phone server (llama.cpp via Termux) | Gemma 4 E2B GGUF, runs **outside** the browser | **Phones.** Gemma 4 E2B without any browser memory limit |
 | `lrt` | LiteRT-LM (experimental) | Gemma 3 270M `.litertlm` | Gated: needs a token or a file import |
 | – | Gemini API | Google Gemini Flash models | Optional cloud mode. Attachments and prompts are sent to Google, and the app says so |
 
 The engine is chosen automatically (desktop with WebGPU tries `gpu` then `cpu`; phones try `cpu` then `gpu`) and verified with a smoke test. An engine that fails to load or fails its test is remembered as bad on that device for 14 days and skipped.
+
+### 📱 Gemma 4 E2B on an Android phone (phone server)
+
+Phone browsers cannot hold a 2 to 3 GB model in one tab: Chrome shows **"Aw, Snap!"** or freezes. Google AI Edge Gallery works because it is a native app. Life Ledger uses the same idea: run the model in a native Android app that offers a local **OpenAI-compatible server**, and let Life Ledger chat with it. Nothing leaves the phone.
+
+**Option A: Android server app (no Termux)** — these apps run the same Google `.litertlm` Gemma 4 E2B file on the same LiteRT-LM runtime as AI Edge Gallery:
+
+1. Install a local-server app, for example [OlliteRT](https://github.com/NightMean/OlliteRT) (open source, Android 12+). Others exist, such as Cyclenerd's *android-llm-server* and *LocalLLM*.
+2. In that app download or import **Gemma 4 E2B** (the same 2.4 to 2.6 GB `.litertlm` file) and tap **Start Server**. Keep the app open or set its battery use to *Unrestricted* so Android does not stop it.
+3. In Life Ledger open **🤖 AI → Settings & Model Status**, set **Engine** to **Gemma 4 E2B · Phone server**, and set the URL shown by the server app (OlliteRT: `http://127.0.0.1:8000`; others often `:8080`). Then load.
+4. If Chrome asks to allow local network access, tap **Allow**.
+
+**Option B: Termux + llama.cpp** (more work, runs on the CPU)
+
+```bash
+pkg update && pkg upgrade -y
+pkg install -y git cmake clang make wget
+git clone https://github.com/ggml-org/llama.cpp
+cd llama.cpp && cmake -B build -DBUILD_SHARED_LIBS=OFF
+cmake --build build --target llama-server -j 4
+# download a Gemma 4 E2B Q4 .gguf from huggingface.co/unsloth/gemma-4-E2B-it-GGUF (Files tab, copy the link)
+wget -c "PASTE_THE_FILE_LINK_HERE" -O ~/gemma4-e2b.gguf
+termux-wake-lock
+./build/bin/llama-server -m ~/gemma4-e2b.gguf -c 4096 -t 4 --host 127.0.0.1 --port 8080 --jinja
+```
+
+Then use `http://127.0.0.1:8080` as the server URL.
+
+Notes: picture and audio input are not available in this mode; chat, thinking and the tab assistant work. The server app must allow requests from a web page (CORS). If Life Ledger says it cannot reach the server although the app is running, that is the most likely cause: try another server app or Option B.
 
 **Model files** download once (or load a local `.gguf`, `.task` or `.litertlm` file from *Settings & Model Status*) and are stored inside the app's private browser storage. On later starts the assistant only asks **Load now / Not now**. The model unloads when idle to save memory.
 
@@ -412,7 +443,7 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 - **Storage:** browser `localStorage`; optional Google Apps Script + Google Sheet sync.
 - **Encryption:** Web Crypto, AES-256-GCM with PBKDF2-SHA256 (250k iterations).
 - **AI:** `llai-engine.js` exposes one API (`window.LLAI`) over three pinned engines: wllama (llama.cpp WASM), MediaPipe LLM (WebGPU) and LiteRT-LM JS (WebGPU). To upgrade a model later, edit `MODELS` in `llai-engine.js` or call `LLAI.register(id, {...})`.
-- **PWA:** `sw.js` (cache version `v44`) and `manifest.webmanifest`.
+- **PWA:** `sw.js` (cache version `v52`) and `manifest.webmanifest`.
 
 ### 🗂️ Project structure
 
@@ -446,6 +477,7 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 | Sheet looks empty after a wipe | *Load Backups → Restore Selected*. Or *Import from Sheet*, which rebuilds from `View_` tabs when present |
 | Device wiped, sync paused | Use **Sync Now** or **Import from Sheet** to bring Sheet data back |
 | Gemma 4 feature fails to load | The app drops only that feature (picture, audio or MTP) and keeps the rest. Try the other engine in Settings |
+| Chrome shows "Aw, Snap!" while loading Gemma 4 E2B on a phone | The tab ran out of memory. Use the [phone server](#-gemma-4-e2b-on-an-android-phone-phone-server) engine with an Android server app such as OlliteRT instead. After a crash the app stops retrying the heavy in-browser model automatically; *Retry all engines* clears that |
 | Engine marked "bad" on this device | It is skipped for 14 days; reset it from the assistant's model settings |
 | Everything slow or full | Open *Settings → 📦 Storage & Performance* and refresh the stats |
 

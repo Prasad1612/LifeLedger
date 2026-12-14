@@ -18,6 +18,7 @@ const MODELS = {
   lrt: { engine: 'litertlm', label: 'Gemma 3 270M · LiteRT-LM (experimental)', file: 'll-model-270m.litertlm', ext: 'litertlm', mb: 304,
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm' },   // gated: needs token or file import
   e2bg: { engine: 'wllama3', label: 'Gemma 4 E2B · CPU (GGUF)', file: 'll-model-e2b.gguf', ext: 'gguf', mb: 3200, rich: true, url: '' },   // import a Gemma 4 E2B .gguf (Q4_K_M ~3.2 GB); wllama 3.x knows the gemma4 architecture
+  srv: { engine: 'server', label: 'Gemma 4 E2B · Phone server', file: '', ext: null, mb: 0, rich: true, noFile: true },   // no file in the browser: talks to llama-server running natively on the phone (Termux)
   e2b: { engine: 'litertlm', label: 'Gemma 4 E2B · WebGPU', file: 'll-model.litertlm', ext: 'litertlm', mb: 2500, full: true,   // full = thinking, image, audio, video, MTP
          url: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-web.litertlm' }
 };
@@ -26,6 +27,7 @@ const ls = { get: k => { try { return localStorage.getItem('llai_' + k); } catch
              set: (k, v) => { try { localStorage.setItem('llai_' + k, v); } catch {} },
              del: k => { try { localStorage.removeItem('llai_' + k); } catch {} } };
 const H = { status: () => {}, progress: () => {} };
+if (ls.get('fix') !== 'f32-1') { for (const id in MODELS) { ls.del('bad2_' + id); ls.del('ok2_' + id); } ls.set('fix', 'f32-1'); }   // engines flagged as failed before the float32 fix get a fresh chance
 const DIRECT = {};   // picked files that could not be copied into app storage: loaded straight from the file instead
 const S = { id: null, h: null, ctx: 1024, loading: null, busy: false, epoch: 0, net: null, gen: null, feat: {}, key: '', stats: null, thought: '' };
 
@@ -152,9 +154,10 @@ const ADAPT = {
     const base = CDN + '@mediapipe/tasks-genai' + VER.mediapipe;
     const mod = await import(base + '/+esm'), fs = await mod.FilesetResolver.forGenAiTasks(base + '/wasm');
     let llm = null, ctx = 0, err = null;
+    const phoneGpu = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);      // phone GPUs often overflow in half precision (f16) with Gemma 3 270M -> empty / garbage output, so phones compute in float32
     const known = +ls.get('mpctx') || 0;                                 // remember the biggest window this device accepted, so later loads skip failed tries
     for (const mt of (known ? [known, 1024, 512] : [2048, 1280, 1024, 512])) {
-      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30 }); ctx = mt; ls.set('mpctx', mt); break; }
+      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30, ...(phoneGpu ? { forceF32: true } : {}) }); ctx = mt; ls.set('mpctx', mt); break; }
       catch (e) { err = e; ls.del('mpctx'); }
     }
     if (!llm) throw err;
@@ -190,6 +193,7 @@ const ADAPT = {
     /* Phone freeze guard: without JSPI wllama falls back to mmap = copies the WHOLE file (3+ GB) into WASM memory => tab hangs / is killed.
        With JSPI the file is streamed from disk, so a 3 GB model is fine. Refuse early with a clear message instead of freezing. */
     const jspi = !!(WebAssembly && WebAssembly.Suspending), big = (src.size || 0) > 1.5e9;
+    if (mobile && big && !(opt && opt.forceGguf)) { try { w.exit(); } catch {} throw Object.assign(new Error('Gemma 4 E2B as a .gguf is too heavy for a phone browser (' + (src.size / 1e9).toFixed(1) + ' GB must fit inside a WebAssembly tab and runs on the CPU only, so the tab freezes). Use the "Gemma 4 E2B · WebGPU" (.litertlm, 2.5 GB) engine instead: it runs on the phone GPU like the AI Edge Gallery app does. Needs Chrome on Android 12+ with WebGPU.'), { network: true }); }
     if (mobile && big && !jspi) { try { w.exit(); } catch {} throw Object.assign(new Error('This browser cannot stream a ' + (src.size / 1e9).toFixed(1) + ' GB model (no WebAssembly JSPI), so loading would freeze the phone. Update Chrome, or turn on chrome://flags "Experimental WebAssembly JSPI", or use a smaller model.'), { network: true }); }
     const t0 = Date.now(), tick = setInterval(() => H.status('Loading ' + m.label + ' into memory… ' + Math.round((Date.now() - t0) / 1000) + ' s (first load can take 1 to 3 min)'), 1000);
     let dog; const timeout = new Promise((_, rej) => { dog = setTimeout(() => rej(Object.assign(new Error('Model load timed out after 5 min (phone ran out of memory?). Close other apps/tabs, or use a smaller quant.'), { network: true })), 300000); });
@@ -214,15 +218,61 @@ const ADAPT = {
         return clean(part);
       } };
   },
+  async server(src, m, opt) {                // OpenAI-compatible llama-server running natively on the phone (Termux): no browser memory limit, no WASM
+    let base = String(opt.serverUrl || ls.get('surl') || 'http://127.0.0.1:8080').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(base)) base = 'http://' + base;
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+    let modelId = '';
+    try { const r = await fetch(base + '/v1/models', { signal: ac.signal });                    // any HTTP answer (even 404) proves the server is there; only a network error means it is not
+      if (r.ok) { try { const j = await r.json(), d = j && j.data && j.data[0]; modelId = (d && (d.id || d.name)) || ''; } catch {} }
+      else if (r.status >= 500) throw new Error('HTTP ' + r.status); }
+    catch (e) { throw Object.assign(new Error('Cannot reach the phone server at ' + base + '. Open your server app (OlliteRT, llama-server ...), load Gemma 4 E2B, tap Start Server, then try again. If Chrome asks for local network access tap Allow. If it still fails the server may not allow browser (CORS) requests. (' + fmtErr(e) + ')'), { network: true }); }
+    finally { clearTimeout(to); }
+    const clean = t => /<\|channel>|<channel\|>|<think>|<thinking>/.test(t) ? (splitThink(t).answer || '') : t;
+    return { ctx: 4096, feat: { think: true }, rich: true, close() {},
+      async gen(msgs, o) {
+        const think = !!o.think, body = msgs.map(x => ({ role: x.role, content: x.content }));
+        if (think) { const l = body[body.length - 1]; body[body.length - 1] = { role: l.role, content: l.content + THINK_INSTR }; }
+        const r = await fetch(base + '/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: o.signal,
+          body: JSON.stringify({ ...(modelId ? { model: modelId } : {}), messages: body, max_tokens: o.maxTokens || 512, stream: true, temperature: o.temp == null ? 0.4 : (think ? Math.max(o.temp, 0.5) : o.temp), top_k: 64, top_p: 0.95, chat_template_kwargs: { enable_thinking: false } }) });
+        if (!r.ok) throw new Error('Phone server error HTTP ' + r.status + ' ' + (await r.text()).slice(0, 160));
+        const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', raw = '';
+        const emit = () => {
+          if (!think) { o.onToken && o.onToken(clean(raw)); return; }
+          const sp = splitThink(raw); S.thought = sp.thought;
+          if (sp.thought && o.onThought) o.onThought(sp.thought, sp.thinking);
+          if (sp.answer) o.onToken && o.onToken(sp.answer);
+        };
+        S.stats = null;
+        try {
+          for (;;) {
+            const { done, value } = await rd.read(); if (done) break;
+            buf += dec.decode(value, { stream: true }); let i;
+            while ((i = buf.indexOf('\n')) >= 0) {
+              const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+              if (line.indexOf('data:') !== 0) continue; const d = line.slice(5).trim(); if (!d || d === '[DONE]') continue;
+              try { const j = JSON.parse(d), t = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (t) { raw += t; emit(); } } catch {}
+            }
+          }
+        } catch (e) { if (!(o.signal && o.signal.aborted)) throw e; }
+        if (!think) return clean(raw);
+        const sp = splitThink(raw); S.thought = sp.thought;
+        return sp.answer || (sp.thinking ? '' : raw.replace(/<\/?(?:thinking|answer)>/g, '').trim());
+      } };
+  },
   async litertlm(src, m, opt = {}) {
     if (!navigator.gpu) throw new Error('No WebGPU in this browser');
     const LM = await import(CDN + '@litert-lm/core' + VER.litertlm + '/+esm'), { Engine } = LM;
     const full = !!m.full;                                                    // Gemma 4 E2B: every capability on unless switched off
-    const want = { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
+    const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    // Phone profile: image/audio encoders and the MTP drafter each need extra GPU memory; a phone shares RAM with Android, so start text-only and let the person opt in.
+    const want = phone ? { v: full && opt.vision === true && opt.phoneFull === true, a: full && opt.audio === true && opt.phoneFull === true, m: full && opt.mtp === true && opt.phoneFull === true }
+                       : { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
     const B = LM.Backend || { CPU: 2, GPU: 3 }, SDM = LM.SpeculativeDecodingMode || { ON: 1 };
-    const media = want.v || want.a, ctx = opt.ctx || (full ? (media ? 6144 : 4096) : 4096);
+    const media = want.v || want.a, ctx = opt.ctx || (phone && full ? (media ? 3072 : 2048) : (full ? (media ? 6144 : 4096) : 4096));
     const build = (v, a, mt, plain) => {
       const o = { model: src, mainExecutorSettings: { maxNumTokens: ctx } };
+      if (phone && !full && LM.ActivationDataType && LM.ActivationDataType.FLOAT32 !== undefined) o.activationDataType = LM.ActivationDataType.FLOAT32;   // same f16-overflow fix as MediaPipe, applied to every attempt incl. the plain one
       if (plain) return o;                                                    // last resort: exactly what older versions of this app used
       o.backend = B.GPU;
       if (v) { o.visionBackend = B.GPU; o.mainExecutorSettings.maxNumImages = 8; }
@@ -308,22 +358,25 @@ const featTail = () => { const f = S.feat || {}; if (!S.h || !S.h.rich) return '
   return ' · ' + on.join(' · ') + (f.dropped && f.dropped.length ? ' (not loaded: ' + f.dropped.map(x => x.split(' (')[0]).join(', ') + ')' : ''); };
 async function start(id, opt, explicit, epoch) {
   const m = MODELS[id]; H.status('Preparing ' + m.label + '…');
-  let src = await stored(m.file, true);
-  if (!src && !m.url && !(explicit && opt.url)) { const er = new Error('No file yet: tap \u201cLoad model file\u201d and pick your Gemma 4 E2B .gguf'); er.network = true; throw er; }
-  if (!src) {
+  const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), heavy = phone && !m.noFile && (m.full || m.engine === 'wllama3');
+  if (heavy && ls.get('crash_' + id) === '1') { const er = new Error('The last attempt to load ' + m.label + ' crashed this browser tab (out of memory), so it is not tried again automatically. Use \u201cGemma 4 E2B \u00b7 Phone server\u201d (an Android server app such as OlliteRT) instead, or tap \u201cRetry all engines\u201d to try once more.'); er.network = true; throw er; }
+  let src = m.noFile ? null : await stored(m.file, true);
+  if (!m.noFile && !src && !m.url && !(explicit && opt.url)) { const er = new Error('No file yet: tap \u201cLoad model file\u201d and pick your Gemma 4 E2B .gguf'); er.network = true; throw er; }
+  if (!m.noFile && !src) {
     try { await download((explicit && opt.url) || m.url, m.file, opt.token); src = await stored(m.file, true); if (!src) throw new Error('Could not save the model (storage full or private window?)'); }
     catch (e) { e.network = true; throw e; }              // not the engine's fault: do not flag it as bad
   }
   alive(epoch);
   H.status('Starting ' + m.label + '…');
-  const h = await ADAPT[m.engine](src, m, opt);
+  if (heavy) ls.set('crash_' + id, '1');                 // if the tab dies while loading, this stays set and the next start explains why
+  let h; try { h = await ADAPT[m.engine](src, m, opt); } finally { if (heavy) ls.del('crash_' + id); }
   if (epoch !== S.epoch) { try { h.close(); } catch {} alive(epoch); }
   S.h = h; S.id = id; S.ctx = h.ctx; S.feat = h.feat || {}; S.key = featKey(opt); S.stats = null;
   if (ls.get('ok2_' + id) !== '1') {                                   // verify once, then never spend CPU on it again
     H.status('Testing ' + m.label + '…');
     const t = await h.gen(fit([{ role: 'user', content: 'Reply with only the word: OK' }], S.ctx), { maxTokens: 12 });
     alive(epoch);
-    if (!sane(t)) throw new Error('model output looked corrupted');
+    if (!sane(t)) throw new Error('model output was empty or corrupted (' + JSON.stringify(String(t || '').slice(0, 40)) + '). On phones this is usually a GPU precision problem; use Gemma 3 270M \u00b7 CPU (.gguf)');
     ls.set('ok2_' + id, '1');
   }
   H.status('Ready: ' + m.label + featTail());
@@ -380,12 +433,12 @@ async function importFile(file) {
 }
 async function saved(choice = 'auto') {      // is a model already stored on this device? (never loads or downloads)
   const ids = choice === 'auto' ? Object.keys(MODELS) : [choice];
-  for (const id of ids) { if (!MODELS[id]) continue; const f = await stored(MODELS[id].file); if (f) return { id, label: MODELS[id].label, mb: f.size / 1048576 }; }
+  for (const id of ids) { if (!MODELS[id] || MODELS[id].noFile) continue; const f = await stored(MODELS[id].file); if (f) return { id, label: MODELS[id].label, mb: f.size / 1048576 }; }
   return null;
 }
 async function info() {
   const c = await caps(), L = [];
-  for (const id in MODELS) { const f = await stored(MODELS[id].file); L.push((f ? '✅ ' : '⬇️ ') + MODELS[id].label + (f ? ' · ' + (f.size / 1048576).toFixed(0) + ' MB stored' : ' · not downloaded (~' + MODELS[id].mb + ' MB)') + (isBad(id) ? ' · ⚠️ failed on this device' : '')); }
+  for (const id in MODELS) { if (MODELS[id].noFile) { L.push('🔌 ' + MODELS[id].label + ' · no download, uses ' + (ls.get('surl') || 'http://127.0.0.1:8080')); continue; } const f = await stored(MODELS[id].file); L.push((f ? '✅ ' : '⬇️ ') + MODELS[id].label + (f ? ' · ' + (f.size / 1048576).toFixed(0) + ' MB stored' : ' · not downloaded (~' + MODELS[id].mb + ' MB)') + (isBad(id) ? ' · ⚠️ failed on this device' : '')); }
   if (S.h && S.h.rich) L.push('Gemma 4 E2B features:' + featTail().replace(/^ ·/, '') + ' · context ' + S.ctx + ' tokens');
   L.push('Speed: ' + (self.crossOriginIsolated ? '✅ multi-thread ready' : '⚠️ single-thread (reload the app once after updating to enable multi-thread)'));
   L.push('Device: ' + (c.mobile ? 'phone' : 'desktop') + ' · WebGPU ' + (c.gpu ? 'yes' + (c.bufMB ? ' (buffer ' + c.bufMB + ' MB)' : '') : 'no') + (S.id ? ' · active: ' + MODELS[S.id].label : ''));
@@ -399,11 +452,11 @@ async function selfTest(opt = {}) {
   return out.join('\n');
 }
 async function deleteAll() {
-  try { const r = await navigator.storage.getDirectory(); for (const id in MODELS) try { await r.removeEntry(MODELS[id].file); } catch {} } catch {}
+  try { const r = await navigator.storage.getDirectory(); for (const id in MODELS) if (!MODELS[id].noFile) try { await r.removeEntry(MODELS[id].file); } catch {} } catch {}
   try { await caches.delete(CACHE); } catch {}
   resetBad();
 }
-function resetBad() { for (const id in MODELS) { ls.del('bad2_' + id); ls.del('ok2_' + id); } }
+function resetBad() { for (const id in MODELS) { ls.del('bad2_' + id); ls.del('ok2_' + id); ls.del('crash_' + id); } }
 function register(id, def) { MODELS[id] = def; }
 
 

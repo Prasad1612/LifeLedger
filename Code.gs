@@ -129,8 +129,9 @@ function saveBackup_(data, reason){
   const s = ss.insertSheet(name);
   fillChunks_(s, data, Date.now());
   s.getRange(1, 3, 1, 4).setValues([['records', countRecords_(data), 'reason', reason]]);
-  // keep only the newest KEEP_BACKUPS
-  listBackups_().slice(KEEP_BACKUPS).forEach(b => { const x = ss.getSheetByName(b.name); if (x) ss.deleteSheet(x); });
+  // rotation: automatic daily backups keep their own 7 slots, so they can never push out a before-wipe / before-restore safety copy
+  const all = listBackups_(), isDaily = b => String(b.reason).indexOf('daily') === 0;
+  all.filter(isDaily).slice(7).concat(all.filter(b => !isDaily(b)).slice(KEEP_BACKUPS)).forEach(b => { const x = ss.getSheetByName(b.name); if (x) ss.deleteSheet(x); });
   return name;
 }
 
@@ -225,7 +226,25 @@ function onOpen(){
   SpreadsheetApp.getUi().createMenu('🔐 LifeOS')
     .addItem('🔓 Read encrypted data', 'showReader')
     .addItem('🧹 Delete readable View_ tabs', 'clearViews')
+    .addItem('⏰ Turn on daily auto-backup', 'installDailyBackup')
     .addToUi();
+}
+// Daily safety copy (only when the data changed since the last copy). Menu: LifeOS > Turn on daily auto-backup (asks Google permission once).
+function dailyBackup(){
+  const snap = snapshot_();
+  if (!snap.data || snap.records === 0) return;
+  const json = JSON.stringify(snap.data);
+  const last = listBackups_().filter(b => String(b.reason).indexOf('daily') === 0)[0];
+  if (last) {
+    const s = SpreadsheetApp.getActive().getSheetByName(last.name);
+    if (s && s.getDataRange().getValues().slice(1).map(r => r[0]).join('') === json) return;   // unchanged: no duplicate
+  }
+  saveBackup_(snap.data, 'daily-auto');
+}
+function installDailyBackup(){
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'dailyBackup').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(3).create();
+  SpreadsheetApp.getUi().alert('Daily auto-backup is ON (about 3 AM, newest 7 kept as Backup_ tabs).');
 }
 function clearViews(){ const n = deleteViewTabs_([]).length; SpreadsheetApp.getUi().alert('Deleted ' + n + ' View_ tab(s).'); }
 function showReader(){

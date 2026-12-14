@@ -268,7 +268,7 @@ const ADAPT = {
     // Phone profile: image/audio encoders and the MTP drafter each need extra GPU memory; a phone shares RAM with Android, so start text-only and let the person opt in.
     const want = phone ? { v: full && opt.vision === true && opt.phoneFull === true, a: full && opt.audio === true && opt.phoneFull === true, m: full && opt.mtp === true && opt.phoneFull === true }
                        : { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
-    const B = LM.Backend || { CPU: 2, GPU: 3 }, SDM = LM.SpeculativeDecodingMode || { ON: 1 };
+    const B = LM.Backend || { CPU: 2, GPU: 3 }, SDM = LM.SpeculativeDecodingMode || { ON: 1, ADAPTIVE: 2 };
     const media = want.v || want.a, ctx = opt.ctx || (phone && full ? (media ? 3072 : 2048) : (full ? (media ? 6144 : 4096) : 4096));
     const build = (v, a, mt, plain) => {
       const o = { model: src, mainExecutorSettings: { maxNumTokens: ctx } };
@@ -277,7 +277,7 @@ const ADAPT = {
       o.backend = B.GPU;
       if (v) { o.visionBackend = B.GPU; o.mainExecutorSettings.maxNumImages = 8; }
       if (a) o.audioBackend = B.GPU;
-      if (mt) o.speculativeDecodingConfig = { mode: SDM.ON };
+      if (mt) o.speculativeDecodingConfig = { mode: SDM.ADAPTIVE !== undefined ? SDM.ADAPTIVE : SDM.ON };      // ADAPTIVE = speculate only while it is really faster (planner answers are mixed text, ON can be slower on creative text)
       return o;
     };
     // Fallback ladder: drop the most likely culprit first and report exactly what ended up loaded.
@@ -511,8 +511,11 @@ const MEDIA = {
 window.LLAI = { MODELS, saved, abort, load, unload, generate, importFile, info, selfTest, deleteAll, resetBad, register, caps, hooks: H,
   get loaded() { return !!S.h; }, get ctx() { return S.ctx; }, get active() { return S.id ? MODELS[S.id] : null; },
   get activeId() { return S.id; }, get features() { return { ...(S.feat || {}), rich: !!(S.h && S.h.rich) }; }, get thought() { return S.thought; }, media: MEDIA,
-  mtpLine() {                                                           // did speculative decoding really run? (metrics arrive with the last chunk)
-    if (!S.feat || !S.feat.mtp) return ''; const m = S.stats && S.stats.metrics; if (!m) return '⚡ MTP on';
-    const rounds = Number(m.mtp_rounds ?? m.speculative_rounds ?? 0), k = Object.keys(m).filter(x => /accept|draft/i.test(x));
-    return rounds > 0 ? '⚡ MTP ' + rounds + ' rounds' + (k.length ? ' · ' + k[0].replace(/_/g, ' ') + ' ' + m[k[0]] : '') : '⚡ MTP on (0 rounds this turn)'; }, _t: { fit, norm, order, sane, toGemma, fmtErr, isBad, markBad } };
+  mtpLine() {                                                           // did speculative decoding really run? (counters arrive with the last chunk of a turn)
+    if (!S.feat || !S.feat.mtp) return ''; const st = S.stats; if (!st) return '⚡ MTP on';
+    const f = {}; (function walk(x) { if (!x) return; Object.entries(x.metrics || {}).forEach(([k, v]) => { f[k] = (f[k] || 0) + (Number(v) || 0); }); (x.substats || []).forEach(walk); })(st);
+    const pick = re => { const k = Object.keys(f).find(n => /mtp|specul|draft/i.test(n) && re.test(n)); return k ? f[k] : null; };
+    const acc = pick(/accept/i), dr = pick(/draft/i), rd = pick(/round/i), em = pick(/emit/i);
+    if (![acc, dr, rd, em].some(v => v > 0)) return '⚡ MTP on (adaptive: not needed this turn)';
+    return '⚡ MTP ' + (acc != null && dr ? acc + '/' + dr + ' drafted tokens accepted' : rd != null ? rd + ' rounds' : (em || acc) + ' tokens'); }, _t: { fit, norm, order, sane, toGemma, fmtErr, isBad, markBad } };
 })();

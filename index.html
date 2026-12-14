@@ -2705,6 +2705,52 @@ body.llai-vdrag{user-select:none;-webkit-user-select:none;cursor:row-resize!impo
 #llAi.setfull>.llai-set>summary{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--border);pointer-events:auto}
 #llAi#llAi.setfull .llai-set-body{height:auto;max-height:none;overflow:visible;max-width:960px;margin:0 auto;width:100%;box-sizing:border-box;padding:14px}
 #llAi.setfull .llai-sgrip{display:none}
+/* analytics sub tabs + review */
+.an-subnav{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--border);overflow-x:auto}
+.an-subnav button{border:0;background:none;color:var(--text3);font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+.an-subnav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+#page-analytics.an-rv>:not(.section-header):not(.an-subnav):not(#anReview){display:none!important}
+#page-analytics.an-rv #anReview{display:block}#page-analytics.an-rv .an-gear{display:none}
+#anReview{display:none}
+.rv-top{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.rv-tabs,.rv-mode{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;font-size:12px;align-items:center}
+.rv-mode{border:0;gap:4px;color:var(--text3);overflow:visible}
+.rv-tabs button,.rv-mode button{border:0;background:var(--bg2);color:var(--text2);padding:6px 13px;font-size:12.5px;cursor:pointer}
+.rv-mode button{border:1px solid var(--border);border-radius:8px;padding:4px 9px;font-size:11.5px}
+.rv-tabs button.on,.rv-mode button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rv-nav{display:flex;align-items:center;gap:8px;flex:1 1 220px;justify-content:center}.rv-nav b{font-size:14px;text-align:center}
+.rv-nav button{border:1px solid var(--border);background:var(--bg2);color:var(--text);border-radius:8px;width:30px;height:30px;font-size:17px;cursor:pointer}.rv-nav .rv-now{width:auto;font-size:11.5px;padding:0 10px}
+.rv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.rv-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rv-kpi small{font-size:11px;color:var(--text3)}.rv-kpi b{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rv-kpi span{font-size:11px;color:var(--text3);line-height:1.3}.rv-kpi em{font-style:normal;display:block;font-size:10.5px}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px;align-items:start}
+.rv-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;min-width:0;margin-bottom:12px}.rv-grid .rv-card{margin-bottom:0}
+.rv-h{font-weight:700;font-size:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px}.rv-h small{font-weight:500;color:var(--text3);font-size:11px}
+.rv-h2{font-weight:700;font-size:13px;margin:14px 0 8px}
+.rv-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--border)}.rv-row span:last-child{color:var(--text2);text-align:right}
+.rv-bar{height:6px;border-radius:6px;background:var(--bg4);overflow:hidden;margin:4px 0 8px}.rv-bar i{display:block;height:100%;border-radius:6px}
+.rv-hb{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:12.5px}.rv-hb .rv-bar{grid-column:1/-1}
+.rv-sub{font-size:11.5px;color:var(--text3);margin:10px 0 4px}.rv-li{font-size:12.5px;padding:2px 0;color:var(--text2)}.rv-li small{color:var(--text3);margin-left:4px}
+.rv-note{font-size:12px;color:var(--text2);margin-top:8px}.rv-ok{font-size:12.5px;color:var(--green);margin-top:8px}.rv-empty{font-size:12.5px;color:var(--text3);padding:4px 0}
+.rv-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.rv-chips span{font-size:11.5px;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+.rv-stars{font-size:13px;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:2px;flex-wrap:wrap}.rv-stars span{margin-right:6px}
+.rv-st{border:0;background:none;font-size:24px;color:var(--bg4);cursor:pointer;padding:0 2px}.rv-st.on{color:#f5b301}
+.rv-fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:10px}
+.rv-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--text2)}.rv-full{margin-bottom:4px}
+.rv-form textarea,.rv-form input.rv-exl{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;font-weight:400;resize:vertical}
+.rv-ex{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px}.rv-ex .rv-exl{grid-column:1}.rv-ex textarea{grid-column:1}.rv-ex button{grid-column:2;grid-row:1/3;border:1px solid var(--border);background:var(--bg3);color:var(--red);border-radius:8px;width:30px;cursor:pointer}
+.rv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.rv-past{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px}.rv-past:hover b{color:var(--accent)}.rv-past span{color:#f5b301;font-size:12px}.rv-past small{grid-column:1/-1;color:var(--text3)}
+@media(max-width:700px){.rv-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rv-kpi{padding:8px}.rv-kpi b{font-size:16px}.rv-kpi span{font-size:10px}.rv-grid{grid-template-columns:minmax(0,1fr)}.rv-nav{order:3;flex-basis:100%}}
+body.llai-notime .llai-time{display:none!important}
+/* AI chat: time + 👍/👎 only on mouse over (tap on touch screens) */
+.llai-time{max-height:0;opacity:0;margin:0;overflow:hidden;transition:opacity .15s,max-height .15s,margin .15s}
+.llai-m:hover .llai-time,.llai-m.tap .llai-time{max-height:20px;opacity:.8;margin-top:5px}
+.llai-fb{display:none;gap:6px;margin-top:6px}.llai-fb button{border:1px solid var(--border);background:var(--bg3);border-radius:8px;padding:1px 8px;font-size:12px;cursor:pointer}.llai-fb button:disabled{opacity:.45;cursor:default}
+.llai-m:hover .llai-fb,.llai-m.tap .llai-fb{display:flex}
+/* AI chat timing */
+.llai-time{font-size:10px;opacity:.6;margin-top:5px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;letter-spacing:.2px}
+.llai-m.me .llai-time{text-align:right;color:rgba(255,255,255,.85);opacity:.75}.llai-m:hover .llai-time{opacity:1}
 /* mobile: Notifications card right after Profile (sections sit inside .set-col wrappers, so flatten them) */
 @media(max-width:768px){
  html body #page-settings.active{display:flex!important;flex-direction:column}
@@ -3618,6 +3664,9 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <button class="btn btn-ghost an-gear" id="anGearBtn" onclick="toggleAnSettings()" title="Chart settings" aria-label="Chart settings" aria-expanded="false">⚙️</button>
   </div>
 
+  <div class="an-subnav" id="anSubnav"><button class="active" data-t="viz" onclick="anSubTab('viz')">📊 Visualization</button><button data-t="review" onclick="anSubTab('review')">📝 Review</button></div>
+  <div id="anReview"></div>
+
   <!-- Toolbar: period + trade mode in one row -->
   <div class="an-toolbar">
     <div class="an-set">
@@ -4093,6 +4142,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div><div class="sync-colR"><div class="sync-r1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
+      <button class="btn btn-ghost" onclick="syncAudit()">🔍 Verify data</button>
       <button class="btn btn-ghost" onclick="syncCopyLink()" title="Open this link once on another device to connect it automatically">📲 Copy setup link</button>
       <button class="btn btn-ghost" onclick="syncDisconnect()">Disconnect</button>
       <span id="syncStatus" style="font-size:12px;color:var(--text2);"></span>
@@ -7039,8 +7089,8 @@ function updateStorageInfo() {
 
 // ══════ BACKUP/RESTORE ══════
 // ══════ BACKUP / RESTORE (selectable modules + year-based) ══════
-const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary'];
-const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','anLayout'];
+const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
+const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','anLayout','customCats'];
 const BK_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 // modules shown in the backup popup: key, label, storage keys, whether it is date-based (year filter applies)
 const BK_MODULES = [
@@ -7060,7 +7110,11 @@ const BK_MODULES = [
   { id:'psych',   label:'🧘 Psychology & Motivation', arr:['reminders','motivationQuotes'], dated:false },
   { id:'notes',   label:'📝 Notes & Strengths',   arr:['strengths'], sticky:true, dated:false },
   { id:'anlayout',label:'📊 Analytics layout (cards, sizes, Custom 1 & 2)', obj:['anLayout'], dated:false },
-  { id:'settings',label:'⚙️ Profile & Settings',  obj:['profile','moneyBudgets'], glb:true, dated:false },
+  { id:'settings',label:'⚙️ Profile & Settings',  obj:['profile','moneyBudgets','customCats'], glb:true, dated:false },
+  { id:'reviews', label:'🗓️ Reviews (week / month / year)', arr:['reviews'], dated:false },
+  { id:'log',     label:'🕘 Activity log',        arr:['actlog'], dated:false },
+  { id:'ai',      label:'🤖 AI: last 3 chats, agent memory, skills & settings', ai:true, dated:false },
+  { id:'uiprefs', label:'🎛️ Layout & view preferences (tabs, sub-tabs, colours)', prefs:true, dated:false },
 ];
 function bkYearOf(item) { return (item && typeof item.date === 'string') ? item.date.slice(0,4) : null; }
 function bkAvailableYears() {
@@ -7104,6 +7158,8 @@ function bkBuild() {
     (m.obj || []).forEach(k => { data[k] = DB.getObj(k); });
     if (m.glb) BK_GLB.forEach(k => { data[k] = localStorage.getItem(k) || null; });
     if (m.sticky) data.lifeos_stickynotes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]');
+    if (m.ai) Object.assign(data, X.pack('ai'));
+    if (m.prefs) Object.assign(data, X.pack('prefs'));
   });
   return { data, full, mods, year };
 }
@@ -7156,6 +7212,7 @@ function importBackup(e) {
         BK_OBJ.forEach(k => { if (data[k] && typeof data[k] === 'object') DB.set(k, data[k]); });
         BK_GLB.forEach(k => { if (data[k] != null) localStorage.setItem(k, data[k]); });
         if (data.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(data.lifeos_stickynotes));
+        { const cur = X.collect(true), m = X.merge(data, cur); X.apply(Object.assign({}, data, ['aiChats','aiMemory','aiSkills'].reduce((o, k) => { if (Array.isArray(data[k])) o[k] = m[k]; return o; }, {}))); }
         showToast('Partial backup merged!');
       } else {
         if (!confirm('This will overwrite all current data. Continue?')) return;
@@ -7163,6 +7220,7 @@ function importBackup(e) {
         BK_OBJ.forEach(k => { if (data[k] && typeof data[k] === 'object') DB.set(k, data[k]); });
         BK_GLB.forEach(k => { if (data[k] != null) localStorage.setItem(k, data[k]); });
         if (data.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(data.lifeos_stickynotes));
+        X.apply(data);
         showToast('Backup restored — all data imported!');
       }
       setTimeout(() => location.reload(), 500);
@@ -7198,6 +7256,7 @@ updateClock();
 
 // ══════ TABS ══════
 function switchTab(name) {
+  try { if (typeof SYNC !== 'undefined' && SYNC.ready && Date.now() - (SYNC.navAt || 0) > 3000) { SYNC.navAt = Date.now(); setTimeout(() => syncCheck(false, true), 50); } } catch (e) {}      // page change -> one quick check, no timer
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
@@ -11815,9 +11874,66 @@ function netUI() {
       : '📴 Offline mode: changes are saved on this device only (Google Sheet sync is not linked).';
   }
 }
-const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','actlog'];
+const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
 const SYNC_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','customCats','anLayout'];
 const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
+
+/* ═══ EXTRA DATA: AI chats / agent memory / skills / AI settings + layout preferences ═══
+   One registry used by BOTH the Google-Sheet sync and the JSON backup, so the two can never drift apart.
+   Never leaves this device: API keys, tokens, server URLs and the model file handle (X.secret). */
+const X = {
+  arrays: { aiChats: 'll_ai_conv', aiMemory: 'll_ai_mem', aiSkills: 'll_ai_skills' },
+  prefs: ['llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz'],   // synced + backed up
+  device: ['lo_notif','lifeos_market_sub','lo_an_sub','lo_rv_per','lifeos_an_mode','lifeos_an_heat','lifeos_ax_score','lifeos_sw_chart_mode','lifeos_an_view'],                                                                   // backed up only (per-device view state)
+  secret: ['tok','gkey','surl','curl','saved','model'],
+  applying: false, t: null,
+  rd(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } },
+  wr(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} },
+  aiSettings() { const o = {}; LSX.keys().forEach(k => { if (k.startsWith('ll_ai_') && !this.secret.includes(k.slice(6)) && !Object.values(this.arrays).includes(k) && k !== 'll_ai_cur') o[k.slice(6)] = localStorage.getItem(k); }); return o; },
+  collect(full) {                                   // full = backup (untrimmed) · otherwise Sheet copy (chat text trimmed to stay under the 50k cell limit)
+    const cut = c => full ? c : Object.assign({}, c, { msgs: (c.msgs || []).slice(-40).map(m => Object.assign({}, m, { t: String(m.t || '').slice(0, 600) })) });
+    const conv = this.rd('ll_ai_conv', []), mem = this.rd('ll_ai_mem', []), sk = this.rd('ll_ai_skills', []), pr = {};
+    this.prefs.forEach(k => { const v = localStorage.getItem(k); if (v != null) pr[k] = v; });
+    return { aiChats: (Array.isArray(conv) ? conv : []).filter(c => c && c.id).slice(0, 3).map(cut),
+      aiMemory: (Array.isArray(mem) ? mem : []).filter(e => e && e.k).map(e => Object.assign({ id: e.k }, e)),
+      aiSkills: (Array.isArray(sk) ? sk : []).filter(x => x && x.id), uiPrefs: pr };
+  },
+  pack(kind) {                                      // JSON-backup modules
+    const c = this.collect(true);
+    if (kind === 'ai') return { aiChats: c.aiChats, aiMemory: c.aiMemory, aiSkills: c.aiSkills, aiSettings: this.aiSettings() };
+    const dv = {}; this.device.forEach(k => { const v = localStorage.getItem(k); if (v != null) dv[k] = v; });
+    return { uiPrefs: c.uiPrefs, devicePrefs: dv };
+  },
+  merge(r, l) {                                     // two devices changed things: keep both sides
+    const byId = (a, b, newer) => { const m = new Map(); (Array.isArray(a) ? a : []).forEach(x => x && x.id != null && m.set(x.id, x));
+      (Array.isArray(b) ? b : []).forEach(x => { if (!x || x.id == null) return; const e = m.get(x.id); if (!e || newer(x, e)) m.set(x.id, x); }); return [...m.values()]; };
+    const sc = e => (e.ok || 0) * 2 - (e.cancel || 0) - (e.fail || 0) * 2;
+    return { aiChats: byId(r.aiChats, l.aiChats, (x, e) => String(x.end || x.start || '') >= String(e.end || e.start || '')).sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 3),
+      aiMemory: byId(r.aiMemory, l.aiMemory, (x, e) => (x.t || 0) >= (e.t || 0)).sort((a, b) => (sc(b) + (b.t || 0) / 1e13) - (sc(a) + (a.t || 0) / 1e13)).slice(0, 150),
+      aiSkills: byId(r.aiSkills, l.aiSkills, () => true), uiPrefs: Object.assign({}, r.uiPrefs, l.uiPrefs) };
+  },
+  apply(d) {                                        // only keys present in `d` are touched (old payloads never wipe local AI data)
+    this.applying = true;
+    try {
+      if (Array.isArray(d.aiChats)) this.wr('ll_ai_conv', d.aiChats.slice(0, 3));
+      if (Array.isArray(d.aiMemory)) this.wr('ll_ai_mem', d.aiMemory);
+      if (Array.isArray(d.aiSkills) && d.aiSkills.length) this.wr('ll_ai_skills', d.aiSkills);
+      [d.uiPrefs, d.devicePrefs].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (this.prefs.includes(k) || this.device.includes(k)) this.wr(k, String(o[k])); }); });
+      if (d.aiSettings && typeof d.aiSettings === 'object') Object.keys(d.aiSettings).forEach(k => { if (!this.secret.includes(k) && d.aiSettings[k] != null) this.wr('ll_ai_' + k, String(d.aiSettings[k])); });
+    } finally { this.applying = false; }
+    this.stamp();
+  },
+  hash() { const t = JSON.stringify(this.collect(false)); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h); },
+  stamp() { try { localStorage.setItem('losync_xsig', this.hash()); } catch (e) {} },
+  probe() {                                         // did AI memory / chats / prefs change since the last sync? then mark dirty (they are written straight to localStorage)
+    if (this.applying) return;
+    try { const h = this.hash(), last = localStorage.getItem('losync_xsig'); if (h === last) return;
+      localStorage.setItem('losync_xsig', h); if (window.syncMarkDirty && (last !== null || this.has())) syncMarkDirty(); } catch (e) {}
+  },
+  has() { const c = this.collect(false); return !!(c.aiChats.length || c.aiMemory.length || Object.keys(c.uiPrefs).length); },
+  soon() { clearTimeout(this.t); this.t = setTimeout(() => this.probe(), 1500); },
+};
+addEventListener('pagehide', () => X.probe()); document.addEventListener('visibilitychange', () => { if (document.hidden) X.probe(); });
 
 function syncCollect() {
   const d = { _version: 2, _synced: new Date().toISOString() };
@@ -11825,16 +11941,20 @@ function syncCollect() {
   SYNC_OBJ.forEach(k => d[k] = DB.getObj(k));
   SYNC_GLB.forEach(k => d[k] = localStorage.getItem(k) || null);
   d.lifeos_stickynotes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]');
+  Object.assign(d, X.collect(false));                 // AI chats, agent memory, skills, layout prefs
   return d;
 }
 function syncApply(d) {
   // full replace: remove every app key first (keep sync connection keys "losync_*")
-  LSX.keys().forEach(k => { if (k.startsWith('lifeos')) localStorage.removeItem(k); });
-  if (d._wiped) return;   // sheet was wiped -> this device becomes empty too
+  const wipe = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  if (d._wiped) { LSX.keys().forEach(k => { if (k.startsWith('lifeos')) wipe(k); }); return; }   // sheet was wiped -> this device becomes empty too
+  // only the synced keys are replaced; device-only settings (chart mode, last sub-tab ...) stay as they are
+  SYNC_ARR.concat(SYNC_OBJ).forEach(k => wipe('lifeos2_' + k)); SYNC_GLB.forEach(wipe); wipe('lifeos_stickynotes');
   SYNC_ARR.forEach(k => { if (Array.isArray(d[k])) localStorage.setItem('lifeos2_' + k, JSON.stringify(d[k])); });
   SYNC_OBJ.forEach(k => { if (d[k] && typeof d[k] === 'object') localStorage.setItem('lifeos2_' + k, JSON.stringify(d[k])); });
   SYNC_GLB.forEach(k => { if (d[k] != null) localStorage.setItem(k, d[k]); });
   if (d.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(d.lifeos_stickynotes));
+  X.apply(d);
 }
 // number of real records (ignores default reminders)
 function syncLocalCount() {
@@ -11852,6 +11972,7 @@ function syncPrepare(d) {
     SYNC_OBJ.forEach(k => { if (!d[k]) d[k] = local[k]; });
     SYNC_GLB.forEach(k => { if (d[k] == null) d[k] = local[k]; });
     if (!d.lifeos_stickynotes) d.lifeos_stickynotes = local.lifeos_stickynotes;
+    ['aiChats', 'aiMemory', 'aiSkills'].forEach(k => { if (!Array.isArray(d[k]) || !d[k].length) d[k] = local[k]; }); if (!d.uiPrefs) d.uiPrefs = local.uiPrefs;
   }
   return d;
 }
@@ -11969,11 +12090,51 @@ function syncMerge(remote) {
   SYNC_OBJ.forEach(k => { out[k] = k === 'anLayout' ? ((remote[k] && remote[k].t || 0) > (local[k] && local[k].t || 0) ? remote[k] : (local[k] || remote[k])) : Object.assign({}, local[k], remote[k]); });
   SYNC_GLB.forEach(k => { if (out[k] == null) out[k] = local[k]; });
   out.lifeos_stickynotes = union(remote.lifeos_stickynotes, local.lifeos_stickynotes, 'notes');
+  Object.assign(out, X.merge(remote, local));
   return out;
 }
-function syncReload() {
-  try { const pg = document.querySelector('.page.active'); if (pg) sessionStorage.setItem('lo_resume', pg.id.replace('page-', '')); } catch (e) {}
-  location.reload();
+/* Live refresh: data changed on the other device is shown HERE with no page reload. Only the screen you are on is redrawn,
+   scroll position is kept, and nothing happens while you are typing or a popup is open (it waits, then updates). */
+const SYNC_RENDER = { daily: ['renderTasks', 'renderDailyWarnings'], diary: ['renderDiary'], habits: ['renderHabits'], learning: ['renderLearnings'], trading: ['renderTrading'],
+  journal: ['renderTradeJournal'], psychology: ['renderReminders'], analytics: ['renderAnalytics'], calendar: ['renderCalendar'], dashboard: ['renderDashboard'], money: ['renderMoney'],
+  motivation: ['renderMotivationPage'], goals: ['renderGoals'], marketplan: ['renderMarketPlans'], strengths: ['renderStrengths'], stickynotes: ['renderStickyNotes'], log: ['renderLog'],
+  checklists: ['renderChecklists'], watchlist: ['renderWatchlist'], styles: ['renderStyles'], knowledge: ['renderKnowledge'], mktdash: ['renderMarketDash'], settings: ['loadSettingsValues'] };
+function syncLiveRefresh(quiet) {
+  if (SYNC.refreshing) return; SYNC.refreshing = true;
+  SYNC.ready = false;                                                            // redraw code must not count as a user edit
+  const pg = document.querySelector('.page.active'), name = pg ? pg.id.replace('page-', '') : '';
+  const keep = [];
+  try {
+    keep.push(['w', window.scrollX, window.scrollY]);
+    if (pg) { keep.push(['p', pg.scrollLeft, pg.scrollTop]); pg.querySelectorAll('[id]').forEach(el => { if (el.scrollTop > 0 || el.scrollLeft > 0) keep.push([el.id, el.scrollLeft, el.scrollTop]); }); }
+    if (typeof currentTheme !== 'undefined' && typeof applyTheme === 'function') { const t = localStorage.getItem('lifeos_theme'); if (t && t !== currentTheme) applyTheme(t); }
+    (SYNC_RENDER[name] || []).forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn('live refresh', fn, e); } });
+    try { window.dispatchEvent(new Event('lo:synced')); } catch (e) {}
+  } finally {
+    const back = () => keep.forEach(([id, x, y]) => { const el = id === 'w' ? null : id === 'p' ? pg : document.getElementById(id); if (id === 'w') window.scrollTo(x, y); else if (el) { el.scrollLeft = x; el.scrollTop = y; } });
+    back(); requestAnimationFrame(back);
+    SYNC.ready = true; SYNC.refreshing = false; SYNC.act = Date.now();
+    if (SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 800); }   // e.g. rebuilt data still has to be uploaded
+  }
+  if (!quiet) showToast('🔄 Updated from your other device');
+}
+function syncReload() { syncLiveRefresh(); }
+async function syncAudit() {
+  if (!SYNC.on()) { alert('Connect Google Sheet sync first (Settings).'); return; }
+  try {
+    syncStatus('🔍 Verifying…'); X.probe();
+    const j = await syncCall('GET', { since: 0 }), r = j && j.data;
+    if (!r || r._wiped) { alert('The Sheet has no data yet. Press Sync Now first.'); syncStatus('✅ Ready'); return; }
+    const l = syncCollect(), st = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => (o[y] = x[y], o), {}) : x);
+    const cnt = v => Array.isArray(v) ? v.length : (v && typeof v === 'object') ? Object.keys(v).length : (v == null ? 0 : 1);
+    const rows = []; let diff = 0;
+    SYNC_ARR.concat(SYNC_OBJ, Object.keys(X.arrays), ['uiPrefs', 'lifeos_stickynotes']).forEach(k => { const same = st(l[k]) === st(r[k]); if (!same) diff++; rows.push((same ? '✅ ' : '⚠️ ') + k + ' · device ' + cnt(l[k]) + ' · sheet ' + cnt(r[k])); });
+    const known = new Set(SYNC_ARR.concat(SYNC_OBJ).map(k => 'lifeos2_' + k).concat(SYNC_GLB, ['lifeos_stickynotes', 'losync_tomb']));
+    const loose = LSX.keys().filter(k => /^lifeos/.test(k) && !known.has(k) && !X.device.includes(k) && !X.prefs.includes(k));
+    alert('Device ↔ Google Sheet\n\n' + rows.join('\n') + '\n\n' + (diff ? '⚠️ ' + diff + ' item group(s) differ: unsent edits here, or newer edits on your other device. Press Sync Now, then Verify again.' : '✅ Everything on this device is in the Sheet.') +
+      (loose.length ? '\n\nStored on this device but NOT synced (view settings only):\n' + loose.join(', ') : ''));
+    syncStatus('✅ Verified');
+  } catch (e) { alert('Verify failed: ' + (e.message || e)); syncStatus('⚠️ Verify failed'); }
 }
 function syncCopyLink() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first (URL + token), then copy the setup link.');
@@ -11990,7 +12151,8 @@ function syncMarkDirty() {
   netUI();
   if (SYNC.hold()) return;                       // paused: keep the change locally, do not upload
   clearTimeout(SYNC.timer);
-  SYNC.timer = setTimeout(syncPush, 1500);
+  SYNC.act = Date.now();
+  SYNC.timer = setTimeout(syncPush, 700);          // upload right after you stop editing
 }
 // hook every DB write
 const _dbSet = DB.set;
@@ -12166,11 +12328,16 @@ async function syncPush(pre) {
   return ok;
 }
 function syncReloadWhenIdle() {
-  if (!syncUserBusy()) { SYNC.ready = false; syncReload(); }
-  else { clearTimeout(SYNC.idle); SYNC.idle = setTimeout(syncReloadWhenIdle, 8000); }   // wait until you stop typing / close the popup
+  if (!syncUserBusy()) syncLiveRefresh();
+  else { clearTimeout(SYNC.idle); SYNC.idle = setTimeout(syncReloadWhenIdle, 1500); }   // wait until you stop typing / close the popup, then redraw (no reload)
 }
 
-async function syncCheck(manual) {
+async function syncCheck(manual, quiet) {
+  if (SYNC.checking) return; SYNC.checking = true;            // a slow request never piles up behind the next poll
+  X.probe();                                                  // unsent AI-memory / chat / layout changes must be merged, never overwritten by a pull
+  try { return await syncCheck0(manual, quiet); } finally { SYNC.checking = false; }
+}
+async function syncCheck0(manual, quiet) {
   if (!SYNC.on() || SYNC.busy || SYNC.wiping) return;
   if (SYNC.hold()) {
     if (!manual) { syncStatus('⏸ Auto-sync paused — click Sync Now to resume'); return; }
@@ -12178,11 +12345,11 @@ async function syncCheck(manual) {
   }
   if (!netOnline()) { syncStatus('📴 Offline: saved on this device, will sync when online'); return; }
   try {
-    syncStatus('⏳ Checking…');
+    if (!quiet) syncStatus('⏳ Checking…');
     const j = await syncCall('GET', { since: SYNC.last() });
     if (j.unchanged) {
       if (SYNC.dirty()) return syncPush();
-      syncStatus('✅ Up to date'); if (manual) showToast('✅ Already up to date'); return;
+      if (!quiet || /^(⏳|⚠️|📴)/.test((document.getElementById('syncStatus') || {}).textContent || '')) syncStatus('✅ Up to date'); if (manual) showToast('✅ Already up to date'); return;
     }
     if (!j.data) return syncPush(j);                      // sheet empty → upload local
     if (j.data._wiped) {                                  // sheet was wiped elsewhere
@@ -12254,7 +12421,7 @@ async function syncImportFromSheet() {
     localStorage.setItem('losync_last', j.updatedAt);
     if (d._rebuilt) localStorage.setItem('losync_dirty', '1'); else localStorage.removeItem('losync_dirty');   // rebuilt data is re-uploaded after reload so the main tab is fixed too
     showToast('✅ Imported ' + count + ' records into this device');
-    setTimeout(() => location.reload(), 600);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Imported'); }, 300);
   } catch (err) {
     syncStatus('⚠️ Import failed: ' + err.message); alert('Import failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -12321,7 +12488,7 @@ async function syncRestoreBackup() {
     localStorage.removeItem('losync_dirty');
     localStorage.setItem('losync_last', w.updatedAt);
     showToast('✅ Backup restored to Sheet and this device');
-    setTimeout(() => location.reload(), 600);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Restored'); }, 300);
   } catch (err) {
     syncStatus('⚠️ Restore failed: ' + err.message); alert('Restore failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -12350,7 +12517,7 @@ async function syncRestoreBackup() {
   setTimeout(() => { SYNC.ready = true; }, 2000);
   if (SYNC.on()) syncCheck();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncCheck();
+    if (!document.hidden) syncCheck(false, true);
     else if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); syncPush(); }   // leaving the app → upload now
   });
   netUI();
@@ -12358,7 +12525,8 @@ async function syncRestoreBackup() {
   window.addEventListener('offline', () => { netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
-  setInterval(() => { if (!document.hidden) syncCheck(); }, 60000);   // pick up changes made on your other device
+  // No background timer: the Sheet is contacted only when you change something (upload), switch page, or come back to the app (check for the other device's changes).
+  addEventListener('focus', () => syncCheck(false, true));
 })();
 </script>
 
@@ -12380,7 +12548,7 @@ const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak
   think: LS('think') === '1', gthink: ['low', 'medium', 'high', 'dynamic'].includes(LS('gthink')) ? LS('gthink') : 'medium', showthink: LS('showthink') !== '0',
   vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
-cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0'; cfg.instr = LS('instr') !== '0'; cfg.mem = LS('mem') !== '0';
+cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0'; cfg.instr = LS('instr') !== '0'; cfg.mem = (() => { try { const o = localStorage.getItem('ll_ai_mem'); if (o === '0' || o === '1') { if (LS('memon') == null) SS('memon', o); localStorage.removeItem('ll_ai_mem'); } else if (o && o.charAt(0) === '{') { if (!LS('ctxmem')) SS('ctxmem', o); localStorage.removeItem('ll_ai_mem'); } } catch (e) {} return LS('memon') !== '0'; })();
 cfg.sysoff = LS('sysoff') === '1' && cfg.route === 'ai'; cfg.bat = LS('bat') !== '0'; cfg.batsec = LS('batsec') || '30'; cfg.batlow = LS('batlow') !== '0';   // steps ON = current behaviour
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
@@ -13433,9 +13601,14 @@ const bubble = (t, who, src) => {
   const b = $('llAiLog'), d = document.createElement('div'); d.className = 'llai-m ' + who; b.querySelector('.llai-welcome')?.remove();
   if (who === 'ai') { const g = document.createElement('div'); g.className = 'llai-tag ' + (src || 'sys'); g.textContent = TAGS[src || 'sys']; d.appendChild(g); }
   const body = document.createElement('div'); body.textContent = t; d.appendChild(body); d.body = body;
+  if (who === 'me' || (src || 'sys') !== 'sys') { const tm = document.createElement('div'); tm.className = 'llai-time'; const t0 = new Date(), hms = x => x.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (who === 'me') { window.__llT0 = t0.getTime(); tm.textContent = '🕒 ' + hms(t0); tm.title = t0.toLocaleString(); }
+    else { const upd = () => { const n = new Date(); tm.textContent = '🕒 ' + hms(t0) + (window.__llT0 ? ' · ⏱ ' + ((n.getTime() - window.__llT0) / 1000).toFixed(1) + 's' : ''); tm.title = 'Replied ' + n.toLocaleString() + (window.__llT0 ? ' · ' + ((n.getTime() - window.__llT0) / 1000).toFixed(1) + ' sec after your message' : ''); }; upd(); try { new MutationObserver(upd).observe(body, { childList: true, characterData: true, subtree: true }); } catch (e) {} }
+    d.appendChild(tm); }
   const near = b.scrollHeight - b.scrollTop - b.clientHeight < 160; b.appendChild(d); while (b.childElementCount > 300) b.firstElementChild.remove(); if (who === 'me' || near) b.scrollTop = b.scrollHeight; if (who === 'me') updCtx(); return d;
 };
-const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
+const fbRow = (d, t) => { const r = document.createElement('div'); r.className = 'llai-fb'; [['👍', true], ['👎', false]].forEach(([l, g]) => { const b = document.createElement('button'); b.textContent = l; b.title = g ? 'Good answer: remember this style' : 'Bad answer: avoid this style'; b.onclick = e => { e.stopPropagation(); memAns(g, curQ || lastReq || lastQ, t); r.querySelectorAll('button').forEach(x => x.disabled = true); }; r.appendChild(b); }); d.appendChild(r); };
+const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); else if (src !== 'sys' && String(t).length > 3) fbRow(d, t); speak(t); return d; };
 
 /* ---------- keep long analyses: save in the app, download as .md, copy ---------- */
 const libGet = () => { try { return JSON.parse(LS('saved') || '[]'); } catch (e) { return []; } };
@@ -13724,7 +13897,7 @@ const VERB = { add: /^(?:please\s+|pls\s+|can you\s+|could you\s+|i want to\s+|i
   copy: /^(?:please\s+|can you\s+|could you\s+|i want to\s+)?(copy|duplicate|clone|repeat)\b\s*/i,
   list: /^(?:please\s+)?(show|list|display|see|view|give me|what are|which are|read|find|search)\b\s*/i };
 const FILL = /\b(a|an|the|my|new|one|please|pls|called|named|titled|entry|record|item|for me|to my|in my|into|to the|in the|to|in|into)\b/gi;
-const MEM_KEY = 'mem';
+const MEM_KEY = 'ctxmem';   // remember-facts + last item context (was 'mem' = same key as the success memory and the ON/OFF switch)
 const mem = (() => { let m = {}; try { m = JSON.parse(LS(MEM_KEY) || '{}'); } catch (e) {} return { facts: [], ...m }; })();
 const memSave = () => { try { SS(MEM_KEY, JSON.stringify({ ent: mem.ent, id: mem.id, tab: mem.tab, facts: (mem.facts || []).slice(-30) })); } catch (e) {} };
 const remember_ = (ek, r) => { mem.ent = ek; mem.id = r?.id || mem.id; mem.tab = ENT[ek]?.tab || mem.tab; memSave(); };
@@ -15310,6 +15483,13 @@ function mic() { if (rec) return stopVoice(); window.speechSynthesis?.cancel(); 
 /* ---------- 🧠 thinking switch, 📎 attachments (picture / audio / video), panel view ---------- */
 const VIEWS = ['float', 'side', 'full'];
 function paintThink() { const b = $('llAiThink'); if (!b) return; b.textContent = '🧠 Think: ' + (cfg.think ? 'On' : 'Off'); b.classList.toggle('on', cfg.think); }
+function paintMtp() { const b = $('llAiMtpBtn'); if (!b) return; b.textContent = '⚡ MTP: ' + (cfg.mtp ? 'On' : 'Off'); b.classList.toggle('on', cfg.mtp); }
+function setMtp(v) {
+  cfg.mtp = !!v; SS('mtp', v ? '1' : '0'); const c = $('llAiMtp'); if (c) c.checked = cfg.mtp; paintMtp();
+  const e2b = window.LLAI?.activeId === 'e2b' || cfg.eng2 === 'e2b';
+  say(v ? '⚡ MTP on: Gemma 4 E2B (WebGPU) drafts several words at once, so answers come faster.' + (e2b ? ' Reloading the model…' : ' It only works with the Gemma 4 E2B · WebGPU engine.') : '⚡ MTP off: normal one-word-at-a-time decoding.' + (e2b ? ' Reloading the model…' : ''), 'sys');
+  try { if (window.LLAI?.loaded) unload(); } catch (e) {}      // the drafter is loaded with the model, so a switch needs a reload (next question loads it again)
+}
 function setThink(v, tell) {
   cfg.think = !!v; SS('think', v ? '1' : '0'); paintThink(); if (!tell) return;
   say(!v ? '🧠 Thinking off (fastest).' : useGem() ? `🧠 Thinking on: Gemini reasons first (effort: ${cfg.gthink}) and its thinking shows above each answer. Slower, better on hard questions.`
@@ -15638,7 +15818,7 @@ function ui() {
   <div id="llAiSug" class="llai-sug"></div>
   <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
   <div id="llAiAtts" class="llai-atts" style="display:none"></div>
-  <div class="llai-tools"><button id="llAiAtt" title="Attach a picture, audio or video (Gemma 4 E2B or Gemini)">📎 Attach</button><button id="llAiRec" title="Record up to 30 s of sound for the model to listen to">🔴 Record</button><button id="llAiThink" title="The model reasons first and shows its thinking">🧠 Think: Off</button></div>
+  <div class="llai-tools"><button id="llAiAtt" title="Attach a picture, audio or video (Gemma 4 E2B or Gemini)">📎 Attach</button><button id="llAiRec" title="Record up to 30 s of sound for the model to listen to">🔴 Record</button><button id="llAiThink" title="The model reasons first and shows its thinking">🧠 Think: Off</button><button id="llAiMtpBtn" title="MTP speed-up (multi-token prediction): faster answers with Gemma 4 E2B WebGPU. Switching reloads the model.">⚡ MTP: On</button></div>
   <input type="file" id="llAiAttIn" accept="image/*,audio/*,video/*" multiple hidden>
   <div class="llai-in"><textarea id="llAiTxt" rows="1" placeholder="Command, or / for Gemma AI" autocomplete="off" enterkeyhint="send"></textarea><button id="llAiRt" title="Mode">🔀</button><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
   <details class="llai-set"><summary><span class="llai-sgrip" title="Drag up/down to resize chat · double-click to reset"></span>Settings & Model Status<span class="llai-fsb" role="button" tabindex="0" title="Show Settings & Model Status full screen">⛶ Full</span></summary>
@@ -15662,6 +15842,7 @@ function ui() {
    <label><input type="checkbox" id="llAiSkillsOn"> 🧩 Use skills (type /skills)</label>
    <label><input type="checkbox" id="llAiInstr"> 🎯 Send a task-based instruction with every message</label>
    <label><input type="checkbox" id="llAiMem"> 🧠 Agent success memory (learns from approved actions, /memory)</label>
+    <label><input type="checkbox" id="llAiTime"> 🕒 Show message time &amp; reply speed (on mouse over)</label>
    <label><input type="checkbox" id="llAiSysOff"> 🧠 AI only: rule-based system OFF (AI creates, edits, deletes, analyses, explains; I only give final approval)</label>
    <label><input type="checkbox" id="llAiBat"> 🔋 Battery saver: unload the AI model after I leave the app, pause background work</label>
    <label>🔋 Unload after <select id="llAiBatSec"><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select> <input type="checkbox" id="llAiBatLow"> stricter at battery ≤ 20% <small id="llAiBatSt"></small></label>
@@ -15700,7 +15881,7 @@ function ui() {
    </div></div></details>`;
   document.body.appendChild(box);
   const bind = (id, k, after) => { const e = $(id), chk = e.type === 'checkbox'; e[chk ? 'checked' : 'value'] = cfg[k];
-    e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
+    e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k === 'mem' ? 'memon' : k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
   bind('llAiOn', 'on', paint); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
   bind('llAiSteps', 'steps', paintQ); bind('llAiAgentView', 'agentview', paintQ); bind('llAiSkillsOn', 'useskills', paintQ); bind('llAiInstr', 'instr', paintQ); bind('llAiMem', 'mem', paintQ); bind('llAiSysOff', 'sysoff', () => setSysOff(cfg.sysoff)); bind('llAiBat', 'bat', paintQ); bind('llAiBatSec', 'batsec', paintQ); bind('llAiBatLow', 'batlow', paintQ);
   bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiSrv', 'surl', unload); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
@@ -15724,6 +15905,7 @@ function ui() {
   $('llAiMn').onclick = () => { if (cfg.view !== 'float') return setView('float'); setMin(!cfg.min); }; setMin(cfg.min);
   $('llAiView').onclick = () => setView(VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]); setView(cfg.view, true);
   $('llAiThink').onclick = () => setThink(!cfg.think, true); paintThink();
+  if ($('llAiMtpBtn')) { $('llAiMtpBtn').onclick = () => setMtp(!cfg.mtp); paintMtp(); }
   $('llAiAtt').onclick = () => $('llAiAttIn').click(); $('llAiAttIn').onchange = e => { addAtts([...e.target.files]); e.target.value = ''; };
   $('llAiRec').onclick = toggleRec;
   box.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
@@ -15901,7 +16083,7 @@ function extraSlash(text) {
   if (c === 'battery') { if (/^\d+$/.test(lw)) { cfg.batsec = String(Math.max(5, Math.min(600, +lw))); SS('batsec', cfg.batsec); cfg.bat = true; SS('bat', '1'); } else if (/^(on|off)$/.test(lw)) { cfg.bat = lw === 'on'; SS('bat', cfg.bat ? '1' : '0'); } paintQ(); say('🔋 Battery saver is ' + (cfg.bat ? 'ON: the model unloads ' + cfg.batsec + ' s after you leave the app' : 'OFF') + '. Use /battery 30 (seconds), /battery on, /battery off.', 'sys'); return true; }
   if (c === 'history' || c === 'hist') { showHistory(); return true; }
   if (c === 'good' || c === 'bad') { const a = lastAnswer(); if (a) memAns(c === 'good', curQ === text ? lastReq : curQ, a); else say('No answer to rate yet.', 'sys'); return true; }
-  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('mem', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else showMemory(); return true; }
+  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('memon', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else showMemory(); return true; }
   if (c === 'task') { if (!r || !batchTasks(r, true)) say(TASK_HELP, 'sys'); return true; }
   if (c === 'skill') return skillCmd(r);
   if (c === 'auto') { setSteps(/^(off|0|no)$/.test(lw) ? true : /^(on|1|yes)$/.test(lw) ? false : !cfg.steps); return true; }
@@ -15960,7 +16142,7 @@ const copyText = async t => { try { await navigator.clipboard.writeText(t); retu
 /* ---------- A) keep the last 3 conversations (survives reload; the open one is saved as it grows) ---------- */
 const CUR_K = 'll_ai_cur', CONV_K = 'll_ai_conv';
 const lsJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); try { if (typeof X !== 'undefined') X.soon(); } catch (e) {} return true; } catch (e) { return false; } };
 let cur = { id: Date.now(), start: new Date().toISOString(), msgs: [] };
 const hasMe = c => c && Array.isArray(c.msgs) && c.msgs.some(m => m.w === 'me');
 function snapLog() {
@@ -16045,10 +16227,24 @@ function instrBlock(t) { if (!cfg.instr) return ''; const d = new Date(), st = t
   return '\nNOW: ' + ymd(d) + ' ' + d.toTimeString().slice(0, 5) + '\nTASK TYPE: ' + t + '\nTASK INSTRUCTION: ' + (TI[t] || TI.general) + hint; }
 function memBlock(q, t, n) { if (!cfg.mem) return ''; const b = memBest(q, t, n); return b.length ? '\nPAST SUCCESS (similar requests that worked; copy the style, not the values):\n' + b.map(e => 'User: "' + e.q.slice(0, 90) + '" → ' + e.ex.slice(0, 110)).join('\n') : ''; }
 const isTiny = () => !(/e2b|e4b|srv|gemma-?4/.test(String((window.LLAI && window.LLAI.activeId) || cfg.eng2 || '').toLowerCase()) || ((window.LLAI && window.LLAI.ctx) || 0) >= 4096);   // small (270M-class) models get a shorter prompt
+function scopeBlock(q, tiny) {
+  q = String(q || ''); if (!q) return '';
+  const app = /\b(my|mine|our|i (?:have|had|did|made|spent|earned|traded)|today|yesterday|tomorrow|this (?:week|month|year)|last (?:week|month|year)|tasks?|habits?|goals?|trades?|trading journal|journal|diary|watch ?list|check ?lists?|market plan|money|expenses?|income|budget|streak|reminders?|learning|notes?|tab|page|app|life ?ledger|dashboard|analytics|review|p&l|pnl|win rate)\b/i.test(q);
+  const gen = /\b(what is|what are|what does|define|meaning|explain|why (?:does|do|is|are)|how (?:does|do|to|can)|best way|tips?|ideas?|difference between|example|advice|suggest|improve|should i|guide|teach)\b/i.test(q);
+  const scope = app ? (gen ? 'both' : 'app') : 'general';
+  const role = /\b(mentor|coach|advise|advice|feedback|improve|what am i doing wrong|how am i doing)\b/i.test(q) ? 'MODE: mentor. Be an honest coach: 1) what is going well 2) the main mistake or gap (from the data) 3) one concrete next step.'
+    : /\b(explain|what is|what does|meaning|why)\b/i.test(q) ? 'MODE: explain. Simple words, then one short example.'
+    : /\b(guide|how (?:to|do i|can i)|steps?|teach)\b/i.test(q) ? 'MODE: guide. Give short numbered steps; say which tab or button to use when it is about this app.'
+    : /\b(analy[sz]e|analysis|compare|trend|summary|summari[sz]e|report)\b/i.test(q) ? 'MODE: analysis. Key finding, evidence with exact numbers from the DATA, one action.' : '';
+  const sc = { general: 'SCOPE: general question. Answer from general knowledge. Do not use or mention the user\'s personal data unless they ask.',
+    app: 'SCOPE: about the user\'s own Life Ledger data. Use ONLY the DATA provided. If a value is missing, say it is missing. Never guess a number, date or name.',
+    both: 'SCOPE: general knowledge + the user\'s data. Take the user\'s facts only from the DATA (exact numbers); use general knowledge only to explain or advise. Keep the two clearly separate.' }[scope];
+  return '\n' + sc + (role && !tiny ? '\n' + role : '') + (tiny && role ? '\n' + role.split('.')[0] + '.' : '');
+}
 function withSkills(messages, o) {
   if (o && (o.json || (o.tokens && o.tokens < 150))) return messages;
   const users = messages.filter(m => m.role === 'user'), q = curQ || (users.length ? String(users[users.length - 1].content || '').slice(-400) : ''); let blk = '';
-  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); } catch (e) {}
+  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + scopeBlock(q, tiny) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); } catch (e) {}
   if (!blk) return messages; const i = messages.findIndex(m => m.role === 'system'); if (i >= 0 && /\nNOW: |SKILLS \(follow/.test(String(messages[i].content))) return messages;
   if (i < 0) return [{ role: 'system', content: blk.trim() }, ...messages]; return messages.map((m, k) => k === i ? { ...m, content: String(m.content) + blk } : m);
 }
@@ -16061,7 +16257,7 @@ function showMemory() {
     const st = Object.entries(types).sort((x, y) => (y[1].ok + y[1].bad) - (x[1].ok + x[1].bad)); if (st.length) root.appendChild(el('div', 'row', '<b>Score by task type</b>' + st.map(([k, s]) => '<small>' + esc(k) + ': ' + s.ok + ' ✅ · ' + s.bad + ' ❌ · ' + Math.round(s.ok / Math.max(1, s.ok + s.bad) * 100) + '%</small>').join('')));
     a.filter(e => memScore(e) > 0).slice(0, 8).forEach(e => { const r = el('div', 'row', '<b>' + (e.ok >= 3 ? '⭐ ' : '') + esc(e.q.slice(0, 70)) + '</b><small>' + esc(e.type) + (e.act ? ' · ' + esc(e.act) : '') + ' · ✅' + e.ok + (e.cancel || e.fail ? ' ❌' + (e.cancel + e.fail) : '') + ' · ' + esc(fmtT(e.t)) + '</small><small>' + esc(e.ex.slice(0, 120)) + '</small>'), bt = el('div', 'bt'), b = el('button', '', '🗑'); b.type = 'button'; b.onclick = () => { memSet(memGet().filter(x => x.k !== e.k)); render(); }; bt.appendChild(b); r.appendChild(bt); root.appendChild(r); });
     const bar = el('div', 'bt'); const mk = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; bar.appendChild(b); };
-    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('mem', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
+    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('memon', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
   render(); $('llAiLog').scrollTop = 1e9;
 }
 window.LLAIX = { withSkills, taskType, memBest, memNote, instrBlock, memBlock, skillsBlock, isTiny };   // handy for testing in the browser console
@@ -16770,7 +16966,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   }
 
   /* ===== 4) WEEKLY REVIEW CARD ===== */
-  function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(arr)=>arr.map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
+  function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(o)=>(Array.isArray(o)?o:(o&&o.daily)||[]).map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--text2)" role="img" aria-label="Daily spending, this week vs last week"><polyline points="'+pt(b)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".5"/><polyline points="'+pt(a)+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/></svg>';}
   function weekly(){
     const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<td).length;}catch(e){}
@@ -17074,6 +17270,223 @@ function lrnClearFilters(){['learningFilter','learningSource','learningTag'].for
   let n=0;const iv=setInterval(()=>{if(box()){const s=+localStorage.getItem(SK);if(s)apply(clamp(s));clearInterval(iv);}else if(++n>40)clearInterval(iv);},300);
 })();
 
+</script>
+<script>
+/* ===== ANALYTICS → REVIEW sub tab (daily / weekly / monthly / yearly) ===== */
+(function(){
+const E=s=>escHtml(String(s==null?'':s));
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const P=s=>{const a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+const MON=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+const num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
+const cur=()=>(getProfile().currency)||'₹';
+const money=n=>(n<0?'-':n>0?'+':'')+cur()+num(Math.abs(n));
+const col=n=>n>0?'var(--green)':n<0?'var(--red)':'var(--text2)';
+const bar=(p,c)=>`<div class="rv-bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${c||'var(--accent)'}"></i></div>`;
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}};
+const NAMES={day:'Daily',week:'Weekly',month:'Monthly',year:'Yearly'};
+let per=LS('lo_rv_per')||'day',anchor=new Date();
+window.__rvEx=window.__rvEx||[];   // extra rows of the form being edited
+
+function range(p,a){let s,e,key,label;
+  if(p==='day'){s=e=new Date(a);key=ymd(s);label=s.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
+  else if(p==='week'){s=MON(a);e=addD(s,6);key='W'+ymd(s);label=s.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' – '+e.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+  else if(p==='month'){s=new Date(a.getFullYear(),a.getMonth(),1);e=new Date(a.getFullYear(),a.getMonth()+1,0);key=s.getFullYear()+'-'+pad(s.getMonth()+1);label=s.toLocaleDateString('en-IN',{month:'long',year:'numeric'});}
+  else{s=new Date(a.getFullYear(),0,1);e=new Date(a.getFullYear(),11,31);key=String(s.getFullYear());label='Year '+key;}
+  return{s:ymd(s),e:ymd(e),key,label};}
+function shift(p,a,dir){const x=new Date(a);if(p==='day')x.setDate(x.getDate()+dir);else if(p==='week')x.setDate(x.getDate()+7*dir);else if(p==='month')x.setMonth(x.getMonth()+dir,1);else x.setFullYear(x.getFullYear()+dir,0,1);return x;}
+const inR=(d,r)=>d&&d>=r.s&&d<=r.e;
+function daysIn(r){const t=ymd(new Date()),end=r.e>t?t:r.e;if(end<r.s)return[];const out=[];for(let d=P(r.s);ymd(d)<=end;d=addD(d,1))out.push(ymd(d));return out;}
+
+function collect(r){
+  const days=daysIn(r),tasks=DB.get('tasks').filter(x=>inR(x.date,r)),habits=DB.get('habits');
+  const mode=typeof anFilterMode!=='undefined'?anFilterMode:'all';
+  const trades=DB.get('trades').filter(x=>inR(x.date,r)&&(mode==='all'||(x.mode||'live')===mode));
+  const closed=trades.filter(x=>x.result&&x.result!=='ongoing'),pnl=closed.reduce((a,x)=>a+(+x.pnl||0),0);
+  const wins=closed.filter(x=>x.result==='win').length,loss=closed.filter(x=>x.result==='loss').length;
+  const money_=DB.get('money').filter(x=>inR(x.date,r)),inc=money_.filter(x=>x.type==='income').reduce((a,x)=>a+(+x.amount||0),0),exp=money_.filter(x=>x.type!=='income').reduce((a,x)=>a+(+x.amount||0),0);
+  const hRows=habits.map(h=>({name:h.name||h.title||'Habit',n:days.filter(d=>h.completions&&h.completions[d]).length})),hTot=hRows.reduce((a,x)=>a+x.n,0),hPct=habits.length&&days.length?Math.round(hTot/(habits.length*days.length)*100):0;
+  return{r,days,tasks,done:tasks.filter(x=>x.done).length,habits:hRows,hPct,hTot,trades,closed,pnl,wins,loss,inc,exp,mrows:money_,
+    learn:DB.get('learnings').filter(x=>inR(x.date,r)).length,mk:DB.get('mktKnowledge').filter(x=>inR(x.date,r)).length,
+    diary:DB.get('diary').filter(x=>inR(x.date,r)),plans:DB.get('marketPlans').filter(x=>inR(x.date,r)),wl:DB.get('watchlist').filter(x=>inR(x.date,r)),goals:DB.get('goals')};}
+
+const delta=(a,b,fmt)=>{if(b===undefined||b===null)return'';const d=a-b;if(!d)return'<em>= prev</em>';return`<em style="color:${d>0?'var(--green)':'var(--red)'}">${d>0?'▲':'▼'} ${fmt?fmt(Math.abs(d)):num(Math.abs(d))} vs prev</em>`;};
+const kpi=(l,v,s,c)=>`<div class="rv-kpi"><small>${l}</small><b style="color:${c||'var(--text)'}">${v}</b><span>${s||''}</span></div>`;
+const sec=(t,b)=>`<section class="rv-card"><div class="rv-h">${t}</div>${b}</section>`;
+const getRev=(p,key)=>DB.get('reviews').find(x=>x.period===p&&x.key===key);
+
+window.rvSet=function(p){per=p;LS('lo_rv_per',p);anchor=new Date();window.__rvEx=null;renderReview();};
+window.rvNav=function(d){if(d===0)anchor=new Date();else anchor=shift(per,anchor,d);window.__rvEx=null;renderReview();};
+window.rvJump=function(p,key){per=p;LS('lo_rv_per',p);let a;if(p==='week')a=P(key.slice(1));else if(p==='month')a=P(key+'-01');else if(p==='year')a=P(key+'-01-01');else a=P(key);anchor=a;window.__rvEx=null;renderReview();window.scrollTo&&document.getElementById('page-analytics')&&document.getElementById('page-analytics').scrollIntoView();};
+window.rvStar=function(n){document.getElementById('rvRating').value=n;document.querySelectorAll('.rv-st').forEach((b,i)=>b.classList.toggle('on',i<n));};
+window.rvAddEx=function(){rvReadEx();window.__rvEx.push({label:'',text:''});renderReview(true);};
+window.rvDelEx=function(i){rvReadEx();window.__rvEx.splice(i,1);renderReview(true);};
+function rvReadEx(){window.__rvEx=[...document.querySelectorAll('.rv-ex')].map(r=>({label:r.querySelector('.rv-exl').value,text:r.querySelector('.rv-ext').value}));}
+window.rvSave=function(){const r=range(per,anchor),g=id=>(document.getElementById(id)||{}).value||'';rvReadEx();
+  const rec={id:(getRev(per,r.key)||{}).id||DB.id(),period:per,key:r.key,label:r.label,rating:+g('rvRating')||0,wins:g('rvWins').trim(),mistakes:g('rvMist').trim(),lessons:g('rvLess').trim(),focus:g('rvFocus').trim(),notes:g('rvNotes').trim(),extras:window.__rvEx.filter(x=>x.label.trim()||x.text.trim()),updatedAt:new Date().toISOString()};
+  const all=DB.get('reviews').filter(x=>!(x.period===per&&x.key===r.key));all.push(rec);DB.set('reviews',all);showToast('Review saved ✅');window.__rvEx=null;renderReview();};
+window.rvDelete=function(){const r=range(per,anchor),x=getRev(per,r.key);if(!x||!confirm('Delete this review?'))return;DB.set('reviews',DB.get('reviews').filter(i=>i.id!==x.id));window.__rvEx=null;renderReview();};
+
+window.renderReview=function(keep){
+  const host=document.getElementById('anReview');if(!host)return;
+  try{
+  const r=range(per,anchor),d=collect(r),pr=range(per,shift(per,anchor,-1)),pd=collect(pr),isCur=range(per,new Date()).key===r.key;
+  const saved=getRev(per,r.key);if(window.__rvEx==null)window.__rvEx=(saved&&saved.extras)?JSON.parse(JSON.stringify(saved.extras)):[];
+  const tp=d.tasks.length?Math.round(d.done/d.tasks.length*100):0,ptp=pd.tasks.length?Math.round(pd.done/pd.tasks.length*100):0;
+  const wr=d.closed.length?Math.round(d.wins/d.closed.length*100):null;
+  const modeV=typeof anFilterMode!=='undefined'?anFilterMode:'all';
+
+  let h=`<div class="rv-top"><div class="rv-tabs">${Object.keys(NAMES).map(p=>`<button class="${p===per?'on':''}" onclick="rvSet('${p}')">${NAMES[p]}</button>`).join('')}</div>
+   <div class="rv-nav"><button onclick="rvNav(-1)" aria-label="Previous">‹</button><b>${E(r.label)}</b><button onclick="rvNav(1)" aria-label="Next">›</button>${isCur?'':'<button class="rv-now" onclick="rvNav(0)">Today</button>'}</div>
+   <div class="rv-mode">Trades: ${['all','live','paper'].map(m=>`<button class="${m===modeV?'on':''}" onclick="setANMode('${m}')">${m==='all'?'All':m==='live'?'🔴 Live':'📝 Paper'}</button>`).join('')}</div></div>`;
+
+  /* KPI strip */
+  h+=`<div class="rv-kpis">${kpi('Tasks',d.tasks.length?tp+'%':'—',d.done+'/'+d.tasks.length+' done '+delta(tp,pd.tasks.length?ptp:null,x=>x+'%'),tp>=70?'var(--green)':tp>=40?'var(--yellow)':'var(--text)')}
+   ${kpi('Habits',d.habits.length?d.hPct+'%':'—',d.hTot+' check-ins '+delta(d.hPct,pd.habits.length?pd.hPct:null,x=>x+'%'),d.hPct>=70?'var(--green)':d.hPct>=40?'var(--yellow)':'var(--text)')}
+   ${kpi('Trading P&L',d.closed.length?money(d.pnl):'—',d.closed.length+' closed'+(wr!=null?' · win '+wr+'%':'')+' '+delta(d.pnl,pd.closed.length?pd.pnl:null,x=>cur()+num(x)),d.closed.length?col(d.pnl):'')}
+   ${kpi('Money net',(d.inc||d.exp)?money(d.inc-d.exp):'—','in '+cur()+num(d.inc)+' · out '+cur()+num(d.exp),(d.inc||d.exp)?col(d.inc-d.exp):'')}
+   ${kpi('Learning',d.learn+d.mk,d.learn+' life · '+d.mk+' market '+delta(d.learn+d.mk,pd.learn+pd.mk))}
+   ${kpi('Diary',d.diary.length,'entries '+delta(d.diary.length,pd.diary.length))}</div>`;
+
+  /* tasks */
+  const types={};d.tasks.forEach(t=>{const k=t.type||'personal';(types[k]=types[k]||{n:0,d:0});types[k].n++;if(t.done)types[k].d++;});
+  const byDay={};d.tasks.filter(t=>t.done).forEach(t=>byDay[t.date]=(byDay[t.date]||0)+1);const bestDay=Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0];
+  const open=d.tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).slice(0,6);
+  let c1=d.tasks.length?bar(tp)+Object.keys(types).map(k=>`<div class="rv-row"><span>${E(k)}</span><span>${types[k].d}/${types[k].n}</span></div>`).join('')+(bestDay&&per!=='day'?`<div class="rv-note">🏆 Most productive day: <b>${E(bestDay[0])}</b> (${bestDay[1]} done)</div>`:'')+
+    (open.length?`<div class="rv-sub">Still pending (${d.tasks.length-d.done})</div>`+open.map(t=>`<div class="rv-li">⬜ ${E(t.title)} <small>${E(t.date||'')}</small></div>`).join(''):'<div class="rv-ok">✅ Everything completed</div>'):'<div class="rv-empty">No tasks in this period.</div>';
+  /* habits */
+  const hs=[...d.habits].sort((a,b)=>b.n-a.n),nd=d.days.length||1;
+  let c2=hs.length?hs.slice(0,12).map(x=>{const p=Math.round(x.n/nd*100);return`<div class="rv-hb"><span>${E(x.name)}</span><span>${x.n}/${nd}</span>${bar(p,p>=70?'var(--green)':p>=40?'var(--yellow)':'var(--red)')}</div>`;}).join('')+(hs.length>1?`<div class="rv-note">💪 Best: <b>${E(hs[0].name)}</b> · Needs work: <b>${E(hs[hs.length-1].name)}</b></div>`:''):'<div class="rv-empty">No habits yet.</div>';
+  /* trading */
+  const best=[...d.closed].sort((a,b)=>(+b.pnl||0)-(+a.pnl||0));
+  let c3=d.trades.length?`<div class="rv-row"><span>Trades</span><span>${d.trades.length} (${d.closed.length} closed)</span></div><div class="rv-row"><span>Wins / Losses</span><span>${d.wins} / ${d.loss}</span></div><div class="rv-row"><span>P&L</span><span style="color:${col(d.pnl)}">${money(d.pnl)}</span></div>
+    ${d.closed.length?`<div class="rv-row"><span>Avg per trade</span><span>${money(d.pnl/d.closed.length)}</span></div><div class="rv-row"><span>Best</span><span style="color:var(--green)">${money(+best[0].pnl||0)} ${E(best[0].symbol||best[0].instrument||'')}</span></div><div class="rv-row"><span>Worst</span><span style="color:var(--red)">${money(+best[best.length-1].pnl||0)} ${E(best[best.length-1].symbol||best[best.length-1].instrument||'')}</span></div>`:''}`:'<div class="rv-empty">No trades in this period.</div>';
+  /* money */
+  const cats={};d.mrows.filter(x=>x.type!=='income').forEach(x=>{const k=x.category||'Other';cats[k]=(cats[k]||0)+(+x.amount||0);});const tc=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  let c4=d.mrows.length?`<div class="rv-row"><span>Income</span><span style="color:var(--green)">${cur()}${num(d.inc)}</span></div><div class="rv-row"><span>Spent</span><span style="color:var(--red)">${cur()}${num(d.exp)}</span></div><div class="rv-row"><span>Saved</span><span style="color:${col(d.inc-d.exp)}">${money(d.inc-d.exp)}</span></div>`+tc.map(c=>`<div class="rv-li">• ${E(c[0])} <small>${cur()}${num(c[1])}</small></div>`).join(''):'<div class="rv-empty">No money entries.</div>';
+  /* market */
+  const wk=d.wl.filter(w=>w.outcome==='right').length,wrv=d.wl.filter(w=>w.outcome).length;
+  let c5=`<div class="rv-row"><span>Market plans written</span><span>${d.plans.length}</span></div><div class="rv-row"><span>Watchlist stocks</span><span>${d.wl.length}${wrv?` · ${wk}/${wrv} worked`:''}</span></div><div class="rv-row"><span>Market notes</span><span>${d.mk}</span></div>`;
+  /* mood / diary */
+  const moods={};d.diary.forEach(x=>{if(x.mood)moods[x.mood]=(moods[x.mood]||0)+1;});
+  let c6=d.diary.length?`<div class="rv-chips">${Object.entries(moods).map(m=>`<span>${E(m[0])} ×${m[1]}</span>`).join('')||'<span>No moods tagged</span>'}</div>`+d.diary.slice(-4).reverse().map(x=>`<div class="rv-li">📔 ${E(x.title||x.date)} <small>${E(x.date)}</small></div>`).join(''):'<div class="rv-empty">No diary entries.</div>';
+  /* goals */
+  const ag=d.goals.filter(g=>g.status!=='done'&&g.status!=='completed'),due=d.goals.filter(g=>inR(g.deadline,r));
+  let c7=ag.length?ag.slice(0,6).map(g=>`<div class="rv-hb"><span>${E(g.title)}</span><span>${Math.round(+g.progress||0)}%</span>${bar(+g.progress||0)}</div>`).join('')+(due.length?`<div class="rv-note">⏰ ${due.length} goal deadline(s) in this period</div>`:''):'<div class="rv-empty">No active goals.</div>';
+
+  h+=`<div class="rv-grid">${sec('✅ Tasks',c1)}${sec('🔥 Habits',c2)}${sec('📈 Trading',c3)}${sec('💰 Money',c4)}${sec('🗺️ Market work',c5)}${sec('📔 Diary & mood',c6)}${sec('🎯 Goals',c7)}</div>`;
+
+  /* your review form */
+  const s=saved||{},star=s.rating||0;
+  const ex=(window.__rvEx||[]).map((x,i)=>`<div class="rv-ex"><input class="rv-exl" placeholder="Title (e.g. Health, Family…)" value="${E(x.label)}"><textarea class="rv-ext" rows="2" placeholder="Details…">${E(x.text)}</textarea><button onclick="rvDelEx(${i})" title="Remove">✕</button></div>`).join('');
+  h+=`<section class="rv-card rv-form"><div class="rv-h">📝 My ${NAMES[per]} Review <small>${saved?'saved '+new Date(saved.updatedAt).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'not written yet'}</small></div>
+   <div class="rv-stars">Rate this ${per==='day'?'day':per}: ${[1,2,3,4,5].map(n=>`<button class="rv-st ${n<=star?'on':''}" onclick="rvStar(${n})">★</button>`).join('')}<input type="hidden" id="rvRating" value="${star}"></div>
+   <div class="rv-fg"><label>✅ What went well<textarea id="rvWins" rows="3">${E(s.wins)}</textarea></label><label>⚠️ What went wrong / mistakes<textarea id="rvMist" rows="3">${E(s.mistakes)}</textarea></label><label>💡 Lessons learned<textarea id="rvLess" rows="3">${E(s.lessons)}</textarea></label><label>🎯 Focus for next ${per==='day'?'day':per}<textarea id="rvFocus" rows="3">${E(s.focus)}</textarea></label></div>
+   <label class="rv-full">🗒️ Notes<textarea id="rvNotes" rows="3">${E(s.notes)}</textarea></label>
+   <div class="rv-h2">➕ Extra details</div>${ex||'<div class="rv-empty">Add any extra section you want to track (health, family, finance…).</div>'}
+   <div class="rv-acts"><button class="btn btn-ghost btn-sm" onclick="rvAddEx()">+ Add detail</button><button class="btn btn-primary btn-sm" onclick="rvSave()">💾 Save review</button>${saved?'<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="rvDelete()">🗑 Delete</button>':''}</div></section>`;
+
+  /* past reviews */
+  const past=DB.get('reviews').filter(x=>x.period===per).sort((a,b)=>b.key.localeCompare(a.key)).slice(0,8);
+  h+=`<section class="rv-card"><div class="rv-h">🗂️ Past ${NAMES[per].toLowerCase()} reviews</div>${past.length?past.map(x=>`<div class="rv-past" onclick="rvJump('${per}','${x.key}')"><b>${E(x.label||x.key)}</b><span>${'★'.repeat(x.rating||0)}${'☆'.repeat(5-(x.rating||0))}</span><small>${E((x.wins||x.lessons||x.focus||x.notes||'').slice(0,90))}</small></div>`).join(''):'<div class="rv-empty">Saved reviews will appear here.</div>'}</section>`;
+
+  const ae=document.activeElement,keepId=keep&&ae&&ae.id;host.innerHTML=h;
+  }catch(e){host.innerHTML='<div class="rv-empty">Review error: '+E(e.message)+'</div>';console.error(e);}
+};
+
+window.anSubTab=function(t){const pg=document.getElementById('page-analytics');if(!pg)return;pg.classList.toggle('an-rv',t==='review');
+  document.querySelectorAll('#anSubnav button').forEach(b=>b.classList.toggle('active',b.dataset.t===t));LS('lo_an_sub',t);if(t==='review')renderReview();else{try{renderAnalytics();setupChartInteractivity();}catch(e){}}};
+const _ra=window.renderAnalytics;
+window.renderAnalytics=function(){const pg=document.getElementById('page-analytics');if(pg&&pg.classList.contains('an-rv')){renderReview();return;}return _ra.apply(this,arguments);};
+const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(iv);if(LS('lo_an_sub')==='review')anSubTab('review');}},300);setTimeout(()=>clearInterval(iv),8000);
+})();
+
+</script>
+<script>
+/* ===== GOOGLE SYNC v2: wait until you finish editing · correct 2-device merge (edits + deletes) · offline queue ===== */
+(function(){
+  if(typeof SYNC==='undefined'||typeof DB==='undefined'||typeof SYNC_ARR==='undefined')return;
+  const TK='losync_tomb',now=()=>new Date().toISOString();
+  const tombGet=()=>{try{return JSON.parse(localStorage.getItem(TK)||'[]');}catch(e){return[];}};
+  const tombPut=a=>{try{localStorage.setItem(TK,JSON.stringify(a.slice(-600)));}catch(e){}};
+  const strip=x=>{const r=Object.assign({},x);delete r.updatedAt;delete r._m;return JSON.stringify(r);};
+  const stampOf=x=>(x&&(x.updatedAt||(x._m&&x._m.u)||x.createdAt))||'';
+  /* 1) every real edit gets an updatedAt stamp; every delete is remembered (so another device cannot bring it back) */
+  const _set=DB.set;
+  DB.set=function(k,v){
+    try{ if(Array.isArray(v)&&SYNC_ARR.includes(k)&&k!=='actlog'){
+      const old=DB.get(k),om=new Map(),t=now(),ids=new Set();let tb=null;
+      old.forEach(x=>{if(x&&x.id)om.set(x.id,x);});
+      v.forEach(it=>{ if(!it||typeof it!=='object'||!it.id)return; ids.add(it.id); const o=om.get(it.id);
+        if(!o){ tb=tb||tombGet(); if(tb.some(x=>x.k===k&&x.id===it.id)){it.updatedAt=t;tb=tb.filter(x=>!(x.k===k&&x.id===it.id));tombPut(tb);} else if(!it.updatedAt&&!it.createdAt)it.updatedAt=t; return; }
+        if(strip(it)!==strip(o))it.updatedAt=t; else if(o.updatedAt&&!it.updatedAt)it.updatedAt=o.updatedAt; });
+      const gone=old.filter(x=>x&&x.id&&!ids.has(x.id)).map(x=>x.id);
+      if(gone.length){const a=tombGet();gone.forEach(id=>a.push({k,id,ts:t}));tombPut(a);}
+    }}catch(e){}
+    return _set.apply(this,arguments);
+  };
+  /* 2) merge: after the normal union, drop items that were deleted on either device (unless edited again later) */
+  const _merge=syncMerge;
+  window.syncMerge=function(remote){
+    const out=_merge(remote);
+    try{ const tb=tombGet().map(t=>({k:t.k,id:t.id,ts:t.ts}));
+      (out.actlog||[]).forEach(e=>{if(e&&e.action==='deleted'&&e.key&&e.refId)tb.push({k:e.key,id:e.refId,ts:e.ts});});
+      tb.forEach(t=>{const a=out[t.k];if(!Array.isArray(a))return;const i=a.findIndex(x=>x&&x.id===t.id);if(i>=0&&stampOf(a[i])<=t.ts)a.splice(i,1);});
+    }catch(e){}
+    return out;
+  };
+  /* 3) upload starts only after you finish the task / tick / form (typing or an open popup keeps waiting, max 90 s) */
+  function idlePush(){ if(syncUserBusy()&&Date.now()-SYNC.t0<90000){SYNC.timer=setTimeout(idlePush,2500);return;} SYNC.t0=0; syncPush(); }
+  window.syncMarkDirty=function(){
+    if(!SYNC.ready||!SYNC.on())return;
+    SYNC.edits++; localStorage.setItem('losync_dirty','1'); try{netUI();}catch(e){}
+    if(SYNC.hold())return;
+    if(!SYNC.t0)SYNC.t0=Date.now();
+    clearTimeout(SYNC.timer); SYNC.timer=setTimeout(idlePush,3500);
+    try{syncStatus(netOnline()?'✏️ Edited · sync starts when you finish':'📴 Offline · saved on this device, will upload when online');}catch(e){}
+  };
+  /* 4) coming back to the app / online: upload offline edits first (merged with the Sheet), then pull the Sheet's newer data */
+  window.addEventListener('focus',()=>{if(!document.hidden&&SYNC.on()&&!SYNC.busy)syncCheck();});
+})();
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#llAiLog .llai-m');if(!m||e.target.closest('button,a,input,textarea,select'))return;if(window.matchMedia&&matchMedia('(hover:none)').matches)m.classList.toggle('tap');});
+
+/* ===== AI chat: Weekly never fails silently + shows trading/market/learning too + scrolls into view ===== */
+(function(){
+  const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const E=s=>escHtml(String(s==null?'':s)),arr=k=>{try{return DB.get(k).filter(x=>x&&typeof x==='object');}catch(e){return[];}};
+  const days=()=>[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return ymd(d);});
+  function extra(){
+    const S=new Set(days()),cur=(typeof getProfile==='function'&&getProfile().currency)||'₹',num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
+    const tr=arr('trades').filter(t=>S.has(t.date)&&t.result&&t.result!=='ongoing'),pnl=tr.reduce((a,x)=>a+(+x.pnl||0),0),w=tr.filter(x=>x.result==='win').length;
+    const mk=arr('mktKnowledge').filter(x=>S.has(x.date)).length,ln=arr('learnings').filter(x=>S.has(x.date)).length,dy=arr('diary').filter(x=>S.has(x.date)).length,pl=arr('marketPlans').filter(x=>S.has(x.date)).length;
+    return {tr,pnl,w,mk,ln,dy,pl,line:'<b class="h">📈 Trading & growth (7 days)</b><ul><li>Trades closed: '+tr.length+(tr.length?' · win '+Math.round(w/tr.length*100)+'% · P&L <b style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+(pnl>=0?'+':'-')+cur+num(Math.abs(pnl))+'</b>':'')+'</li><li>Market plans written: '+pl+' · market notes: '+mk+'</li><li>Life learnings: '+ln+' · diary pages: '+dy+'</li></ul>'};
+  }
+  function fallback(err){
+    const log=document.getElementById('llAiLog');if(!log)return null;const S=new Set(days());
+    const t=arr('tasks').filter(x=>S.has(x.date)),done=t.filter(x=>x.done).length,hb=arr('habits'),ticks=hb.reduce((a,h)=>a+days().filter(d=>h.completions&&h.completions[d]).length,0);
+    const sp=arr('money').filter(m=>S.has(m.date)&&!/inc|credit|earn|salary|receiv/i.test(m.type||'')).reduce((a,m)=>a+(Math.abs(+m.amount)||0),0);
+    const d=document.createElement('div');d.className='llai-m ai llai-wk';
+    d.innerHTML='<h4>🗓 Weekly review <small style="font-weight:400;color:var(--text3)">last 7 days</small></h4><div class="bg"><div><b>'+done+'/'+t.length+'</b>tasks done</div><div><b>'+ticks+'/'+(hb.length*7)+'</b>habit ticks</div><div><b>'+Math.round(sp)+'</b>spent</div></div><div class="box rv-extra">'+extra().line+'</div>'+(err?'<div class="tip" style="color:var(--text3)">ℹ️ Simple view used because the detailed card hit a data problem ('+E(err.message)+').</div>':'');
+    log.appendChild(d);return d;
+  }
+  function wrap(f){
+    const w=function(){
+      const log=document.getElementById('llAiLog'),n0=log?log.querySelectorAll('.llai-wk').length:0;let card=null;
+      try{f.apply(this,arguments);}catch(e){console.error('weekly',e);}
+      const all=log?log.querySelectorAll('.llai-wk'):[];
+      if(all.length>n0)card=all[all.length-1];
+      else card=fallback(new Error('card could not be built'));
+      try{ if(card&&!card.querySelector('.rv-extra')){const x=document.createElement('div');x.className='box rv-extra';x.innerHTML=extra().line;const tip=card.querySelector('.tip');tip?tip.parentNode.insertBefore(x,tip):card.appendChild(x);} }catch(e){}
+      try{ if(card&&log)setTimeout(()=>{log.scrollTop=Math.max(0,card.offsetTop-log.offsetTop-8);},30); }catch(e){}
+    };w.__w=1;return w;
+  }
+  let n=0;const iv=setInterval(()=>{const f=window.__llaiWeekly;if(f&&!f.__w){clearInterval(iv);window.__llaiWeekly=wrap(f);}else if(++n>240)clearInterval(iv);},250);
+})();
+/* AI chat: time on/off switch (Settings) */
+(function(){const K='ll_ai_timeon',on=()=>{try{return localStorage.getItem(K)==='1';}catch(e){return false;}};
+ const apply=()=>document.body.classList.toggle('llai-notime',!on());apply();
+ let n=0;const iv=setInterval(()=>{const c=document.getElementById('llAiTime');if(c){clearInterval(iv);c.checked=on();c.onchange=()=>{try{localStorage.setItem(K,c.checked?'1':'0');}catch(e){}apply();};}else if(++n>60)clearInterval(iv);},500);})();
 </script>
 </body>
 </html>

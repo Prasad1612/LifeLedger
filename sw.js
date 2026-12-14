@@ -1,6 +1,6 @@
 /* Life Ledger service worker: offline app shell.
    Bump CACHE_VERSION whenever you want every device to refresh its cached copy. */
-const CACHE_VERSION = 'v52';
+const CACHE_VERSION = 'v53';
 const SHELL_CACHE = 'life-ledger-shell-' + CACHE_VERSION;
 const FONT_CACHE  = 'life-ledger-fonts-' + CACHE_VERSION;
 const AI_CACHE = 'llai-runtime';   // AI engine files: NOT versioned, so app updates never re-download them
@@ -13,7 +13,7 @@ const iso = r => { if (!ENABLE_ISOLATION || !r || r.type === 'opaque' || r.type 
 const SHELL = ['./', './index.html', './manifest.webmanifest', './llai-engine.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL_CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL_CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));   // one missing file (e.g. an icon) must not break the whole install
 });
 
 self.addEventListener('activate', e => {

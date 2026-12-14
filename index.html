@@ -2974,7 +2974,7 @@ body.ll-kb #llAi .llai-modes,body.ll-kb #llAi .llai-q,body.ll-kb #llAi .llai-chi
 
 /* Desktop: tighter vertical rhythm so the whole page (incl. the Storage list and the alerts bar) fits one screen */
 @media (min-width:1280px){
-  #page-settings.active{gap:10px!important}
+  #page-settings.active{gap:11px!important}
   #page-settings .settings-section{padding:12px 16px}
   #page-settings .settings-title{margin-bottom:8px}
   #page-settings>.section-header .section-subtitle{display:none}
@@ -3089,6 +3089,34 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 /* no visible scrollbars anywhere in the AI chat (scrolling still works) */
 .llai-log,.llai-log *,.llai-think>div,.llai-json>pre,.llai-agent .st pre{scrollbar-width:none!important;-ms-overflow-style:none!important}
 .llai-log::-webkit-scrollbar,.llai-log *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* ===== Settings: fit one desktop screen (with the Alerts bar showing). Only active on wide screens up to 1000px tall. ===== */
+@media (min-width:1280px) and (max-height:1000px){
+  .main:has(#page-settings.active){padding-top:8px;padding-bottom:6px}
+  #page-settings.active{gap:11px!important}
+  #page-settings>.section-header{margin:0!important;padding:0!important}
+  #page-settings .section-title{font-size:24px;line-height:1.1}
+  #page-settings>.section-header{padding-bottom:2px!important}
+  #page-settings .settings-section{padding:10px 14px}
+  #page-settings .settings-title{margin-bottom:6px}
+  .to-chip{height:33px}
+  #set-taborder .to-head{margin-bottom:6px}
+  #set-taborder .to-actions .btn{min-height:28px!important}
+  #storageInfoSection .lsx-row{margin:0}
+  #storageInfoSection .lsx-stats{line-height:1.35;margin-bottom:4px}
+  #set-about p{font-size:11.5px!important;line-height:1.35}
+  #page-settings #set-sync .btn:not(.btn-sm){min-height:30px;height:30px}
+  #page-settings #set-sync .form-input{min-height:30px;height:30px}
+  html body #set-sync .form-group{margin-bottom:6px}
+  html body #set-sync>p{margin-bottom:4px!important}
+  html body #set-sync .sync-io-row{margin-top:5px!important;padding-top:5px!important}
+  html body #set-notify .ln{min-height:30px}
+}
+/* ===== Settings, phones: Google Sheet Sync buttons all the same height, even 2-column rows ===== */
+@media (max-width:999px){
+  html body #page-settings #set-sync .sync-r1>.btn,html body #page-settings #set-sync .sync-io-row>.btn,html body #page-settings #set-sync .sync-r3>.btn{height:44px;min-height:44px;padding-top:4px;padding-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:12.5px!important}
+  html body #page-settings #set-sync .sync-r1>.btn:last-of-type{grid-column:1/-1}
+  html body #page-settings #set-sync .sync-r3>#sheet-backups{height:44px;min-height:44px}
+}
 </style>
 <script>
 /* Tabs: (1) hold a tab ~0.45 s in the bar, drag, release.  (2) Settings > Tab Order: drag the handle, show / hide tabs, reset.

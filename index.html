@@ -2796,6 +2796,13 @@ html body #set-notify .ln:has(select){padding-right:46px}
  html body #set-notify .nt-foot{margin-top:10px;margin-bottom:2px}
 }
 @media(min-width:1280px) and (max-height:820px){html body #set-notify .ln{min-height:26px}html body #set-notify .nt-foot .btn{min-height:26px!important}}
+
+/* notifications: header button + one aligned row for the two sync toggles (no footer row => shorter card) */
+html body #set-notify .nt-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html body #set-notify .nt-head .btn{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;min-height:26px!important;padding:2px 10px;flex:0 0 auto}
+html body #set-notify .nt-duo{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;grid-column:1/-1}
+html body #set-notify .nt-duo .ln{border-bottom:0!important}
+html body #set-notify .nt-grid .nt-duo{border-top:0}
 /* dashboard v2 */
 .md-hr{display:flex;gap:6px;align-items:center}
 .md-er{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}.md-er:last-of-type{border-bottom:0}
@@ -12035,9 +12042,9 @@ async function syncCall(method, payload) {
   if (method !== 'GET' && payload && payload.data && ENC.on()) payload = Object.assign({}, payload, { data: await ENC.enc(payload.data) });
   try {
   if (method === 'GET') {
-    r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store' });
+    r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(30000) });   // timeout: a dropped connection must not leave a request hanging and block the next sync
   } else {
-    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)) });
+    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)), signal: AbortSignal.timeout(60000) });
   }
   } catch (e) { NET.fail = true; netUI(); throw new Error('No internet connection'); }
   NET.fail = false; netUI();
@@ -12116,8 +12123,9 @@ function syncLiveRefresh(quiet) {
     SYNC.ready = true; SYNC.refreshing = false; SYNC.act = Date.now();
     if (SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 800); }   // e.g. rebuilt data still has to be uploaded
   }
-  if (!quiet) showToast('🔄 Updated from your other device');
+  if (!quiet && syncOpt('upd', true)) showToast('🔄 Updated');
 }
+function syncOpt(k, d) { try { const o = JSON.parse(localStorage.getItem('lo_notif') || '{}'); return o[k] === undefined ? d : !!o[k]; } catch (e) { return d; } }
 function syncReload() { syncLiveRefresh(); }
 async function syncAudit() {
   if (!SYNC.on()) { alert('Connect Google Sheet sync first (Settings).'); return; }
@@ -12521,12 +12529,17 @@ async function syncRestoreBackup() {
     else if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); syncPush(); }   // leaving the app → upload now
   });
   netUI();
-  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); syncCheck(); });
+  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); setTimeout(() => syncCheck(true), 1500); });
   window.addEventListener('offline', () => { netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
   // No background timer: the Sheet is contacted only when you change something (upload), switch page, or come back to the app (check for the other device's changes).
-  addEventListener('focus', () => syncCheck(false, true));
+  // Live update: while the app is on screen, a tiny "since" check asks the Sheet if another device changed anything (no data sent unless it did).
+  // Turn off in Settings > Notifications & Alerts > Live update.
+  setInterval(() => {
+    if (document.hidden || !SYNC.on() || SYNC.busy || SYNC.checking || SYNC.hold() || !netOnline() || !syncOpt('live', true)) return;
+    syncCheck(false, true);
+  }, 20000);
 })();
 </script>
 
@@ -16096,7 +16109,7 @@ SLASH.push({ n: 'tasks', a: ['task'], d: '📋 add / edit / delete many tasks at
 
 /* ---------- 5) page notifications + alerts (settings card in Settings tab) ---------- */
 window.LLNotify = (() => {
-  const NK = 'lo_notif', FK = 'lo_notif_fired', ND = { on: false, toast: true, browser: true, sound: false, lead: 10, over: true, digOn: false, dig: '08:00', habOn: false, hab: '20:00' };
+  const NK = 'lo_notif', FK = 'lo_notif_fired', ND = { upd: true, live: true, on: false, toast: true, browser: true, sound: false, lead: 10, over: true, digOn: false, dig: '08:00', habOn: false, hab: '20:00' };
   const get = () => { try { return { ...ND, ...JSON.parse(localStorage.getItem(NK) || '{}') }; } catch (e) { return { ...ND }; } }, put = o => { try { localStorage.setItem(NK, JSON.stringify(o)); } catch (e) {} };
   const fired = () => { try { return JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) { return {}; } }, mark = (k, d) => { const f = fired(); Object.keys(f).forEach(x => { if (f[x] !== d) delete f[x]; }); f[k] = d; try { localStorage.setItem(FK, JSON.stringify(f)); } catch (e) {} };
   const beep = () => { try { const A = window.AudioContext || window.webkitAudioContext, c = new A(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .08; o.start(); setTimeout(() => { o.stop(); c.close(); }, 220); } catch (e) {} };
@@ -16113,7 +16126,7 @@ window.LLNotify = (() => {
   const perm = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'granted' ? 'allowed ✅' : Notification.permission === 'denied' ? 'blocked (site settings)' : 'not asked yet';
   async function ask() { if (!('Notification' in window)) return perm(); try { await Notification.requestPermission(); } catch (e) {} return perm(); }
   function build() { const host = document.getElementById('page-settings'); if (!host || document.getElementById('set-notify')) return !!host; const s = document.createElement('div'); s.className = 'settings-section'; s.id = 'set-notify';
-    s.innerHTML = '<div class="settings-title">🔔 Notifications &amp; Alerts</div><div class="nt-grid">' +
+    s.innerHTML = '<div class="settings-title nt-head"><span>🔔 Notifications &amp; Alerts</span><button class="btn btn-primary btn-sm" id="ntTest" type="button" title="Alerts work while the page is open">🔔 Send test</button></div><div class="nt-grid">' +
       '<label class="ln"><input type="checkbox" id="ntOn"> Alerts on</label>' +
       '<label class="ln"><input type="checkbox" id="ntToast"> Pop-up in page</label>' +
       '<label class="ln"><input type="checkbox" id="ntBrowser"> Browser alert <button class="btn btn-sm" id="ntPerm" type="button">Allow</button> </label>' +
@@ -16121,10 +16134,10 @@ window.LLNotify = (() => {
       '<label class="ln">Remind before task <select id="ntLead" class="form-input"><option value="0">at the time</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>' +
       '<label class="ln"><input type="checkbox" id="ntOver"> Overdue alert (once a day)</label>' +
       '<label class="ln"><input type="checkbox" id="ntDigOn"> Daily digest at <input type="time" id="ntDig" class="form-input"></label>' +
-      '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label></div>' +
-      '<div class="nt-foot"><button class="btn btn-primary btn-sm" id="ntTest" type="button">🔔 Send test alert</button><small>Works while the page is open.</small></div>';
+      '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label>' +
+      '<div class="nt-duo"><label class="ln" title="Show 🔄 Updated when data arrives from your other device"><input type="checkbox" id="ntUpd"> 🔄 Updated message</label><label class="ln" title="While the app is open, pick up your other device\'s changes every 20 s"><input type="checkbox" id="ntLive"> ⚡ Live update</label></div></div>';
     const ab = document.getElementById('set-about'); if (ab && ab.parentNode) ab.parentNode.insertBefore(s, ab); else host.appendChild(s); const o = get(), $$ = id => document.getElementById(id), save = () => put(o);
-    [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
+    [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn'], ['ntUpd', 'upd'], ['ntLive', 'live']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
     [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); e.value = o[k]; e.onchange = () => { o[k] = e.value; save(); }; });
     const pb = () => { const b = $$('ntPerm'); b.textContent = !('Notification' in window) ? 'n/a' : ({ granted: 'Allowed ✅', denied: 'Blocked' })[Notification.permission] || 'Allow'; b.title = 'Browser permission: ' + perm() + '. Tap to ask again.'; }; pb(); $$('ntPerm').onclick = async () => { await ask(); pb(); }; $$('ntTest').onclick = () => notify('🔔 Test alert', 'Alerts are working.', 'test', true); return true; }
   function cmd(w) { const o = get(); if (w === 'on') { o.on = true; put(o); ask(); const e = document.getElementById('ntOn'); if (e) e.checked = true; return '🔔 Alerts ON. Browser permission: ' + perm() + '. Fine-tune in Settings → Notifications.'; }
@@ -17447,7 +17460,6 @@ const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(
     try{syncStatus(netOnline()?'✏️ Edited · sync starts when you finish':'📴 Offline · saved on this device, will upload when online');}catch(e){}
   };
   /* 4) coming back to the app / online: upload offline edits first (merged with the Sheet), then pull the Sheet's newer data */
-  window.addEventListener('focus',()=>{if(!document.hidden&&SYNC.on()&&!SYNC.busy)syncCheck();});
 })();
 document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#llAiLog .llai-m');if(!m||e.target.closest('button,a,input,textarea,select'))return;if(window.matchMedia&&matchMedia('(hover:none)').matches)m.classList.toggle('tap');});
 

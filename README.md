@@ -50,8 +50,9 @@ Plan your day, build habits, track goals, journal every trade, manage money and 
 | 📅 **Calendar** | Tasks, habits, trades and money in one monthly view |
 | 💪 **Strengths** | Strengths and weaknesses with a self-assessment radar |
 | 📝 **Notes** | Colourful sticky-note board |
-| 🤖 **Assistant** | Optional chat and voice helper: on-device Gemma 3 270M or Gemma 4 E2B, or the Gemini API |
-| ⚙️ **Settings** | Profile, theme, backup and restore, Google Sheet sync and encryption, storage and performance panel |
+| 🤖 **Assistant** | Optional chat and voice helper with agents, skills and MCP tools: on-device Gemma 3 270M, Gemma 4 E2B, Qwen3 / Qwen3.5, or the Gemini API |
+| 🐾 **Pet** | Tiny pet (cat, dog, dino, lion or tiger) with its own settings; layout and pet preferences sync with your data |
+| ⚙️ **Settings** | Profile, theme, backup and restore, tab order, Google Sheet sync and encryption, pet, storage and performance panel |
 
 ### Quality of life
 
@@ -96,7 +97,7 @@ Then open `http://localhost:8080`.
 
 ## ☁️ Google Sheet sync (optional)
 
-Sync uses **your own Google Sheet** and a small Google Apps Script web app (`Code.gs`, version 5). Nothing passes through any other server.
+Sync uses **your own Google Sheet** and a small Google Apps Script web app (`Code.gs`, version 6). Nothing passes through any other server.
 
 ### Set up the Sheet
 
@@ -105,6 +106,8 @@ Sync uses **your own Google Sheet** and a small Google Apps Script web app (`Cod
 3. Replace `CHANGE_THIS_TO_YOUR_OWN_SECRET` with a long random token (30+ characters). **Never commit your real token to GitHub.**
 4. Click **Deploy → New deployment → Web app**. Set *Execute as* **Me** and *Who has access* **Anyone**, then deploy and copy the **Web App URL** (ends in `/exec`).
 5. Reload the Sheet once so the **🔐 LifeOS** menu appears.
+6. *(Optional)* For the NSE MCP relay, run `authorizeMcp` once from the Apps Script editor (Run button) to grant permission, then deploy a **New version**.
+7. *(Optional)* Menu **🔐 LifeOS → ⏰ Turn on daily auto-backup** adds a daily trigger (about 3 AM) that saves a `Backup_` tab only when the data changed.
 
 ### Connect the app
 
@@ -130,9 +133,10 @@ The URL, token and passphrase are stored only in that device's browser storage, 
 
 | Tab | Purpose |
 |---|---|
-| `LifeOS_Data` | The real data store: your whole dataset as JSON, split into 40,000-character chunks, with an `updatedAt` stamp in `B1` |
+| `Life_Ledger_Data` | The real data store: your whole dataset as JSON, split into 40,000-character chunks, with an `updatedAt` stamp in `B1` |
 | `View_<name>` | Readable, **view-only** tables (for example `View_tasks`, `View_trades`) created when encryption is **off**. Edit data in the app, not here |
-| `Backup_YYYYMMDD_HHMMSS` | Automatic snapshots taken before a wipe or restore. The newest **10** are kept, older ones are deleted automatically |
+| `View_Settings` | Everything that is not a list of records (profile, settings, layout, pet, custom categories, budgets, theme, AI and MCP settings), so it can be seen and rescue-restored |
+| `Backup_YYYYMMDD_HHMMSS` | Snapshots taken before a wipe or restore (newest **10** kept) plus optional daily auto-backups (newest **7** kept in separate slots, so they never push out a safety copy) |
 
 ### Apps Script endpoints
 
@@ -146,6 +150,7 @@ All requests need the `token`. Responses include `v` (script version) so the app
 | `POST` | `{token, data}` | Upload and mirror to `View_` tabs |
 | `POST` | `{token, action:"wipe"}` | Back up, then reset the Sheet |
 | `POST` | `{token, action:"restore", name}` | Restore a backup tab (current data is backed up first) |
+| `POST` | `{token, action:"mcp", url, headers, body}` | NSE MCP relay: forwards a request to `https://mcp.nseindia.in/` only (a browser cannot call NSE directly). Never touches the Sheet data |
 
 > **After editing `Code.gs`:** saving is not enough. Click **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**, otherwise the live `/exec` URL keeps running the old code.
 
@@ -174,7 +179,7 @@ There are three independent safety layers.
 - **⬇️ Export Backup:** choose exactly which sections (Tasks, Habits, Market Plans, Trades, Money, Goals, and more) and optionally **a single year** to keep each JSON file small.
 - **⬆️ Import Backup:** year-based and partial files are **merged**, so nothing else is overwritten. A full backup restores everything.
 
-**2. Sheet backups** (automatic): every Sheet wipe or restore first saves a `Backup_…` tab; the newest 10 are kept. Restore any of them with **🕘 Load Backups → ♻️ Restore Selected**.
+**2. Sheet backups** (automatic): every Sheet wipe or restore first saves a `Backup_…` tab; the newest 10 are kept. The optional daily auto-backup keeps its own 7 slots. Restore any of them with **🕘 Load Backups → ♻️ Restore Selected**.
 
 **3. Two different "Wipe All Data" buttons**
 
@@ -201,7 +206,11 @@ Tap the **🤖 AI** pill in the header. It works on phone and desktop. With the 
 | `e2bg` | wllama 3.x (CPU) | Gemma 4 E2B GGUF (import your own, about 3.2 GB) | **Desktop only.** Blocked on phones: a 3 GB model does not fit in a phone browser tab |
 | `srv` | Phone server (llama.cpp via Termux) | Gemma 4 E2B GGUF, runs **outside** the browser | **Phones.** Gemma 4 E2B without any browser memory limit |
 | `lrt` | LiteRT-LM (experimental) | Gemma 3 270M `.litertlm` | Gated: needs a token or a file import |
-| – | Gemini API | Google Gemini Flash models | Optional cloud mode. Attachments and prompts are sent to Google, and the app says so |
+| `qwen` | wllama 3.x (CPU) | Qwen3 0.6B GGUF, about 397 MB | Small model, better at agent tasks than 270M. Thinking on/off, tools |
+| `qwenl` / `qwenl4` | LiteRT-LM (WebGPU, experimental) | Qwen3 0.6B `.litertlm`, about 614 MB (int4 about 343 MB) | Desktop with WebGPU |
+| `q35` | wllama 3.x (CPU) | Qwen3.5 0.8B GGUF, about 533 MB | Phones and desktop |
+| `q35l` | LiteRT-LM | Qwen3.5 0.8B `.litertlm` (import your own file) | Desktop with WebGPU |
+| – | Gemini API | Google Gemini Flash models (pick in *Settings*) | Optional cloud mode. Attachments and prompts are sent to Google, and the app says so |
 
 The engine is chosen automatically (desktop with WebGPU tries `gpu` then `cpu`; phones try `cpu` then `gpu`) and verified with a smoke test. An engine that fails to load or fails its test is remembered as bad on that device for 14 days and skipped.
 
@@ -241,6 +250,7 @@ Notes: picture and audio input are not available in this mode; chat, thinking an
 **Think** (button under the chat, or `/think on|off`, off by default because it makes answers slower)
 
 - **Gemini API:** streams a live thought summary. Pick the effort (Low / Medium / High / Auto) in *Settings*.
+- **Qwen3 / Qwen3.5:** native thinking switch from the chat template.
 - **Gemma 4 E2B:** reasons inside `<thinking>` tags and answers inside `<answer>` tags; Gemma's own thought channel is understood too. If the model skips the tags you still get the normal reply.
 - Thinking shows in a collapsible 🧠 box, can be hidden in *Settings*, and is never saved to chat memory or downloads.
 - Gemma 3 270M ignores Think (too small to reason reliably).
@@ -261,6 +271,63 @@ Notes: picture and audio input are not available in this mode; chat, thinking an
 **Chat view** (button ◱, or `/side`, `/full`, `/float`): floating window, right side panel (the app shrinks to sit beside it on wide screens), or full-screen. Your choice is remembered.
 
 **Header and panel:** on/off switch, 🗑️ clear chat, minimize / maximize, ✕ close. The input grows as you type (**Enter** sends, **Shift+Enter** new line, ➤ becomes ⏹ while answering). 🎤 voice input, optional spoken replies and hands-free mode. Quick chips: Summarize this tab, Today, Overall, Tip.
+
+### 🧩 Agents, skills, MCP and memory
+
+- **Master agent + sub agents:** the master combines answers; you can create, save and switch sub agents on or off. *Agent chat* shows or hides the agents' messages (the final answer is always shown). *Just talk* turns the agent off for plain chat with the model.
+- **Skills:** short instruction sets the assistant reads and applies when they match your question (a chip under the answer shows which). Three defaults can be reset.
+- **🔌 MCP servers (🔧 MCP button):** add Resources (data to read), Tools (functions to call) and Prompts by hand, import / export JSON, or connect a remote MCP server over HTTP. Tools you switch on become tools the AI may call; it still asks before changing anything.
+- **NSE MCP:** `https://mcp.nseindia.in/` cannot be called from a browser (CORS). The app sends it through your Apps Script relay (sync must be connected), or use a relay URL from `nse-mcp-local.mjs` / `nse-mcp-worker.js` (separate helper scripts, not included in this repository's files).
+- **Agent memory and chats:** the last 3 chats and agent memory can be exported / imported (merged) and are synced with your data.
+- **Health button:** quick check of engine, tools and data access.
+
+### 🧪 AI examples: Rules vs AI only vs multi-agent
+
+Tap the mode button beside 🎤 to switch. Model must be loaded for 🤖 and 🔀.
+
+**⚙️ Rules (instant, no model)**
+
+| Type this | Result |
+|---|---|
+| `add task call mom tomorrow at 6 pm` | Task added (asks first) |
+| `spent 250 on lunch` | Expense added |
+| `/gemma how am I doing overall?` | Forces one answer from the model even in Rules mode |
+
+**🤖 AI only (every message goes to the model; slash commands and Yes/No buttons still work)**
+
+| Type this | Result |
+|---|---|
+| `how am I doing overall?` | Answer from your tasks, habits, goals and money |
+| `what should I focus on today?` | Short plan from today's tasks and overdue items |
+| `/deep how is my win rate and where do I lose money?` | Long structured analysis of the Trade Journal |
+| `/quick summarize my week` | One or two sentences |
+| `/think on` then `why did my last 3 trades fail?` | Shows a 🧠 thinking box before the answer |
+| `i spent 500 on petrol` | Rewritten to `spent 500 on petrol`, shown as "🧭 Understood as", saved only after you tap Yes |
+| `create 10 intraday trading checklist` | Model drafts the items, you confirm |
+| `mentor review my trading` | Win rate, reward:risk, missing stop-loss or review, losing streaks (education only) |
+
+**🔀 Mixed (default):** `add task gym 6 am` is answered by a rule; `how can I stay consistent?` goes to the model.
+
+**Just talk (plain chat):** turn on *Just talk* in the assistant. Only you and the model talk: no agents, rules, tools or skills. Example: `explain risk:reward like I am 10`. Turn it off to get the agent back.
+
+**🧩 Multi-agent (master + sub agents)**
+
+1. Type `/agents` to open and manage agents (create, save, switch on or off).
+2. Create a sub agent, for example a *Risk checker* ("check stop-loss, position size and plan breaks") and a *Habit coach* ("look at streaks and missed days").
+3. Ask a question that needs both:
+   `Review my trading and my habits this week and tell me one thing to fix`
+4. Each sub agent answers from your data; the **master agent combines** them into one final answer.
+5. Type `/agent show` to see the agents talking (tasks, data used, answers) or hide it again. When hidden you only see the final answer.
+
+**Skills and MCP with the agent**
+
+| Type this | Result |
+|---|---|
+| `/skills on` / `/skills` | Turn skills on and see which ones were applied to an answer |
+| `/mcp` | Open MCP tools; switch on the ones the AI may call |
+| `what is India VIX now?` (NSE MCP on) | Agent calls the NSE tool through your Apps Script relay and answers from the result |
+
+The model never changes your data by itself: it shows the change and asks first, and `undo` reverses it.
 
 ### Modes (tap the button beside 🎤 to cycle)
 
@@ -428,10 +495,11 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 
 | Destination | Why | When |
 |---|---|---|
-| Your Apps Script URL | Sheet sync | Only if sync is connected |
+| Your Apps Script URL | Sheet sync and NSE MCP relay | Only if sync is connected |
 | `fonts.googleapis.com`, `fonts.gstatic.com` | Fonts | Page load (cached afterwards) |
 | `cdn.jsdelivr.net` | AI engine scripts (pinned versions) | First time you use the assistant |
 | `huggingface.co` | Model file download | Once, when you download a model |
+| `mcp.nseindia.in` (via your Apps Script relay) | NSE MCP tools | Only if you add that MCP server |
 | Google Gemini API | Cloud AI answers | Only if you choose Gemini and add your key |
 
 ---
@@ -440,10 +508,10 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 
 - **App:** one file of plain HTML + CSS + vanilla JavaScript. No framework, no build step. Charts are drawn on `<canvas>`.
 - **Fonts:** Space Grotesk, JetBrains Mono, Instrument Serif (Google Fonts).
-- **Storage:** browser `localStorage`; optional Google Apps Script + Google Sheet sync.
+- **Storage:** browser `localStorage` (plus IndexedDB / private storage for model files and some AI data); optional Google Apps Script + Google Sheet sync.
 - **Encryption:** Web Crypto, AES-256-GCM with PBKDF2-SHA256 (250k iterations).
-- **AI:** `llai-engine.js` exposes one API (`window.LLAI`) over three pinned engines: wllama (llama.cpp WASM), MediaPipe LLM (WebGPU) and LiteRT-LM JS (WebGPU). To upgrade a model later, edit `MODELS` in `llai-engine.js` or call `LLAI.register(id, {...})`.
-- **PWA:** `sw.js` (cache version `v52`) and `manifest.webmanifest`.
+- **AI:** `llai-engine.js` exposes one API (`window.LLAI`) over pinned engines: wllama 2.x and 3.x (llama.cpp WASM), MediaPipe LLM (WebGPU), LiteRT-LM JS (WebGPU) and a local phone server. To upgrade a model later, edit `MODELS` in `llai-engine.js` or call `LLAI.register(id, {...})`.
+- **PWA:** `sw.js` (cache version `v75`) and `manifest.webmanifest`.
 
 ### 🗂️ Project structure
 
@@ -455,7 +523,7 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 ├── manifest.webmanifest   # installable app info
 ├── icon-192.png           # app icon (required by sw.js and the manifest)
 ├── icon-512.png           # app icon (required by sw.js and the manifest)
-├── Code.gs                # Google Apps Script for Sheet sync v5 (keep TOKEN as a placeholder in Git!)
+├── Code.gs                # Google Apps Script for Sheet sync v6 (keep TOKEN as a placeholder in Git!)
 └── README.md
 ```
 
@@ -465,7 +533,7 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 
 **Publishing an app update:** upload the changed files, then bump `CACHE_VERSION` in `sw.js` so every device refreshes its cached copy.
 
-**Updating `Code.gs`:** paste the new code, then *Deploy → Manage deployments → ✏️ → New version → Deploy*. Saving alone does not update the live URL, and the app flags an outdated deployment using the `v` value the script returns.
+**Updating `Code.gs` (now v6):** paste the new code, then *Deploy → Manage deployments → ✏️ → New version → Deploy*. Saving alone does not update the live URL, and the app flags an outdated deployment using the `v` value the script returns.
 
 | Problem | Fix |
 |---|---|

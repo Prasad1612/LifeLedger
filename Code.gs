@@ -1,14 +1,14 @@
-// LifeOS Cloud Sync v5 (adds end-to-end encryption support) — paste into Google Sheet > Extensions > Apps Script
+// LifeOS Cloud Sync v6 (v5 + a View_Settings tab so settings/layout/pet/categories/MCP are visible and rescue-restorable) — paste into Google Sheet > Extensions > Apps Script
 // IMPORTANT: after pasting, click Deploy > Manage deployments > (pencil) > Version: "New version" > Deploy.
 // Saving the code alone does NOT update the live /exec URL.
 //
 // v4 adds:  * Wipe now saves a full backup tab (Backup_YYYYMMDD_HHMMSS) BEFORE deleting anything
 //           * Restore from any backup (list + restore actions)
-//           * Import can rebuild data from the View_ tabs if LifeOS_Data was cleared
+//           * Import can rebuild data from the View_ tabs if Life_Ledger_Data was cleared
 const TOKEN = 'CHANGE_THIS_TO_YOUR_OWN_SECRET';   // same secret goes in LifeOS Settings
 const CHUNK = 40000;                               // cell limit is 50k chars
-const VERSION = 5;                                 // app checks this to detect an outdated deployment
-const DATA_SHEET = 'LifeOS_Data';
+const VERSION = 6;                                 // app checks this to detect an outdated deployment
+const DATA_SHEET = 'Life_Ledger_Data';
 const BACKUP_PREFIX = 'Backup_';
 const KEEP_BACKUPS = 10;                           // newest N backups are kept, older ones auto-deleted
 
@@ -23,7 +23,7 @@ function doGet(e){
     // list backups
     if (p.action === 'backups') return out_({ok:true, backups:listBackups_()});
 
-    // rebuild data from View_ tabs (used when LifeOS_Data is empty / wiped but View_ tabs still hold records)
+    // rebuild data from View_ tabs (used when Life_Ledger_Data is empty / wiped but View_ tabs still hold records)
     if (p.action === 'views') {
       const d = rebuildFromViews_();
       return out_({ok:true, records:countRecords_(d), updatedAt:readData_().ts, data:d});
@@ -42,6 +42,7 @@ function doPost(e){
   try {
     const b = JSON.parse(e.postData.contents);
     if (b.token !== TOKEN) return out_({ok:false, error:'bad token'});
+    if (b.action === 'mcp') return out_(mcpRelay_(b));       // NSE MCP relay: no lock, never touches the Sheet
     lock = LockService.getScriptLock(); lock.waitLock(20000);
 
     // ---- WIPE: back up everything first, then reset the spreadsheet ----
@@ -77,6 +78,19 @@ function doPost(e){
   } finally { if (lock) { try { lock.releaseLock(); } catch (x) {} } }
 }
 
+// ---------- NSE MCP relay (a browser cannot call NSE directly) ----------
+// Run authorizeMcp once from the editor (Run button) to give permission, then deploy a New version.
+function authorizeMcp(){ UrlFetchApp.fetch('https://mcp.nseindia.in/cmmkt/mcp', {muteHttpExceptions:true}); }
+function mcpRelay_(b){
+  if (String(b.url).indexOf('https://mcp.nseindia.in/') !== 0) return {ok:false, error:'only mcp.nseindia.in is allowed'};
+  const headers = {};
+  ['Accept', 'Authorization', 'Mcp-Session-Id'].forEach(k => { if (b.headers && b.headers[k]) headers[k] = b.headers[k]; });
+  const r = UrlFetchApp.fetch(b.url, {method:'post', contentType:'application/json', headers:headers, payload:JSON.stringify(b.body), muteHttpExceptions:true});
+  const got = r.getHeaders(), keep = {};
+  Object.keys(got).forEach(k => { const n = k.toLowerCase(); if (n === 'content-type' || n === 'mcp-session-id') keep[n] = got[k]; });
+  return {ok:true, status:r.getResponseCode(), headers:keep, body:r.getContentText()};
+}
+
 // ---------- data sheet helpers ----------
 function readData_(){
   const rows = sh_(DATA_SHEET).getDataRange().getValues();
@@ -103,7 +117,7 @@ function countRecords_(d){
 }
 
 // Best available copy of what is in the sheet right now:
-// LifeOS_Data if it has records, otherwise rebuilt from View_ tabs, otherwise nothing.
+// Life_Ledger_Data if it has records, otherwise rebuilt from View_ tabs, otherwise nothing.
 function snapshot_(){
   const cur = readData_();
   if (cur.data && !cur.data._wiped && countRecords_(cur.data) > 0) return {data:cur.data, records:countRecords_(cur.data), source:'data'};
@@ -162,6 +176,22 @@ function deleteViewTabs_(keep){
   return deleted;
 }
 
+// Everything that is NOT a list of records (profile, settings, layout, custom categories, budgets, theme, pet, MCP/AI settings, view prefs ...)
+// goes into ONE readable tab: View_Settings. Long values are split in 40k parts (cell limit is 50k).
+const SETTINGS_TAB = 'View_Settings';
+function settingsRows_(d){
+  const rows = [];
+  Object.keys(d).forEach(k => {
+    if (k.charAt(0) === '_') return;
+    const v = d[k];
+    if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] !== null) return;   // those get their own View_<name> tab
+    if (v === null || v === undefined) return;
+    const json = JSON.stringify(v);
+    for (let i = 0, n = 0; i < json.length || n === 0; i += CHUNK, n++) rows.push([k, String(n), json.substr(i, CHUNK)]);
+  });
+  return rows;
+}
+
 // Human-readable view-only tabs (View_tasks, View_trades ...).
 function mirror_(d){
   const keep = [];
@@ -169,8 +199,17 @@ function mirror_(d){
     const v = d[k];
     if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] !== null) keep.push('View_' + k);
   });
+  const SET = settingsRows_(d);
+  if (SET.length) keep.push(SETTINGS_TAB);
   deleteViewTabs_(keep);
-  keep.forEach(name => {
+  if (SET.length) {
+    try {
+      const s = sh_(SETTINGS_TAB); s.clear();
+      s.getRange(1, 1, SET.length + 1, 3).setNumberFormat('@');
+      s.getRange(1, 1, SET.length + 1, 3).setValues([['key', 'part', 'value (JSON)']].concat(SET));
+    } catch (err) { console.error('mirror_ settings: ' + err); }
+  }
+  keep.filter(n => n !== SETTINGS_TAB).forEach(name => {
     try {
       const v = d[name.substring(5)];
       const cols = [...new Set(v.flatMap(o => Object.keys(o || {})))];
@@ -194,6 +233,12 @@ function rebuildFromViews_(){
   SpreadsheetApp.getActive().getSheets().forEach(s => {
     const n = s.getName();
     if (n.indexOf('View_') !== 0) return;
+    if (n === SETTINGS_TAB) {                                   // settings rows -> back into d[key]
+      const sv = s.getDataRange().getValues(), parts = {};
+      for (let r = 1; r < sv.length; r++) { const k = String(sv[r][0] || ''); if (!k) continue; (parts[k] = parts[k] || []).push([Number(sv[r][1]) || 0, String(sv[r][2] == null ? '' : sv[r][2])]); }
+      Object.keys(parts).forEach(k => { try { d[k] = JSON.parse(parts[k].sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')); } catch (e) { console.error('settings ' + k + ': ' + e); } });
+      return;
+    }
     const lr = s.getLastRow(), lc = s.getLastColumn();
     if (lr < 2 || lc < 1) return;
     const rng = s.getRange(1, 1, lr, lc);

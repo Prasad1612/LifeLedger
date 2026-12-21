@@ -1145,13 +1145,39 @@
     min-height: 140px;
   }
   .sticky-note-body::placeholder { color: rgba(0,0,0,0.3); }
+  /* note scrollbar: a slim "ink" bar that sits on any paper colour, in dark and light mode (the page scrollbar colours clashed with the note) */
+  .sticky-note-body { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.3) transparent; overscroll-behavior: contain; }
+  @supports selector(::-webkit-scrollbar) {
+    .sticky-note-body { scrollbar-width: auto; scrollbar-color: auto; }
+    .sticky-note-body::-webkit-scrollbar { width: 10px; height: 10px; }
+    .sticky-note-body::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+    .sticky-note-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.28); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; min-height: 34px; }
+    .sticky-note-body::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.5); background-clip: padding-box; }
+    .sticky-note-body::-webkit-scrollbar-thumb:active { background: rgba(0,0,0,0.62); background-clip: padding-box; }
+    .sticky-note-body::-webkit-scrollbar-corner { background: transparent; }
+  }
   .sticky-note-footer {
     padding: 4px 10px 6px;
     font-size: 10px;
     color: rgba(0,0,0,0.4);
     text-align: left;
     padding-right: 30px;   /* keep clear of the resize corner */
+    display: flex; align-items: center; gap: 8px;
   }
+  .sticky-stars { display:inline-flex; gap:0; flex-shrink:0; }
+  .sticky-star { background: none; border: 0; cursor: pointer; padding: 0 1px; font-size: 15px; line-height: 1; color: rgba(0,0,0,0.3); transition: transform .12s, color .12s; }
+  .sticky-star:hover { transform: scale(1.25); }
+  .sticky-star.on { color: #e6a700; text-shadow: 0 0 5px rgba(230,167,0,.45); }
+  #page-stickynotes>.section-header { flex-wrap:wrap; gap:10px 14px; }
+  #page-stickynotes>.section-header>.sn-filter { flex:1 1 auto; min-width:0; justify-content:center; }
+  #page-stickynotes>.section-header>.sn-filter select { margin-left:0; }
+  .sn-filter { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; margin:0; overflow-x:auto; scrollbar-width:none; }
+  .sn-filter::-webkit-scrollbar { display:none; }
+  .sn-filter .sn-chip, .sn-filter select { flex:0 0 auto; white-space:nowrap; }
+  .sn-filter .log-chip, .sn-filter .sn-chip { border:1px solid var(--border); background:var(--bg3); color:var(--text2); border-radius:999px; padding:5px 10px; font-size:12px; cursor:pointer; }
+  .sn-filter .sn-chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .sn-filter select { background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:12px; margin-left:auto; }
+  .sn-none { width:100%; text-align:center; color:var(--text2); padding:40px 10px; }
   .sticky-note-reset {
     background: none; border: none; color: rgba(0,0,0,0.45);
     font-size: 14px; cursor: pointer; line-height: 1; padding: 0;
@@ -2319,6 +2345,9 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   #page-stickynotes>.section-header .section-title{white-space:nowrap}
   #page-stickynotes .sn-set{display:none;grid-column:1/-1;order:9;gap:6px;flex-wrap:nowrap;align-items:center;padding:8px;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--bg2)}
   #page-stickynotes.sn-open .sn-set{display:flex}
+  #page-stickynotes>.section-header>.sn-filter{display:none!important;grid-column:1/-1;order:10;justify-content:flex-start;padding:8px;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--bg2);flex:none}
+  #page-stickynotes.sn-open>.section-header>.sn-filter{display:flex!important}
+  #page-stickynotes>.section-header>.sn-filter select{margin-left:auto}
   #page-stickynotes .sn-set .sn-curve{flex:1 1 0;min-width:0;width:auto!important;padding:0 12px 0 10px;gap:8px;height:30px;min-height:0;font-size:11.5px}
   #page-stickynotes .sn-set .sn-curve input[type=range]{width:100%;min-width:24px;flex:1 1 auto;height:12px}
   #page-stickynotes .sn-set .sn-curve b{flex:0 0 auto;min-width:36px;font-size:10.5px;text-align:right;padding-right:2px}
@@ -3089,6 +3118,16 @@ body.ll-talk #llAiMcpBtn{opacity:.4}
 .mdx-q2{font-size:16px;font-weight:700;margin-bottom:8px}
 .llai-sk .agtabs{display:flex;flex-wrap:wrap;gap:3px 10px;max-height:110px;overflow-y:auto;margin:3px 0;font-size:11.5px}.llai-sk .agtabs label{white-space:nowrap}.llai-sk .agtabs input{width:auto;margin:0 3px 0 0}.llai-sk .row.sel{border-color:var(--accent)}
 body.ll-mchat-min .llai-mchat{display:none!important}
+</style>
+<style id="sync-btn-grid">
+/* Sync buttons: six equal buttons in an even grid (3 x 2 on desktop, 2 x 3 on phones); the status line sits under them */
+#set-sync .sync-r1{display:grid!important;gap:8px!important;align-items:stretch!important}
+#set-sync .sync-r1>.btn{grid-column:auto!important;width:100%;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding:8px 10px;margin:0}
+#set-sync .sync-r1>#syncStatus{grid-column:1/-1;display:flex;align-items:center;font-size:12px;line-height:1.3;min-height:0;padding:2px 2px 0}
+#set-sync #syncStatus:empty{display:none!important}
+@media (min-width:1000px){ #set-sync .sync-r1{grid-template-columns:repeat(3,minmax(0,1fr))!important} }
+@media (max-width:999px){ #set-sync .sync-r1{grid-template-columns:repeat(2,minmax(0,1fr))!important} #set-sync .sync-r1>.btn{min-height:44px} }
+@media (max-width:360px){ #set-sync .sync-r1{grid-template-columns:1fr!important} }
 </style>
 </head>
 <body>
@@ -4233,6 +4272,18 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <div class="section-title">📝 Notes</div>
       <div class="section-subtitle">Your sticky notes board</div>
     </div>
+    <div class="sn-filter" id="snFilter">
+      <button class="sn-chip" data-f="all" onclick="setStickyFilter('all')">All <span id="snC-all"></span></button>
+      <button class="sn-chip" data-f="5" onclick="setStickyFilter('5')">5★ <span id="snC-5"></span></button>
+      <button class="sn-chip" data-f="4" onclick="setStickyFilter('4')">4★ <span id="snC-4"></span></button>
+      <button class="sn-chip" data-f="3" onclick="setStickyFilter('3')">3★ <span id="snC-3"></span></button>
+      <button class="sn-chip" data-f="2" onclick="setStickyFilter('2')">2★ <span id="snC-2"></span></button>
+      <button class="sn-chip" data-f="1" onclick="setStickyFilter('1')">1★ <span id="snC-1"></span></button>
+      <button class="sn-chip" data-f="0" onclick="setStickyFilter('0')">☆ Unrated <span id="snC-0"></span></button>
+      <select id="snSort" onchange="setStickySort(this.value)" title="Sort notes" aria-label="Sort notes">
+        <option value="new">Newest first</option><option value="old">Oldest first</option><option value="high">Highest rated first</option><option value="low">Lowest rated first</option>
+      </select>
+    </div>
     <div class="sn-tools" style="display:flex;gap:8px;flex-wrap:wrap;">
       <div class="sn-set">
         <label class="sn-curve" title="Adjust the corner / edge curve of all notes"><span class="sn-lb"><span class="sn-lt">Curve</span></span><input type="range" id="stickyCurve" min="0" max="32" step="1" value="4" oninput="setStickyCurve(this.value)" aria-label="Note corner curve"><b id="stickyCurveVal">4px</b></label>
@@ -4496,6 +4547,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
       <button class="btn btn-ghost" onclick="syncAudit()">🔍 Verify data</button>
+      <button class="btn btn-ghost" onclick="syncShowLog()" title="What each sync sent and received">📊 Sync log</button>
       <button class="btn btn-ghost" onclick="syncCopyLink()" title="Open this link once on another device to connect it automatically">📲 Copy setup link</button>
       <button class="btn btn-ghost" onclick="syncDisconnect()">Disconnect</button>
       <span id="syncStatus" style="font-size:12px;color:var(--text2);"></span>
@@ -8110,7 +8162,12 @@ function bkMergeArray(key, incoming) {
       map.set(it.id, Object.assign({}, ex, it, { completions: Object.assign({}, ex.completions || {}, it.completions || {}) }));
     } else map.set(it.id, it);
   });
-  return [...map.values()];
+  let out = [...map.values()];
+  if (SYNC_ARR.includes(key) && !LL_NODUP.has(key)) {          // a backup must not add a second copy of something already here under another id
+    if (key === 'tasks') out = llDedupeInstances(out);
+    out = llDropClones(out, cur, incoming, key === 'tasks');
+  }
+  return out;
 }
 function importBackup(e) {
   const file = e.target.files[0];
@@ -8286,12 +8343,54 @@ function addYears(dateStr, n) {
 // isRepeatDate and syncRepeatTasks handle all repeat logic below
 
 // Called on app load + on tab switch: create ALL missing repeat instances from start up to today
+/* ═══ DUPLICATE GUARD (Sheet sync + JSON import) ═══
+   1) A repeating task makes ONE copy per day. Each device used to create its own copy with a random id, so after a sync or an import the same day showed twice.
+      Copies now get a fixed id (template + date) and any extra copy of the same template + day is removed (a ticked one is kept).
+   2) Items that two sides created separately (different ids, identical content) are kept only as many times as the busier side had them,
+      so two real identical entries (two coffees) survive, but a clone made by a sync or an import does not. */
+const LL_NODUP = new Set(['actlog', 'reminders', 'motivationQuotes', 'habits']);
+function llStable(v) { return JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => (o[y] = x[y], o), {}) : x); }
+function llContentKey(x) { const c = Object.assign({}, x); ['id', 'createdAt', 'updatedAt', 'created', '_m', 'rot', 'w', 'h'].forEach(k => delete c[k]); return llStable(c); }
+function llDedupeInstances(arr) {
+  const seen = new Map(), out = []; let n = 0;
+  (arr || []).forEach(t => {
+    if (!t || !t.repeatInstanceOf) { out.push(t); return; }
+    const k = t.repeatInstanceOf + '|' + t.date, i = seen.get(k);
+    if (i === undefined) { seen.set(k, out.length); out.push(t); return; }
+    n++; if (t.done && !out[i].done) out[i] = t;              // keep the ticked copy
+  });
+  out._removed = n; return out;
+}
+function llDropClones(merged, a, b, skipInstances) {
+  const cnt = arr => { const m = new Map(); (arr || []).forEach(x => { if (x && typeof x === 'object') { const k = llContentKey(x); m.set(k, (m.get(k) || 0) + 1); } }); return m; };
+  const ca = cnt(a), cb = cnt(b), ida = new Set((a || []).map(x => x && x.id)), idb = new Set((b || []).map(x => x && x.id)), groups = new Map();
+  (merged || []).forEach((x, i) => { if (!x || typeof x !== 'object' || (skipInstances && x.repeatInstanceOf)) return; const k = llContentKey(x); (groups.get(k) || groups.set(k, []).get(k)).push(i); });
+  const drop = new Set();
+  groups.forEach((idx, k) => {
+    const allowed = Math.max(ca.get(k) || 0, cb.get(k) || 0); if (idx.length <= allowed) return;
+    idx.slice().sort((i, j) => ((ida.has(merged[j].id) && idb.has(merged[j].id)) - (ida.has(merged[i].id) && idb.has(merged[i].id))) || String(merged[i].createdAt || merged[i].id).localeCompare(String(merged[j].createdAt || merged[j].id)))
+      .slice(allowed).forEach(i => drop.add(i));
+  });
+  const out = (merged || []).filter((x, i) => !drop.has(i)); out._removed = drop.size; return out;
+}
+function llDedupeMerged(out, a, b) {          // a, b = the two sides (each a data object); fixes `out` in place, returns how many were removed
+  let n = 0;
+  Object.keys(out).forEach(k => {
+    if (k.charAt(0) === '_' || LL_NODUP.has(k) || !Array.isArray(out[k]) || !(a && Array.isArray(a[k])) && !(b && Array.isArray(b[k]))) return;
+    if (!SYNC_ARR.includes(k)) return;
+    let l = out[k];
+    if (k === 'tasks') { l = llDedupeInstances(l); n += l._removed; }
+    l = llDropClones(l, a && a[k], b && b[k], k === 'tasks'); n += l._removed; out[k] = l;
+  });
+  return n;
+}
 function syncRepeatTasks() {
   const today = new Date().toISOString().slice(0,10);
   // Safety: never backfill more than 365 days ago
   const earliest = (() => { const d = new Date(); d.setDate(d.getDate()-365); return d.toISOString().slice(0,10); })();
-  const tasks = DB.get('tasks');
+  let tasks = DB.get('tasks');
   let changed = false;
+  { const d = llDedupeInstances(tasks); if (d._removed) { tasks = d; changed = true; try { showToast('🧹 Removed ' + d._removed + ' duplicate repeat task(s)'); } catch (e) {} } }
 
   const templates = tasks.filter(t => t.repeat && t.repeat !== 'none' && !t.repeatInstanceOf);
 
@@ -8303,7 +8402,7 @@ function syncRepeatTasks() {
         const exists = tasks.find(t => t.repeatInstanceOf === tmpl.id && t.date === cursor);
         if (!exists) {
           tasks.push({
-            id: DB.id(),
+            id: 'rp_' + tmpl.id + '_' + cursor,      // fixed id: two devices make the SAME copy, so a sync merges them instead of doubling
             title: tmpl.title,
             desc: tmpl.desc || '',
             type: tmpl.type,
@@ -10490,10 +10589,30 @@ function resetStickySize(id) {
   document.querySelectorAll('#stickyBoard .sticky-note').forEach(el => { if (!id || el.dataset.id === id) { el.style.width = ''; el.style.height = ''; el.classList.remove('sized'); } });
   if (typeof toast === 'function') toast(n ? '↺ Size reset' : 'Already default size');
 }
+function _snPref(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+function setStickyFilter(f) { try { localStorage.setItem('lo_sn_filter', f); } catch (e) {} renderStickyNotes(); }
+function setStickySort(v) { try { localStorage.setItem('lo_sn_sort', v); } catch (e) {} renderStickyNotes(); }
+function stickyRating(n) { return Math.max(0, Math.min(5, Number(n.rating) || (n.star ? 1 : 0))); }   // old single-star notes count as 1 star
+function setStickyRating(id, v) {
+  const ns = getStickyNotes(), n = ns.find(x => x.id === id); if (!n) return;
+  n.rating = (stickyRating(n) === v) ? 0 : v;        // tapping your current rating clears it
+  delete n.star; saveStickyNotes(ns); renderStickyNotes();
+}
 function renderStickyNotes() {
   const board = document.getElementById('stickyBoard');
   if (!board) return;
-  const notes = getStickyNotes();
+  const all = getStickyNotes();
+  const fl = _snPref('lo_sn_filter', 'all'), so = _snPref('lo_sn_sort', 'new');
+  const cnt = { all: all.length, 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }; all.forEach(n => cnt[stickyRating(n)]++);
+  document.querySelectorAll('#snFilter .sn-chip').forEach(b => b.classList.toggle('active', b.dataset.f === fl));
+  Object.keys(cnt).forEach(k => { const e = document.getElementById('snC-' + k); if (e) e.textContent = cnt[k]; });
+  const sel = document.getElementById('snSort'); if (sel) sel.value = so;
+  const bar = document.getElementById('snFilter'); if (bar) bar.style.display = all.length ? '' : 'none';
+  let notes = all.filter(n => fl === 'all' ? true : stickyRating(n) === Number(fl));
+  if (so === 'old') notes = notes.slice().reverse();
+  else if (so === 'high') notes = notes.slice().sort((a, b) => stickyRating(b) - stickyRating(a));   // stable: newest first inside each rating
+  else if (so === 'low') notes = notes.slice().sort((a, b) => stickyRating(a) - stickyRating(b));
+  if (all.length && !notes.length) { board.innerHTML = '<div class="sn-none">' + (fl === '0' ? 'Every note has a rating.' : 'No ' + fl + '★ notes yet. Tap the stars at the bottom of a note to rate it.') + '</div>'; return; }
   if (!notes.length) {
     board.innerHTML = `<div class="sticky-add-empty" onclick="addStickyNote()">
       <div style="font-size:32px;">📝</div>
@@ -10524,7 +10643,7 @@ function renderStickyNotes() {
       <div class="sticky-color-bar">
         ${STICKY_COLORS.map(c => `<div class="sticky-color-dot ${c.bg===n.color?'active':''}" style="background:${c.bg};" onclick="changeStickyColor('${n.id}','${c.bg}')" title="${c.name}"></div>`).join('')}
       </div>
-      <div class="sticky-note-footer">${n.created || ''}</div>
+      <div class="sticky-note-footer"><span>${n.created || ''}</span><span class="sticky-stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(i => `<button class="sticky-star ${stickyRating(n) >= i ? 'on' : ''}" onclick="setStickyRating('${n.id}',${i})" title="${i} star${i > 1 ? 's' : ''}${stickyRating(n) === i ? ' (tap to clear)' : ''}" aria-label="${i} star">${stickyRating(n) >= i ? '★' : '☆'}</button>`).join('')}</span></div>
     </div>`;
   }).join('');
 }
@@ -12058,7 +12177,7 @@ safe('sort', () => {
   const swDone = ids => { reorderStore('strengths', ids); try { renderStrengths(); } catch (e) { console.error(e); } };
   ['sw-strengths-list', 'sw-weaknesses-list', 'sw-all-list'].forEach(id => sortable($(id), { item: '.sw-item', done: swDone }));
   sortable($('reminderList'), { item: '[data-id]', done: ids => reorderStore('reminders', ids) });
-  sortable($('stickyBoard'), { item: '.sticky-note', delay: 500, deny: t => !!t.closest('textarea'), done: ids => { const notes = getStickyNotes(), map = {}; notes.forEach(n => map[n.id] = n); if (ids.length !== notes.length) return; saveStickyNotes(ids.map(i => map[i]).filter(Boolean)); toast('✅ Order saved'); } });
+  sortable($('stickyBoard'), { item: '.sticky-note', delay: 500, deny: t => !!t.closest('textarea'), done: ids => { const notes = getStickyNotes(), map = {}; notes.forEach(n => map[n.id] = n); if (ids.length !== notes.length || _snPref('lo_sn_filter', 'all') !== 'all' || _snPref('lo_sn_sort', 'new') !== 'new') { toast('Drag to reorder works with All + Newest first'); renderStickyNotes(); return; } saveStickyNotes(ids.map(i => map[i]).filter(Boolean)); toast('✅ Order saved'); } });
 });
 
 /* ---------- 5b. MARKET SUB-TABS: created / last modified / edit count details (ℹ️) ---------- */
@@ -12998,12 +13117,13 @@ function netUI() {
   const b = document.getElementById('netBadge'), bar = document.getElementById('offlineBar');
   if (b) {
     b.className = 'net-pill ' + (up ? 'on' : 'off');
-    b.innerHTML = '<span class="nd"></span><span class="nt">' + (up ? (pend ? '🟢 Online · ⬆ uploading' : '🟢 Online') : ('📴 Offline mode' + (pend ? ' · saved on device' : ''))) + '</span>';
+    const wn = (pend && window.RS) ? RS.pending() : 0;
+    b.innerHTML = '<span class="nd"></span><span class="nt">' + (up ? (pend ? '🟢 Online · ⬆ uploading' + (wn ? ' ' + wn : '') : '🟢 Online') : ('📴 Offline mode' + (pend ? ' · ' + (wn || '') + ' saved on device' : ''))) + '</span>';
   }
   if (bar) {
     bar.style.display = up ? 'none' : 'block';
     bar.textContent = SYNC.on()
-      ? '📴 Offline mode: keep working. Changes are saved on this device and upload to your Google Sheet automatically when the internet is back.'
+      ? '📴 Offline mode: keep working. ' + (pend && window.RS ? RS.pending() + ' edit(s) waiting. ' : '') + 'Only the records you changed upload to your Google Sheet automatically when the internet is back, and changes from your other devices are merged in.'
       : '📴 Offline mode: changes are saved on this device only (Google Sheet sync is not linked).';
   }
 }
@@ -13179,15 +13299,15 @@ async function syncCall(method, payload) {
   if (method === 'GET') {
     r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(30000) });   // timeout: a dropped connection must not leave a request hanging and block the next sync
   } else {
-    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)), signal: AbortSignal.timeout(60000) });
+    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)), signal: AbortSignal.timeout(150000) });
   }
-  } catch (e) { NET.fail = true; netUI(); throw new Error('No internet connection'); }
+  } catch (e) { if (e && e.name === 'TimeoutError') throw new Error('Google took too long to answer (over 150 s). It will retry; already-saved records are not sent twice.'); NET.fail = true; netUI(); throw new Error('No internet connection'); }
   NET.fail = false; netUI();
   txt = await r.text();
   let j; try { j = JSON.parse(txt); } catch (e) {
     throw new Error('Script did not return JSON. Check Web App URL & deploy as "Anyone" access (New version).');
   }
-  if (!j.ok) throw new Error(j.error || 'unknown script error');
+  if (!j.ok) { const e = new Error(j.error || 'unknown script error'); e.v = j.v; throw e; }
   if (j.data && j.data._enc) j.data = await ENC.dec(j.data);       // encrypted Sheet: decrypt here (needs your passphrase)
   return j;
 }
@@ -13262,20 +13382,91 @@ function syncLiveRefresh(quiet) {
 }
 function syncOpt(k, d) { try { const o = JSON.parse(localStorage.getItem('lo_notif') || '{}'); return o[k] === undefined ? d : !!o[k]; } catch (e) { return d; } }
 function syncReload() { syncLiveRefresh(); }
-async function syncAudit() {
+/* Verify result window: aligned table, red ✕ for groups that differ (shown first), green ✓ for matching ones */
+function syncAuditShow(rows, diff, loose) {
+  const E = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const old = document.getElementById('auditBox'); if (old) old.remove();
+  const bad = rows.filter(r => !r.same), good = rows.filter(r => r.same);
+  const row = r => '<tr class="' + (r.same ? 'ok' : 'bad') + '"><td class="ic">' + (r.same ? '✓' : '✕') + '</td><td class="nm">' + E(r.k) + (r.note ? '<small>' + E(r.note) + '</small>' : '') + '</td><td class="n">' + E(r.d) + '</td><td class="n">' + E(r.s) + '</td></tr>';
+  const box = document.createElement('div'); box.id = 'auditBox';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML = '<style>#auditBox .ab{background:var(--bg2,#10131a);color:var(--text,#e2e8f0);border:1px solid var(--border,#252d3d);border-radius:14px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}' +
+    '#auditBox .hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border,#252d3d);font-weight:700}#auditBox .hd span{flex:1}' +
+    '#auditBox .x{background:none;border:0;color:var(--text2,#8a96aa);font-size:22px;line-height:1;cursor:pointer;padding:2px 8px;border-radius:8px}#auditBox .x:hover{background:var(--bg4,#1e2533);color:#fff}' +
+    '#auditBox .sm{margin:12px 16px 4px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600}#auditBox .sm.g{background:rgba(34,197,94,.12);color:#4ade80}#auditBox .sm.r{background:rgba(239,68,68,.12);color:#f87171}' +
+    '#auditBox .bd{overflow:auto;padding:4px 16px 8px}#auditBox table{color:inherit;font-family:inherit;width:100%;border-collapse:collapse;font-size:13px}' +
+    '#auditBox th{position:sticky;top:0;background:var(--bg2,#10131a);text-align:right;color:var(--text2,#8a96aa);font-size:11px;font-weight:600;padding:8px 6px;text-transform:uppercase;letter-spacing:.4px}#auditBox th:nth-child(-n+2){text-align:left}' +
+    '#auditBox td{color:var(--text,#e2e8f0);padding:6px;border-top:1px solid var(--border,#252d3d);vertical-align:top}#auditBox td.n{text-align:right;font-variant-numeric:tabular-nums;width:64px}#auditBox td.ic{width:26px;font-weight:800;text-align:center}' +
+    '#auditBox tr.ok td.ic{color:#22c55e}#auditBox tr.bad td.ic{color:#ef4444}#auditBox tr.bad{background:rgba(239,68,68,.08)}#auditBox td.nm small{display:block;color:#f87171;font-size:11px;margin-top:2px}' +
+    '#auditBox .lo{margin:6px 16px 0;font-size:12px;color:var(--text2,#8a96aa)}#auditBox .ft{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--border,#252d3d)}</style>' +
+    '<div class="ab" role="dialog" aria-label="Device and Google Sheet comparison"><div class="hd"><span>Device ↔ Google Sheet</span><button class="x" title="Close" aria-label="Close">✕</button></div>' +
+    (diff ? '<div class="sm r">✕ ' + diff + ' of ' + rows.length + ' item group(s) differ: unsent edits here, or newer edits on your other device. Press Sync Now, then Verify again.</div>'
+          : '<div class="sm g">✓ All ' + rows.length + ' groups match. Everything on this device is in the Sheet.</div>') +
+    '<div class="bd"><table><thead><tr><th></th><th>Item</th><th>Device</th><th>Sheet</th></tr></thead><tbody>' + bad.map(row).join('') + good.map(row).join('') + '</tbody></table></div>' +
+    (loose.length ? '<div class="lo">Stored on this device but not synced (view settings only): ' + E(loose.join(', ')) + '</div>' : '') +
+    '<div class="ft">' + (diff ? '<button class="btn btn-primary" data-a="sync">Sync Now</button>' : '') + '<button class="btn" data-a="close">Close</button></div></div>';
+  const close = () => { box.remove(); document.removeEventListener('keydown', esc); };
+  const esc = ev => { if (ev.key === 'Escape') close(); };
+  box.addEventListener('click', ev => { const a = ev.target.closest('[data-a],.x'); if (ev.target === box || (a && (a.classList.contains('x') || a.dataset.a === 'close'))) close(); else if (a && a.dataset.a === 'sync') { close(); syncCheck(true); } });
+  document.addEventListener('keydown', esc); document.body.appendChild(box);
+}
+function syncShowLog() {
+  const E = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let h = []; try { h = JSON.parse(localStorage.getItem('losync_hist') || '[]'); } catch (e) {}
+  h = h.filter(r => r && (r.sent || r.got));   // only syncs that really sent or received records (empty checks are ignored)
+  const kb = n => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+  const old = document.getElementById('auditBox'); if (old) old.remove();
+  const tot = h.reduce((a, r) => (a.s += r.sent, a.g += r.got, a.u += r.up, a.d += r.down, a), { s: 0, g: 0, u: 0, d: 0 });
+  const rows = h.map(r => '<tr><td class="nm">' + E(new Date(r.t).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })) + '</td><td class="n">' + r.sent + '</td><td class="n">' + r.got + '</td><td class="n">' + kb(r.up) + '</td><td class="n">' + kb(r.down) + '</td></tr>').join('');
+  const box = document.createElement('div'); box.id = 'auditBox';
+  box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML = '<style>#auditBox .ab{background:var(--bg2,#10131a);color:var(--text,#e2e8f0);border:1px solid var(--border,#252d3d);border-radius:14px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column}#auditBox .hd{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border,#252d3d);font-weight:700}#auditBox .hd span{flex:1}#auditBox .x{background:none;border:0;color:var(--text2,#8a96aa);font-size:22px;cursor:pointer}#auditBox .sm{margin:12px 16px 4px;padding:10px 12px;border-radius:10px;font-size:13px;background:rgba(34,197,94,.12);color:#4ade80}#auditBox .bd{overflow:auto;padding:4px 16px 12px}#auditBox table{color:inherit;width:100%;border-collapse:collapse;font-size:12.5px}#auditBox th{text-align:right;color:var(--text2,#8a96aa);font-size:10.5px;text-transform:uppercase;padding:8px 6px;position:sticky;top:0;background:var(--bg2,#10131a)}#auditBox th:first-child{text-align:left}#auditBox td{padding:5px 6px;border-top:1px solid var(--border,#252d3d);color:var(--text,#e2e8f0)}#auditBox td.n{text-align:right;font-variant-numeric:tabular-nums}</style>' +
+    '<div class="ab"><div class="hd"><span>📊 What each sync sent and received</span><button class="x" aria-label="Close">✕</button></div>' +
+    '<div class="sm">Only changed records travel. Last ' + h.length + ' syncs: ⬆ ' + tot.s + ' records (' + kb(tot.u) + ') sent · ⬇ ' + tot.g + ' records (' + kb(tot.d) + ') received.</div>' +
+    '<div class="bd">' + (h.length ? '<table><thead><tr><th>When</th><th>⬆ Sent</th><th>⬇ Got</th><th>Up</th><th>Down</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p style="color:var(--text2);padding:14px 0">No syncs recorded yet.</p>') + '</div></div>';
+  box.addEventListener('click', ev => { if (ev.target === box || ev.target.closest('.x')) box.remove(); });
+  document.body.appendChild(box);
+}
+async function syncAudit(again) {
   if (!SYNC.on()) { alert('Connect Google Sheet sync first (Settings).'); return; }
   try {
     syncStatus('🔍 Verifying…'); X.probe();
     const j = await syncCall('GET', { since: 0 }), r = j && j.data;
-    if (!r || r._wiped) { alert('The Sheet has no data yet. Press Sync Now first.'); syncStatus('✅ Ready'); return; }
+    if (!r || r._wiped || (r._migrated && !syncCountIn(r))) {
+      syncStatus('✅ Ready');
+      if (!again && syncLocalCount() > 0 && confirm('The Google Sheet has no records yet (Life_Ledger_Rows tab is empty, e.g. after a wipe).\n\nNote: the Life_Ledger_Data tab only holds a small marker. Your data is stored one record per row in Life_Ledger_Rows.\n\nUpload this device now and then verify?\n(OK = upload and verify, Cancel = do nothing)')) {
+        localStorage.removeItem('losync_hold');             // the user asked for it: resume a paused sync
+        const idle = async ms => { const t0 = Date.now(); while ((SYNC.busy || SYNC.checking || SYNC.wiping) && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 400)); };
+        syncStatus('⏳ Uploading this device…');
+        await idle(60000);                                  // a sync already running must finish first, otherwise syncCheck returns at once and nothing is uploaded yet
+        await syncCheck(true);
+        await idle(60000);                                  // wait for the upload itself
+        try { if (RS.pending(true) > 0) { await syncCheck(true); await idle(60000); } } catch (e) {}   // anything still unsent: one more round
+        return syncAudit(true);
+      }
+      if (again) alert('The Sheet is still empty after uploading.\n\nReason: ' + (SYNC.lastErr || (document.getElementById('syncStatus') || {}).textContent || 'unknown') + '\n\nCheck the Apps Script version (v8) and the Web App URL.');
+      else if (!syncLocalCount()) alert('Neither the Sheet nor this device has data yet.');
+      return;
+    }
     const l = syncCollect(), st = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => (o[y] = x[y], o), {}) : x);
     const cnt = v => Array.isArray(v) ? v.length : (v && typeof v === 'object') ? Object.keys(v).length : (v == null ? 0 : 1);
     const rows = []; let diff = 0;
-    SYNC_ARR.concat(SYNC_OBJ, Object.keys(X.arrays), ['uiPrefs', 'lifeos_stickynotes']).forEach(k => { const same = st(l[k]) === st(r[k]); if (!same) diff++; rows.push((same ? '✅ ' : '⚠️ ') + k + ' · device ' + cnt(l[k]) + ' · sheet ' + cnt(r[k])); });
+    const idMap = v => { const m = new Map(); (Array.isArray(v) ? v : []).forEach(x => { if (x && x.id != null) m.set(String(x.id), st(x)); }); return m; };
+    SYNC_ARR.concat(SYNC_OBJ, Object.keys(X.arrays), ['uiPrefs', 'lifeos_stickynotes']).forEach(k => {
+      const emp = v => v == null || (Array.isArray(v) ? !v.length : (typeof v === 'object' && !Object.keys(v).length));   // nothing / [] / {} all mean "empty"
+      const logOk = k === 'actlog' && Array.isArray(l[k]) && Array.isArray(r[k]) && (() => { const lm = idMap(l[k]), rm = idMap(r[k]); for (const [id, v] of lm) if (rm.get(id) !== v) return false; return true; })();   // the device keeps only the newest 150 log entries, the Sheet keeps older ones too: fine as long as every entry here is in the Sheet
+      const same = (emp(l[k]) && emp(r[k])) || logOk || st(l[k]) === st(r[k]); if (!same) diff++;
+      let note = '';
+      if (!same && Array.isArray(l[k]) && Array.isArray(r[k])) {                    // say exactly what is missing where
+        const lm = idMap(l[k]), rm = idMap(r[k]); let onlyL = 0, onlyR = 0, chg = 0;
+        lm.forEach((v, id) => { if (!rm.has(id)) onlyL++; else if (rm.get(id) !== v) chg++; }); rm.forEach((v, id) => { if (!lm.has(id)) onlyR++; });
+        note = [onlyL ? onlyL + ' only on this device (not uploaded)' : '', onlyR ? onlyR + ' only in Sheet (not downloaded)' : '', chg ? chg + ' edited differently' : ''].filter(Boolean).join(' · ');
+      } else if (!same) note = 'values differ';
+      rows.push({ k: k, same: same, d: cnt(l[k]), s: cnt(r[k]), note: note });
+    });
     const known = new Set(SYNC_ARR.concat(SYNC_OBJ).map(k => 'lifeos2_' + k).concat(SYNC_GLB, ['lifeos_stickynotes', 'losync_tomb']));
     const loose = LSX.keys().filter(k => /^lifeos/.test(k) && !known.has(k) && !X.device.includes(k) && !X.prefs.includes(k));
-    alert('Device ↔ Google Sheet\n\n' + rows.join('\n') + '\n\n' + (diff ? '⚠️ ' + diff + ' item group(s) differ: unsent edits here, or newer edits on your other device. Press Sync Now, then Verify again.' : '✅ Everything on this device is in the Sheet.') +
-      (loose.length ? '\n\nStored on this device but NOT synced (view settings only):\n' + loose.join(', ') : ''));
+    syncAuditShow(rows, diff, loose);
     syncStatus('✅ Verified');
   } catch (e) { alert('Verify failed: ' + (e.message || e)); syncStatus('⚠️ Verify failed'); }
 }
@@ -13445,30 +13636,7 @@ function logOpen(id) {
 async function syncPush(pre) {
   if (!SYNC.on() || SYNC.busy || SYNC.hold()) return false;
   if (!netOnline()) { syncStatus('📴 Offline: saved on this device, will upload when online'); return false; }
-  SYNC.busy = true; const e0 = SYNC.edits; let ok = false, merged = null, needReload = false;
-  try {
-    syncStatus('⏳ Uploading…');
-    // never overwrite what another device uploaded meanwhile: merge first (no questions asked)
-    const j = pre || await syncCall('GET', { since: SYNC.last() });
-    let payload = syncCollect();
-    if (!j.unchanged && j.data && !j.data._wiped && syncCountIn(j.data) > 0) { merged = syncMerge(syncPrepare(j.data)); merged._synced = new Date().toISOString(); payload = merged; }
-    const r = await syncCall('POST', { data: payload });
-    if (merged && SYNC.edits === e0) { syncApply(merged); needReload = true; }
-    if (!merged || SYNC.edits === e0) localStorage.setItem('losync_last', r.updatedAt);
-    else localStorage.setItem('losync_last', j.updatedAt || '0');   // edited while uploading: next push merges again
-    if (SYNC.edits === e0) localStorage.removeItem('losync_dirty');
-    syncStatus('✅ Synced ' + new Date().toLocaleTimeString());
-    ok = true;
-  } catch (err) {
-    if (err.message === 'No internet connection') syncStatus('📴 Offline: saved on this device, will upload when online');
-    else syncStatus('⚠️ Sync failed: ' + err.message + ' — will retry');
-    clearTimeout(SYNC.retry); SYNC.retry = setTimeout(syncPush, 15000);
-  } finally {
-    SYNC.busy = false;
-    if (SYNC.edits !== e0) setTimeout(syncPush, 1000);
-  }
-  if (needReload) syncReloadWhenIdle();
-  return ok;
+  return syncRun('push', false, false);
 }
 function syncReloadWhenIdle() {
   if (!syncUserBusy()) syncLiveRefresh();
@@ -13487,37 +13655,7 @@ async function syncCheck0(manual, quiet) {
     localStorage.removeItem('losync_hold');      // manual Sync Now = resume
   }
   if (!netOnline()) { syncStatus('📴 Offline: saved on this device, will sync when online'); return; }
-  try {
-    if (!quiet) syncStatus('⏳ Checking…');
-    const j = await syncCall('GET', { since: SYNC.last() });
-    if (j.unchanged) {
-      if (SYNC.dirty()) return syncPush();
-      if (!quiet || /^(⏳|⚠️|📴)/.test((document.getElementById('syncStatus') || {}).textContent || '')) syncStatus('✅ Up to date'); if (manual) showToast('✅ Already up to date'); return;
-    }
-    if (!j.data) return syncPush(j);                      // sheet empty → upload local
-    if (j.data._wiped) {                                  // sheet was wiped elsewhere
-      if (syncLocalCount() > 0) {                         // keep this device's data and re-upload it (no question asked)
-        localStorage.setItem('losync_last', j.updatedAt); localStorage.setItem('losync_dirty', '1');
-        return syncPush();
-      }
-      SYNC.ready = false; syncApply(j.data);
-      localStorage.setItem('losync_last', j.updatedAt); localStorage.removeItem('losync_dirty');
-      return syncReload();
-    }
-    if (SYNC.dirty() && syncLocalCount() > 0) return syncPush(j);   // offline / unsent changes first: merge with Sheet + upload
-    if (syncUserBusy() && !manual) {                      // never reload while typing / popup open
-      syncStatus('⏳ Update waiting…'); clearTimeout(SYNC.defer); SYNC.defer = setTimeout(() => syncCheck(), 12000); return;
-    }
-    let data = syncPrepare(j.data), keep = false;
-    if (SYNC.dirty() && syncLocalCount() > 0) { data = syncMerge(data); keep = true; }   // both changed → merge automatically
-    SYNC.ready = false;
-    syncApply(data);
-    localStorage.setItem('losync_last', j.updatedAt);
-    if (keep) localStorage.setItem('losync_dirty', '1'); else localStorage.removeItem('losync_dirty');
-    syncReload();
-  } catch (err) {
-    syncStatus(err.message === 'No internet connection' ? '📴 Offline: saved on this device, will sync when online' : '⚠️ ' + err.message);
-  }
+  return syncRun('check', manual, quiet);       // one call: sends this device's changed records, receives the other devices' changed records
 }
 
 function syncConnect() {
@@ -13537,34 +13675,27 @@ function syncDisconnect() {
   syncStatus('Disconnected'); showToast('Sync disconnected (local data kept)');
 }
 
-// Import from Sheet: copy the Sheet's data into this device's localStorage
+// Import from Sheet: copy the Sheet's records into this device
 async function syncImportFromSheet() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first (enter URL + token, then Save & Connect).');
   if (SYNC.busy) return showToast('Sync in progress, try again in a moment');
   SYNC.busy = true;
   try {
     syncStatus('⏳ Downloading…');
-    const j = await syncCall('GET', { since: 0 });
-    let d = j.data, src = 'Sheet data', count = syncCountIn(d);
-    if (!count) {
-      // LifeOS_Data empty / wiped marker -> try to rebuild from the View_ tabs
-      if ((j.v || 0) < 4) {
-        syncStatus('⚠️ Apps Script is old');
-        return alert('The main data tab is empty, and your Apps Script is an old version that cannot read the View_ tabs.\n\nPaste the new Code.gs → Deploy → Manage deployments → ✏️ Edit → Version: "New version" → Deploy, then try again.');
-      }
-      syncStatus('⏳ Reading View_ tabs…');
-      const r = await syncCall('GET', { since: 0, action: 'views' });
-      d = r.data; count = syncCountIn(d); src = 'View_ tabs (rebuilt)';
+    const f = await RS.rowsFull();
+    if (f.rows.length) {
+      SYNC.ready = false; syncApply(syncPrepare(await RS.rowsToData(f.rows)));
+      RS.adopt(f); localStorage.removeItem('losync_hold'); localStorage.removeItem('losync_dirty');
+      showToast('✅ Imported ' + f.rows.length + ' records into this device');
+    } else {                                                           // nothing in the record rows: try the old data tab, then the View_ tabs
+      let j = await syncCall('GET', { since: 0, legacy: 1 }), d = j.data, count = syncCountIn(d);
+      if (!count) { syncStatus('⏳ Reading View_ tabs…'); const r = await syncCall('GET', { since: 0, action: 'views' }); d = r.data; count = syncCountIn(d); }
+      if (!count) { syncStatus('Sheet has no records'); return alert('The Google Sheet has no records. Nothing imported — your device data is untouched.\n\nTip: use “Load Backups” to restore a backup tab.'); }
+      SYNC.ready = false; syncApply(syncPrepare(d));
+      RS.save({ sig: {}, rev: 0, ep: '' }); localStorage.removeItem('losync_hold'); localStorage.setItem('losync_dirty', '1');   // next sync uploads these records into the new layout
+      showToast('✅ Imported ' + count + ' records into this device');
     }
-    if (!count) { syncStatus('Sheet has no records'); return alert('The Google Sheet has no records (main tab and View_ tabs are empty). Nothing imported — your device data is untouched.\n\nTip: use “Load Backups” → “Restore Selected” if the Sheet was wiped.'); }
-    syncStatus('⏳ Importing…');
-    SYNC.ready = false;
-    syncApply(syncPrepare(d));
-    localStorage.removeItem('losync_hold');
-    localStorage.setItem('losync_last', j.updatedAt);
-    if (d._rebuilt) localStorage.setItem('losync_dirty', '1'); else localStorage.removeItem('losync_dirty');   // rebuilt data is re-uploaded after reload so the main tab is fixed too
-    showToast('✅ Imported ' + count + ' records into this device');
-    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Imported'); }, 300);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Imported'); if (SYNC.dirty()) syncPush(); }, 300);
   } catch (err) {
     syncStatus('⚠️ Import failed: ' + err.message); alert('Import failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -13574,19 +13705,18 @@ async function syncImportFromSheet() {
 async function syncWipeSheet() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first (enter URL + token, then Save & Connect).');
   if (SYNC.busy) return showToast('Sync in progress, try again in a moment');
-  if (!confirm('⚠️ Wipe the GOOGLE SHEET only?\n\n• All Sheet data (LifeOS_Data + View_ tabs) is cleared\n• A full backup tab is saved in the Sheet FIRST, so you can restore it\n• Data on THIS device is not touched\n• Auto-sync pauses until you click Sync Now\n\nContinue?')) return;
+  if (!confirm('⚠️ Wipe the GOOGLE SHEET only?\n\n• All Sheet records and View_ tabs are cleared\n• A full backup tab is saved in the Sheet FIRST, so you can restore it\n• Data on THIS device is not touched\n• Auto-sync pauses until you press Sync Now (that uploads this device again)\n\nContinue?')) return;
   SYNC.wiping = true;
   clearTimeout(SYNC.timer);
   try {
-    // safety: make sure the deployed script supports backups BEFORE deleting anything
     const pre = await syncCall('GET', { action: 'backups' });
-    if ((pre.v || 0) < 4 || !Array.isArray(pre.backups)) throw new Error('Apps Script is an OLD version (backup support needs v4)');
+    if ((pre.v || 0) < 8 || !Array.isArray(pre.backups)) throw new Error('Apps Script is an OLD version (delta sync needs v8)');
     syncStatus('⏳ Backing up & wiping Sheet…');
     const w = await syncCall('POST', { action: 'wipe' });
     if (!w.wiped) throw new Error('Wipe did not complete');
-    const g = await syncCall('GET', { since: 0 });
-    if (!g.data || !g.data._wiped || g.viewTabs > 0) throw new Error('Sheet still has data after wipe');
-    localStorage.setItem('losync_last', w.updatedAt);
+    const g = await RS.rowsFull();
+    if (g.rows.length) throw new Error('Sheet still has data after wipe');
+    RS.save({ sig: {}, rev: g.rev, ep: g.epoch });
     localStorage.setItem('losync_hold', '1');
     localStorage.setItem('losync_dirty', '1');       // Sync Now will re-upload this device if you want that
     syncStatus('⏸ Sheet wiped (backup saved). Auto-sync paused.');
@@ -13595,7 +13725,7 @@ async function syncWipeSheet() {
   } catch (err) {
     syncStatus('⚠️ Sheet wipe failed');
     alert('Google Sheet was NOT wiped.\n\nReason: ' + err.message +
-      '\n\nFix: open Apps Script → paste the new Code.gs → Deploy → Manage deployments → ✏️ Edit → Version: "New version" → Deploy. Then try again.');
+      '\n\nFix: open Apps Script → paste the new Code.gs (v8) → Deploy → Manage deployments → ✏️ Edit → Version: "New version" → Deploy. Then try again.');
   } finally {
     SYNC.wiping = false;
   }
@@ -13614,6 +13744,260 @@ async function syncLoadBackups(quiet) {
   } catch (err) { if (!quiet) alert('Could not load backups: ' + err.message); }
 }
 
+/* ═══════════ SHEET SYNC v8 · DELTA: only changed records travel, in both directions ═══════════
+   The Sheet keeps one row per record (tab Life_Ledger_Rows). This device remembers a fingerprint + revision of every record it has
+   synced ("sig"). A sync sends only records whose fingerprint changed (plus deletes) and receives only records other devices changed.
+   If both sides changed the same record, it is resolved here (habit ticks are merged, otherwise the newer edit wins, an edit beats a delete). */
+const RS = (() => {
+  const SIG = 'losync_sig3', REV = 'losync_rev', EP = 'losync_epoch', TAG = 'losync_tag', ENCS = 'losync_encs';
+  const XA = { aiChats: 'll_ai_conv', aiMemory: 'll_ai_mem', aiSkills: 'll_ai_skills', mcpServers: 'll_mcp_srv' };
+  const XO = ['aiSettings', 'uiPrefs'];
+  const NODEL = new Set(['actlog']);                       // the activity log is trimmed to 150 locally: trimming is never a delete
+  const BATCH = 1200000;                                   // characters per request (bulk: a few big requests instead of many small ones)
+  const BULK = 60;                                         // more changed records than this = bulk mode (big batches, parallel packing, progress shown)
+  /* the page you are on goes first: its records are sent first, and opening a page pulls fresh data for it */
+  const PAGE = { daily: ['tasks'], habits: ['habits'], learning: ['learnings'], trading: ['strategies', 'tradeStyles'], journal: ['trades'], psychology: ['reminders'], money: ['money'], diary: ['diary'],
+    goals: ['goals'], marketplan: ['marketPlans'], strengths: ['strengths'], stickynotes: ['stickynotes'], watchlist: ['watchlist'], knowledge: ['mktKnowledge', 'mktDetails'], styles: ['tradeStyles'],
+    checklists: ['checklists'], motivation: ['motivationQuotes'], log: ['actlog'] };
+  let lastPull = 0;
+  const hot = () => { const a = document.querySelector('.page.active'); return new Set(PAGE[a ? a.id.replace('page-', '') : ''] || []); };
+  function h53(str) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+  const hashOf = rec => h53(llStable(rec));
+  const stampOf = x => (x && (x.updatedAt || (x._m && x._m.u) || x.createdAt)) || '';
+  const keyOf = (k, x) => (k === 'reminders' || k === 'motivationQuotes') ? ((x.type || '') + '|' + (x.text || x.id || '')) : (x && x.id != null ? String(x.id) : 'h' + hashOf(x));
+  const tag = () => SYNC.url() + '|' + SYNC.token();
+
+  function load() {
+    let S = { sig: {}, rev: 0, ep: '' };
+    try {
+      if (localStorage.getItem(TAG) !== tag() || localStorage.getItem('losync_last') === '0') { localStorage.setItem(TAG, tag()); localStorage.setItem('losync_last', '1'); save(S); }
+      else S = { sig: JSON.parse(localStorage.getItem(SIG) || '{}') || {}, rev: Number(localStorage.getItem(REV)) || 0, ep: localStorage.getItem(EP) || '' };
+    } catch (e) {}
+    return S;
+  }
+  function save(S) { try { localStorage.setItem(SIG, JSON.stringify(S.sig)); localStorage.setItem(REV, String(S.rev)); localStorage.setItem(EP, S.ep || ''); localStorage.setItem('losync_last', String(S.rev || 1)); } catch (e) {} }
+
+  /* everything this device would sync, as {key -> {c, id, rec, u, h}} */
+  function localRecords() {
+    const d = window.syncCollect(), m = new Map();
+    const add = (c, id, rec, u) => { const key = c + '|' + id; if (!m.has(key)) m.set(key, { key: key, c: c, id: id, rec: rec, u: u || '', h: hashOf(rec) }); };
+    SYNC_ARR.forEach(k => (d[k] || []).forEach(x => { if (x && typeof x === 'object') add(k, keyOf(k, x), x, stampOf(x)); }));
+    (d.lifeos_stickynotes || []).forEach(x => { if (x && typeof x === 'object') add('stickynotes', keyOf('stickynotes', x), x, stampOf(x)); });
+    Object.keys(XA).forEach(k => (d[k] || []).forEach(x => { if (x && typeof x === 'object') add(k, keyOf(k, x), x, stampOf(x)); }));
+    SYNC_OBJ.concat(XO).forEach(k => { const v = d[k]; if (v && typeof v === 'object' && Object.keys(v).length) add('_o', k, v, ''); });
+    SYNC_GLB.forEach(k => { if (d[k] != null) add('_g', k, { v: d[k] }, ''); });
+    return m;
+  }
+  async function pack(rec) { return ENC.on() ? JSON.stringify(await ENC.enc(rec)) : JSON.stringify(rec); }
+  async function unpack(p) { const o = JSON.parse(p); return (o && o._enc) ? await ENC.dec(o) : o; }
+
+  /* write records received from the Sheet into this device (directly to storage: never counted as a local edit) */
+  function applyLocal(items) {
+    const by = {}; items.forEach(it => (by[it.row.c] = by[it.row.c] || []).push(it));
+    Object.keys(by).forEach(c => {
+      const list = by[c];
+      if (SYNC_ARR.includes(c) || c === 'stickynotes') {
+        const lsk = c === 'stickynotes' ? 'lifeos_stickynotes' : 'lifeos2_' + c;
+        let arr; try { arr = JSON.parse(localStorage.getItem(lsk) || '[]'); } catch (e) { arr = []; } if (!Array.isArray(arr)) arr = [];
+        const m = new Map(); arr.forEach((x, i) => { if (x && typeof x === 'object') m.set(keyOf(c, x), i); });
+        list.forEach(({ row, R }) => { const i = m.get(row.id);
+          if (R) { if (i === undefined) { if (c === 'stickynotes') { arr.unshift(R); m.forEach((v, k) => m.set(k, v + 1)); m.set(row.id, 0); } else { arr.push(R); m.set(row.id, arr.length - 1); } } else arr[i] = R; }
+          else if (i !== undefined) arr[i] = null; });
+        let out = arr.filter(Boolean);
+        if (c === 'actlog') out = out.sort((a, b) => a.ts < b.ts ? -1 : 1).slice(-150);
+        localStorage.setItem(lsk, JSON.stringify(out));
+        if (c === 'stickynotes') { try { LOG.notes = out; } catch (e) {} }
+      } else if (XA[c]) {
+        const cur = X.rd(XA[c], []); const arr = Array.isArray(cur) ? cur.slice() : [];
+        const idOf = x => x && (x.id != null ? String(x.id) : String(x.k));
+        list.forEach(({ row, R }) => { const i = arr.findIndex(x => idOf(x) === row.id); if (R) { if (i < 0) arr.push(R); else arr[i] = R; } else if (i >= 0) arr.splice(i, 1); });
+        X.apply({ [c]: arr }, true);
+      } else if (c === '_o') {
+        list.forEach(({ row, R }) => {
+          if (XO.includes(row.id)) { if (R) X.apply({ [row.id]: R }, true); }
+          else if (R) localStorage.setItem('lifeos2_' + row.id, JSON.stringify(R)); else localStorage.removeItem('lifeos2_' + row.id);
+        });
+      } else if (c === '_g') {
+        list.forEach(({ row, R }) => { if (R && R.v != null) localStorage.setItem(row.id, R.v); else localStorage.removeItem(row.id); });
+      }
+    });
+  }
+
+  /* records from the Sheet vs this device. Returns true when this device now needs to upload something (it won a conflict). */
+  async function mergeRemote(rows, S) {
+    let needsPush = false, pulled = 0, both = 0;
+    const loc = localRecords(), items = [];
+    for (const row of rows) {
+      const key = row.c + '|' + row.id, L = loc.get(key), s = S.sig[key];
+      const R = row.d ? null : await unpack(row.p), Rh = R ? hashOf(R) : null;
+      if (L && R && Rh === L.h) { S.sig[key] = [L.h, row.r]; continue; }          // already the same
+      if (!L && !R) { delete S.sig[key]; continue; }
+      const localChanged = L ? (!s || s[0] !== L.h) : (!!s && !NODEL.has(row.c));
+      if (!localChanged) { items.push({ row, R }); continue; }
+      if (!R) { if (L && L.u > (row.u || '')) { S.sig[key] = ['x', row.r]; needsPush = true; } else items.push({ row, R: null }); continue; }   // edited here, deleted there
+      if (!L) { items.push({ row, R }); continue; }                                  // deleted here, edited there: the edit wins (nothing is lost)
+      both++;                                                                        // the same record was edited on both sides while apart
+      if (row.c === 'habits' || row.c === '_o') {                                    // both changed: combine
+        const newer = L.u > (row.u || '') ? L.rec : R, other = newer === R ? L.rec : R;
+        const merged = row.c === 'habits' ? Object.assign({}, other, newer, { completions: Object.assign({}, other.completions, newer.completions) }) : Object.assign({}, L.rec, R);
+        items.push({ row, R: merged, Rh: Rh, dirty: hashOf(merged) !== Rh }); continue;
+      }
+      if (L.u > (row.u || '')) { S.sig[key] = [Rh, row.r]; needsPush = true; } else items.push({ row, R });   // newer edit wins, ties go to the Sheet
+    }
+    if (items.length) {
+      applyLocal(items); pulled = items.length;
+      const loc2 = localRecords();
+      items.forEach(it => { const key = it.row.c + '|' + it.row.id;
+        if (!it.R) { delete S.sig[key]; return; }
+        if (it.dirty) { S.sig[key] = [it.Rh, it.row.r]; needsPush = true; return; }
+        const L2 = loc2.get(key); S.sig[key] = [L2 ? L2.h : hashOf(it.R), it.row.r]; });
+    }
+    return { needsPush, pulled, both };
+  }
+
+  async function rowsToData(rows) {
+    const d = { _version: 2, _synced: new Date().toISOString() };
+    SYNC_ARR.forEach(k => d[k] = []); d.lifeos_stickynotes = []; Object.keys(XA).forEach(k => d[k] = []);
+    for (const r of rows) {
+      const R = await unpack(r.p);
+      if (r.c === '_o') d[r.id] = R; else if (r.c === '_g') d[r.id] = R && R.v;
+      else if (r.c === 'stickynotes') d.lifeos_stickynotes.push(R); else (d[r.c] = d[r.c] || []).push(R);
+    }
+    return d;
+  }
+  async function rowsFull() {
+    const j = await syncCall('POST', { action: 'rows_full' });
+    if ((j.v || 0) < 8) throw new Error('Apps Script is an old version. Paste the new Code.gs (v8) and Deploy > Manage deployments > Edit > New version.');
+    return j;
+  }
+  function adopt(j) {                                      // this device now equals the Sheet: remember every record as synced
+    const S = { sig: {}, rev: j.rev, ep: j.epoch }, loc = localRecords(), rm = new Map((j.rows || []).map(r => [r.c + '|' + r.id, r.r]));
+    loc.forEach(r => { if (rm.has(r.key)) S.sig[r.key] = [r.h, rm.get(r.key)]; });
+    save(S); return S;
+  }
+  async function fullRead() {                              // old-style {data} view, used by Verify, Backup check, Import
+    const j = await rowsFull();
+    if (!j.rows.length) return await legacyRead();
+    return { ok: true, v: j.v, updatedAt: j.rev, rev: j.rev, epoch: j.epoch, data: await rowsToData(j.rows) };
+  }
+  async function legacyRead() { return await syncCall('GET', { since: 0, legacy: 1 }); }
+
+  async function sync(opts) {
+    opts = opts || {};
+    const S = load(), res = { pushed: 0, pulled: 0, wiped: false, replaced: false, up: 0, down: 0, calls: 0 }; lastPull = Date.now();
+    let force = (localStorage.getItem(ENCS) || '') !== (ENC.on() ? '1' : '0') && Object.keys(S.sig).length > 0;   // encryption switched: send everything again in the new form
+    let migrated = false;
+    for (let round = 0; round < 6; round++) {
+      const loc = localRecords(), items = [], dels = [];
+      loc.forEach(r => { const s = S.sig[r.key]; if (force || !s || s[0] !== r.h) items.push({ r, br: s ? s[1] : 0 }); });
+      Object.keys(S.sig).forEach(key => { if (!loc.has(key) && !NODEL.has(key.slice(0, key.indexOf('|')))) dels.push(key); });
+      const known = Object.keys(S.sig).length;
+      if (dels.length >= 10 && dels.length > known / 2 && !opts.allowMassDelete) {            // safety net: an empty / broken local copy must not erase the Sheet
+        if (!confirm('⚠️ This device is missing ' + dels.length + ' of its ' + known + ' synced records.\n\nOK = delete them from the Google Sheet too\nCancel = keep the Sheet as it is and restore them here (safe)')) { dels.forEach(k => delete S.sig[k]); dels.length = 0; S.rev = 0; }
+      }
+      // build batches
+      const batches = []; let cur = [], size = 0;
+      const push = ch => { const n = (ch.p || '').length + 80; if (cur.length && size + n > BATCH) { batches.push(cur); cur = []; size = 0; } cur.push(ch); size += n; };
+      const meta = {}, bulk = items.length + dels.length > BULK, H = hot();
+      items.sort((a, b) => (H.has(b.r.c) ? 1 : 0) - (H.has(a.r.c) ? 1 : 0));          // current page first
+      if (bulk) syncStatus('⏳ Preparing ' + (items.length + dels.length) + ' records…');
+      for (let i = 0; i < items.length; i += 40) {                                       // pack (and encrypt) 40 at a time in parallel
+        const part = items.slice(i, i + 40), packed = await Promise.all(part.map(it => pack(it.r.rec)));
+        part.forEach((it, k) => { meta[it.r.key] = it.r; push({ c: it.r.c, id: it.r.id, u: it.r.u || new Date().toISOString(), br: it.br, p: packed[k] }); });
+      }
+      dels.forEach(key => { const i = key.indexOf('|'); push({ c: key.slice(0, i), id: key.slice(i + 1), del: 1, u: new Date().toISOString(), br: (S.sig[key] || [0, 0])[1] }); });
+      if (cur.length || !batches.length) batches.push(cur);
+      let needsPush = false, firstResp = null;
+      let sentN = 0; const totalN = items.length + dels.length;
+      for (const batch of batches) {
+        if (totalN > BULK && batch.length) syncStatus('⏳ Uploading ' + sentN + ' / ' + totalN + ' records…');
+        const j = await syncCall('POST', { action: 'rows', since: S.rev, epoch: S.ep, changes: batch }); sentN += batch.length;
+        res.calls++; res.up += batch.reduce((n, c) => n + (c.p ? c.p.length : 0) + 60, 80); res.down += j.rows ? j.rows.reduce((n, r) => n + (r.p ? r.p.length : 0) + 60, 80) : 80;
+        if ((j.v || 0) < 8) throw Object.assign(new Error('Unknown action: script is old'), { v: j.v });
+        firstResp = firstResp || j;
+        if (j.epochChanged) {
+          S.ep = j.epoch; S.rev = j.rev;
+          if (!j.rows.length) {                                                             // the Sheet was wiped elsewhere
+            if (syncLocalCount() > 0 && syncKeepAfterWipe()) { S.sig = {}; save(S); force = false; needsPush = true; break; }
+            SYNC.ready = false; syncApply({ _wiped: true }); S.sig = {}; save(S); res.wiped = true; return res;
+          }
+          const d = await rowsToData(j.rows); SYNC.ready = false; syncApply(syncPrepare(d));   // restored elsewhere: become the same
+          adopt(j); res.replaced = true; res.pulled = j.rows.length; return res;
+        }
+        if (j.unchanged) { S.ep = j.epoch; break; }
+        if (S.ep === '') S.ep = j.epoch;
+        if (j.mirrorLater) (res.mirror = res.mirror || new Set(), j.mirrorLater.forEach(c => res.mirror.add(c)));
+        if (j.toobig && j.toobig.length) throw new Error('A record is too large for one Sheet row: ' + j.toobig[0].slice(0, 60));
+        Object.keys(j.applied || {}).forEach(key => { const r = meta[key]; if (r) S.sig[key] = [r.h, j.applied[key]]; else delete S.sig[key]; res.pushed++; });
+        if (j.rows && j.rows.length) { const m = await mergeRemote(j.rows, S); res.pulled += m.pulled; res.both = (res.both || 0) + m.both; needsPush = needsPush || m.needsPush; }
+        S.rev = j.rev; save(S);
+        if (j.legacy && !migrated) {                                                        // brand-new Sheet layout but old data tab present: import it once
+          const old = await legacyRead(), d = old && old.data;
+          if (d && !d._migrated && !d._wiped && syncCountIn(d) > 0) { SYNC.ready = false; syncApply(syncMerge(syncPrepare(d))); res.pulled++; needsPush = true; migrated = true; }
+        }
+      }
+      if (force) { force = false; localStorage.setItem(ENCS, ENC.on() ? '1' : '0'); }
+      if (!needsPush && !(await anyLocalChange(S))) break;     // nothing left to send (or edited meanwhile: one more round)
+    }
+    localStorage.setItem(ENCS, ENC.on() ? '1' : '0');
+    if (migrated) { try { await syncCall('POST', { action: 'legacy_done' }); } catch (e) {} }
+    save(S);
+    return res;
+  }
+  async function anyLocalChange(S) { const loc = localRecords(); for (const r of loc.values()) { const s = S.sig[r.key]; if (!s || s[0] !== r.h) return true; } return Object.keys(S.sig).some(k => !loc.has(k) && !NODEL.has(k.slice(0, k.indexOf('|')))); }
+
+  let _pc = { t: 0, n: 0 };
+  function pending(fresh) {                                  // how many records are saved on this device but not yet in the Sheet (cached for 1 s)
+    if (!fresh && Date.now() - _pc.t < 1000) return _pc.n;
+    let n = 0;
+    try { const S = load(), loc = localRecords(); loc.forEach(r => { const g = S.sig[r.key]; if (!g || g[0] !== r.h) n++; });
+      Object.keys(S.sig).forEach(k => { if (!loc.has(k) && !NODEL.has(k.slice(0, k.indexOf('|')))) n++; }); } catch (e) {}
+    _pc = { t: Date.now(), n: n }; return n;
+  }
+  function pageOpen(name) {                                  // opening a page: pull what other devices changed (at most every 8 s, never while a sync runs)
+    try { if (SYNC.on() && !SYNC.busy && !SYNC.hold() && !SYNC.wiping && netOnline() && Date.now() - lastPull > 8000) syncCheck(false, true); } catch (e) {}
+  }
+  return { pending, pageOpen, sync, load, save, adopt, rowsFull, rowsToData, fullRead, localRecords, h53 };
+})();
+window.RS = RS;
+(() => { const _st = window.switchTab; if (typeof _st === 'function') window.switchTab = function (n) { const r = _st.apply(this, arguments); try { RS.pageOpen(n); } catch (e) {} return r; }; })();
+
+/* shared wrapper: status text, retry, live refresh */
+async function syncRun(kind, manual, quiet) {
+  if (SYNC.busy) return false;
+  SYNC.busy = true; const e0 = SYNC.edits; let ok = false, res = null;
+  const waiting = (() => { try { return RS.pending(true); } catch (e) { return 0; } })(), wasOff = !!NET.off;
+  try {
+    if (!quiet || kind === 'push') syncStatus(kind === 'push' ? '⏳ Uploading…' : '⏳ Checking…');
+    res = await RS.sync({});
+    if (SYNC.edits === e0) localStorage.removeItem('losync_dirty');
+    const t = new Date().toLocaleTimeString(), n = res.pushed ? ' · ⬆ ' + res.pushed : '', m = res.pulled ? ' · ⬇ ' + res.pulled : '';
+    syncStatus(res.pushed || res.pulled ? '✅ Synced ' + t + n + m : '✅ Up to date');
+    if (manual && !res.pushed && !res.pulled) showToast('✅ Already up to date');
+    SYNC.fails = 0; NET.off = false; SYNC.lastErr = '';
+    if (res.mirror && res.mirror.size && !ENC.on()) setTimeout(async () => { for (const c of [...res.mirror]) { try { await syncCall('POST', { action: 'mirror', colls: [c] }); } catch (e) { break; } } }, 500);   // readable View_ tabs, one request per list, after the upload
+    try { const h = JSON.parse(localStorage.getItem('losync_hist') || '[]').filter(x => x && (x.sent || x.got)); if (res.pushed || res.pulled) h.unshift({ t: Date.now(), kind: kind, sent: res.pushed, got: res.pulled, up: res.up || 0, down: res.down || 0, calls: res.calls || 0, both: res.both || 0 }); localStorage.setItem('losync_hist', JSON.stringify(h.slice(0, 40))); } catch (e) {}
+    if (wasOff && waiting > 0) showToast('⬆ ' + waiting + ' edit' + (waiting > 1 ? 's' : '') + ' made offline ' + (waiting > 1 ? 'are' : 'is') + ' now in your Google Sheet');
+    if (res.both) showToast('🔀 ' + res.both + ' item' + (res.both > 1 ? 's were' : ' was') + ' changed on two devices: kept the newer edit (habit ticks were combined)');
+    ok = true;
+  } catch (err) {
+    SYNC.lastErr = err.message; SYNC.fails = (SYNC.fails || 0) + 1; const back = [15, 30, 60, 120][Math.min(SYNC.fails - 1, 3)] * 1000;   // retry slower and slower, never hammering
+    if (err.message === 'No internet connection') { NET.off = true; syncStatus('📴 Offline: ' + waiting + ' edit' + (waiting === 1 ? '' : 's') + ' saved on this device, will upload when online'); clearTimeout(SYNC.retry); SYNC.retry = setTimeout(syncPush, back); }
+    else if (/no data in request|old \(it uploads|Unknown action/i.test(err.message)) {
+      const tail = (SYNC.url() || '').replace(/\/exec.*$/, '').slice(-8);
+      syncStatus('⚠️ The script at this Web App URL (…' + tail + ') is ' + (err.v ? 'version ' + err.v : 'an old version') + ', this app needs v8. Use the same URL as your updated device: on that device Settings → Copy setup link, open it here. Or Deploy > Manage deployments > Edit > New version.');
+    }
+    else { syncStatus('⚠️ Sync failed: ' + err.message + ' — will retry'); clearTimeout(SYNC.retry); SYNC.retry = setTimeout(syncPush, back); }
+  } finally {
+    SYNC.busy = false;
+    if (SYNC.edits !== e0) setTimeout(syncPush, 1000);
+  }
+  if (res && (res.pulled || res.wiped || res.replaced)) { if (res.wiped || res.replaced) { SYNC.ready = false; syncReload(); } else syncReloadWhenIdle(); }
+  return ok;
+}
+
 async function syncRestoreBackup() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first.');
   if (SYNC.busy) return showToast('Sync in progress, try again in a moment');
@@ -13624,14 +14008,18 @@ async function syncRestoreBackup() {
   try {
     syncStatus('⏳ Restoring backup…');
     const w = await syncCall('POST', { action: 'restore', name: sel.value });
-    if (!w.data || !syncCountIn(w.data)) throw new Error('Backup contained no records');
     SYNC.ready = false;
-    syncApply(syncPrepare(w.data));
+    if (w.legacy) {                                                    // old-format backup: this device takes it, then uploads it record by record
+      if (!w.data || !syncCountIn(w.data)) throw new Error('Backup contained no records');
+      syncApply(syncPrepare(w.data)); RS.save({ sig: {}, rev: w.rev, ep: w.epoch });
+      localStorage.setItem('losync_dirty', '1');
+    } else {
+      if (!w.rows || !w.rows.length) throw new Error('Backup contained no records');
+      syncApply(syncPrepare(await RS.rowsToData(w.rows))); RS.adopt(w); localStorage.removeItem('losync_dirty');
+    }
     localStorage.removeItem('losync_hold');
-    localStorage.removeItem('losync_dirty');
-    localStorage.setItem('losync_last', w.updatedAt);
     showToast('✅ Backup restored to Sheet and this device');
-    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Restored'); }, 300);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Restored'); if (SYNC.dirty()) syncPush(); }, 300);
   } catch (err) {
     syncStatus('⚠️ Restore failed: ' + err.message); alert('Restore failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -13664,8 +14052,8 @@ async function syncRestoreBackup() {
     else if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); syncPush(); }   // leaving the app → upload now
   });
   netUI();
-  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); setTimeout(() => syncCheck(true), 1500); });
-  window.addEventListener('offline', () => { netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
+  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); SYNC.fails = 0; setTimeout(() => syncCheck(false), 1500); });   // not 'manual': a paused (hold) device stays paused
+  window.addEventListener('offline', () => { NET.off = true; netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
   // No background timer: the Sheet is contacted only when you change something (upload), switch page, or come back to the app (check for the other device's changes).
@@ -13683,6 +14071,31 @@ async function syncRestoreBackup() {
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed', e)); });
 }
+
+// ── Extras: update bar, home-screen shortcuts (?go=diary), error log, weekly backup reminder ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (!(e.data && e.data.type === 'sw-updated') || window.__swBar) return; window.__swBar = 1;
+    const b = document.createElement('div'); b.textContent = '🔄 New version installed. Tap to reload';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99998;background:#1f6feb;color:#fff;padding:10px 16px;border-radius:24px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer';
+    b.onclick = () => location.reload(); document.body.appendChild(b);
+  });
+}
+(function () {
+  try { const g = new URLSearchParams(location.search).get('go'); if (g) { let n = 0; const iv = setInterval(() => { if (typeof switchTab === 'function' && document.documentElement.classList.contains('lsx-ready')) { clearInterval(iv); try { switchTab(g); } catch (e) {} } else if (++n > 60) clearInterval(iv); }, 250); } } catch (e) {}
+  window.__llErr = []; const rec = m => { try { __llErr.push(new Date().toISOString() + ' ' + m); if (__llErr.length > 50) __llErr.shift(); } catch (e) {} };
+  addEventListener('error', e => rec((e.message || 'error') + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno));
+  addEventListener('unhandledrejection', e => rec('promise: ' + (e.reason && e.reason.message || e.reason)));
+  window.llDiag = () => __llErr.join('\n');          // type llDiag() in the console to see the last 50 hidden errors
+  setTimeout(() => {
+    try {
+      if (!localStorage.getItem('lo_first_seen')) localStorage.setItem('lo_first_seen', String(Date.now()));
+      if (typeof runBackupExport === 'function' && !runBackupExport.__w) { const o = runBackupExport; window.runBackupExport = function () { const r = o.apply(this, arguments); try { localStorage.setItem('lo_last_export', String(Date.now())); } catch (e) {} return r; }; window.runBackupExport.__w = 1; }
+      const base = Math.max(+localStorage.getItem('lo_last_export') || 0, +localStorage.getItem('lo_first_seen') || 0), days = Math.floor((Date.now() - base) / 864e5), nag = +localStorage.getItem('lo_bk_nag') || 0;
+      if (days >= 7 && Date.now() - nag > 864e5 && typeof syncLocalCount === 'function' && syncLocalCount() > 10 && typeof showToast === 'function') { localStorage.setItem('lo_bk_nag', String(Date.now())); showToast('💾 No JSON backup for ' + days + ' days. Settings → Backup'); }
+    } catch (e) {}
+  }, 6000);
+})();
 </script>
 <script type="text/x-deferred">
 /* ===== Life Ledger AI Assistant (Jarvis) =====
@@ -20332,7 +20745,7 @@ const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(
   if(typeof SYNC==='undefined'||typeof DB==='undefined'||typeof SYNC_ARR==='undefined')return;
   const TK='losync_tomb',now=()=>new Date().toISOString();
   const tombGet=()=>{try{return JSON.parse(localStorage.getItem(TK)||'[]');}catch(e){return[];}};
-  const tombPut=a=>{try{localStorage.setItem(TK,JSON.stringify(a.slice(-600)));}catch(e){}};
+  const tombPut=a=>{const lim=Date.now()-6*864e5;a=(Array.isArray(a)?a:[]).filter(t=>t&&t.k&&t.id&&(Date.parse(t.ts)||0)>lim).slice(-500);try{localStorage.setItem(TK,JSON.stringify(a));}catch(e){}return a;};
   const strip=x=>{const r=Object.assign({},x);delete r.updatedAt;delete r._m;return JSON.stringify(r);};
   const stampOf=x=>(x&&(x.updatedAt||(x._m&&x._m.u)||x.createdAt))||'';
   /* 1) every real edit gets an updatedAt stamp; every delete is remembered (so another device cannot bring it back) */
@@ -20350,14 +20763,43 @@ const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(
     return _set.apply(this,arguments);
   };
   /* 2) merge: after the normal union, drop items that were deleted on either device (unless edited again later) */
+  const mergeTombs=(a,b)=>{const m=new Map();[].concat(Array.isArray(a)?a:[],Array.isArray(b)?b:[]).forEach(t=>{if(!t||!t.k||!t.id)return;const key=t.k+'|'+t.id,o=m.get(key);if(!o||String(t.ts)>String(o.ts))m.set(key,{k:t.k,id:t.id,ts:t.ts});});return [...m.values()];};
+  const _collect=syncCollect;
+  window.syncCollect=function(){const d=_collect.apply(this,arguments);try{d._tomb=tombGet();}catch(e){}return d;};
+  const _apply=syncApply;
+  window.syncApply=function(d){const r=_apply.apply(this,arguments);try{if(d&&Array.isArray(d._tomb))tombPut(mergeTombs(tombGet(),d._tomb));}catch(e){}return r;};
   const _merge=syncMerge;
   window.syncMerge=function(remote){
     const out=_merge(remote);
-    try{ const tb=tombGet().map(t=>({k:t.k,id:t.id,ts:t.ts}));
+    try{ const all=tombPut(mergeTombs(tombGet(),remote&&remote._tomb)); out._tomb=all;
+      const tb=all.map(t=>({k:t.k,id:t.id,ts:t.ts}));
       (out.actlog||[]).forEach(e=>{if(e&&e.action==='deleted'&&e.key&&e.refId)tb.push({k:e.key,id:e.refId,ts:e.ts});});
       tb.forEach(t=>{const a=out[t.k];if(!Array.isArray(a))return;const i=a.findIndex(x=>x&&x.id===t.id);if(i>=0&&stampOf(a[i])<=t.ts)a.splice(i,1);});
     }catch(e){}
+    try{ const n=llDedupeMerged(out, remote, _collect()); if(n>0)console.info('sync: removed '+n+' duplicate(s)'); }catch(e){console.warn('dedupe',e);}
     return out;
+  };
+  /* reads go through POST (token no longer travels in the URL); falls back to GET for an old Code.gs; warns once about readable old backups */
+  const _call=syncCall;
+  window.syncCall=async function(method,payload){
+    if(method==='GET'&&payload&&!payload.action&&!payload.since&&!payload.legacy&&window.RS)return window.RS.fullRead();   // old-style full view (Verify, Backup check) built from the record rows
+    if(method==='GET'){
+      let j;
+      try{ j=await _call('POST',{action:(payload&&payload.action)||'read',since:(payload&&payload.since)||0}); }
+      catch(e){ if(/no data in request/i.test(String(e&&e.message)))return _call.apply(this,arguments); throw e; }
+      return j;
+    }
+    const j=await _call.apply(this,arguments);
+    try{ if(j&&j.plainBackups>0){ const k='lo_pb_warned'; if(localStorage.getItem(k)!==String(j.plainBackups)){ localStorage.setItem(k,String(j.plainBackups));
+      setTimeout(()=>alert('🔐 Encryption is ON, but your Google Sheet still has '+j.plainBackups+' older backup tab(s) holding READABLE data.\n\nIn the Sheet: menu 🔐 LifeOS → "Delete readable backups".\nAlso check File → Version history for old readable copies.'),600); } } }catch(e){}
+    return j;
+  };
+  /* the Sheet was wiped on another device: ask before keeping or wiping this one (default = keep, never wipes by accident) */
+  window.syncKeepAfterWipe=function(){
+    try{ if(document.visibilityState!=='visible'||!document.hasFocus())return true;
+      if(confirm('☁️ The Google Sheet was wiped from another device.\n\nOK = keep this device\'s data and upload it again (safe)\nCancel = wipe THIS device too'))return true;
+      return !confirm('⚠️ Really delete ALL data on this device as well?\n\nOK = delete everything here\nCancel = keep my data (safe)');
+    }catch(e){return true;}
   };
   /* 3) upload starts only after you finish the task / tick / form (typing or an open popup keeps waiting, max 90 s) */
   function idlePush(){ if(syncUserBusy()&&Date.now()-SYNC.t0<90000){SYNC.timer=setTimeout(idlePush,2500);return;} SYNC.t0=0; syncPush(); }
@@ -21375,9 +21817,13 @@ window.mdEnhance=function(host,X){
       let remote = null;
       if (typeof SYNC !== 'undefined' && SYNC.on()) {
         try {
-          L.push('☁️ Uploading to Google Sheet…'); await syncPush();
+          L.push('☁️ Uploading to Google Sheet…');
+          localStorage.removeItem('losync_hold');                                  // you asked to verify: a paused sync resumes
+          let upOk = await syncPush(); if (!upOk && SYNC.busy) { await new Promise(r => setTimeout(r, 2500)); upOk = await syncPush(); }
+          const why = SYNC.lastErr || ((document.getElementById('syncStatus') || {}).textContent || '');
+          if (!upOk && why) L.push('⚠️ Upload did not complete: ' + why);
           const j = await syncCall('GET', { since: 0 }); remote = j.data;
-          if (!remote || remote._wiped) no('Sheet is empty after upload — check the Web App URL / deployment version');
+          if (!remote || remote._wiped || (remote._migrated && !syncCountIn(remote))) no('Sheet is empty after upload' + (why ? ' — ' + why : ' — check the Web App URL / deployment version (Apps Script must be v8)'));
           else {
             const lc = syncCollect(); let diff = 0;
             SYNC_ARR.filter(k => k !== 'actlog').forEach(k => { const a = (lc[k] || []).length, b = Array.isArray(remote[k]) ? remote[k].length : -1; if (a !== b) { diff++; no(`Sheet has ${b < 0 ? 'no' : b} ${k}, this device has ${a}`); } });

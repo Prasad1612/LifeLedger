@@ -1,6 +1,6 @@
 /* Life Ledger service worker: offline app shell.
    Bump CACHE_VERSION on every deploy: all files are then re-downloaded together, so the app can never run half old / half new. */
-const CACHE_VERSION = 'v92';
+const CACHE_VERSION = 'v93';
 const SHELL_CACHE = 'life-ledger-shell-' + CACHE_VERSION;
 const FONT_CACHE  = 'life-ledger-fonts';          // not versioned: fonts never change, so an app update does not re-download them
 const AI_CACHE = 'llai-runtime';                  // AI engine files from jsDelivr: not versioned either
@@ -14,7 +14,7 @@ const iso = r => { if (!ENABLE_ISOLATION || !r || r.type === 'opaque' || r.type 
 /* REQUIRED: if one of these cannot be downloaded the install fails and is retried later (no half-installed app).
    OPTIONAL: nice to have, never blocks the install. Upload ALL of these files next to index.html. */
 const REQUIRED = ['./index.html', './llai-engine.js', './manifest.webmanifest'];
-const OPTIONAL = ['./icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-192-light.png', './life-ledger.ico'];
+const OPTIONAL = ['./icon-192.png', './icon-512.png', './icon-maskable-512.png', './life-ledger.ico'];
 const INDEX = new URL('./index.html', self.registration.scope).href;   // './' and './index.html' share ONE cache entry
 
 self.addEventListener('install', e => {

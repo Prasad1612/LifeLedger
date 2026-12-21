@@ -1,6 +1,6 @@
 /* Life Ledger service worker: offline app shell.
    Bump CACHE_VERSION on every deploy: all files are then re-downloaded together, so the app can never run half old / half new. */
-const CACHE_VERSION = 'v93';
+const CACHE_VERSION = 'v94';
 const SHELL_CACHE = 'life-ledger-shell-' + CACHE_VERSION;
 const FONT_CACHE  = 'life-ledger-fonts';          // not versioned: fonts never change, so an app update does not re-download them
 const AI_CACHE = 'llai-runtime';                  // AI engine files from jsDelivr: not versioned either

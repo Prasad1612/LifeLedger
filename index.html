@@ -8396,6 +8396,22 @@ function llDedupeMerged(out, a, b) {          // a, b = the two sides (each a da
   });
   return n;
 }
+/* Copies the app makes by itself (today's repeat task, today's auto checklist) get a new "created" time on every device.
+   Until you touch one, sync treats it as the OLDEST version, so it can never overwrite a tick made on another device. */
+const LL_OLDEST = '1970-01-01T00:00:00.000Z';
+function llUntouchedCopy(x) {
+  if (!x || x.updatedAt) return false;
+  const id = String(x.id || '');
+  if (id.startsWith('rp_')) return !x.done;
+  if (id.startsWith('cl_')) return !(x.items || []).some(i => i.done);
+  return false;
+}
+// repeat copies you deleted (here or on another device): do not create them again
+function llSkipGet() { try { return JSON.parse(localStorage.getItem('lo_rp_skip') || '[]'); } catch (e) { return []; } }
+function llSkipSet(id, skip) {
+  const a = llSkipGet().filter(x => x !== id); if (skip) a.push(id);
+  try { localStorage.setItem('lo_rp_skip', JSON.stringify(a.slice(-1000))); } catch (e) {}
+}
 function syncRepeatTasks() {
   const today = new Date().toISOString().slice(0,10);
   // Safety: never backfill more than 365 days ago
@@ -8405,6 +8421,7 @@ function syncRepeatTasks() {
   { const d = llDedupeInstances(tasks); if (d._removed) { tasks = d; changed = true; try { showToast('🧹 Removed ' + d._removed + ' duplicate repeat task(s)'); } catch (e) {} } }
 
   const templates = tasks.filter(t => t.repeat && t.repeat !== 'none' && !t.repeatInstanceOf);
+  const skip = new Set(llSkipGet());
 
   templates.forEach(tmpl => {
     const startFrom = tmpl.date < earliest ? earliest : tmpl.date;
@@ -8412,7 +8429,7 @@ function syncRepeatTasks() {
     while (cursor <= today) {
       if (isRepeatDate(tmpl, cursor)) {
         const exists = tasks.find(t => t.repeatInstanceOf === tmpl.id && t.date === cursor);
-        if (!exists) {
+        if (!exists && !skip.has('rp_' + tmpl.id + '_' + cursor)) {
           tasks.push({
             id: 'rp_' + tmpl.id + '_' + cursor,      // fixed id: two devices make the SAME copy, so a sync merges them instead of doubling
             title: tmpl.title,
@@ -8488,6 +8505,7 @@ function saveTask() {
     // If repeat changed on edit, delete old instances and regenerate
     const old = DB.get('tasks').find(t => t.id === editId);
     if (old && (old.repeat !== data.repeat || old.customDays !== data.customDays)) {
+      llSkipGet().filter(x => x.startsWith('rp_' + editId + '_')).forEach(x => llSkipSet(x, false));   // new schedule: start fresh
       const allTasks = DB.get('tasks').filter(t => t.repeatInstanceOf !== editId);
       DB.set('tasks', allTasks);
     }
@@ -8526,7 +8544,7 @@ function toggleTask(id) {
 }
 
 function deleteTask(id) {
-  if (confirm('Delete this task?')) { DB.remove('tasks', id); renderTasks(); renderDashboard(); checkAlerts(); renderDailyWarnings(); }
+  if (confirm('Delete this task?')) { if (String(id).startsWith('rp_')) llSkipSet(id, true); DB.remove('tasks', id); renderTasks(); renderDashboard(); checkAlerts(); renderDailyWarnings(); }
 }
 
 function renderTasks() {
@@ -11150,7 +11168,7 @@ function clAutoCreate(kind, period, ds) {
     if (list.some(c => c.periodKey === key)) return;
     const latest = list.reduce((a, b) => (a.periodKey >= b.periodKey ? a : b));
     if (!latest.auto || latest.periodKey > key) return;
-    add.push({ id: DB.id(), seriesId: latest.seriesId, kind, period, periodKey: key, date: clPeriodStart(period, ds), title: latest.title, auto: true, notes: '', createdAt: new Date().toISOString(), items: _clCopyItems(latest.items) });
+    add.push({ id: 'cl_' + latest.seriesId + '_' + key, seriesId: latest.seriesId, kind, period, periodKey: key, date: clPeriodStart(period, ds), title: latest.title, auto: true, notes: '', createdAt: new Date().toISOString(), items: _clCopyItems(latest.items) });
   });
   if (add.length) DB.set('checklists', all.concat(add));
   return add.length;
@@ -13387,7 +13405,7 @@ function syncUserBusy() {
 function syncMerge(remote) {
   const local = syncCollect(), out = Object.assign({}, remote);
   const keyOf = (k, x) => (k === 'reminders' || k === 'motivationQuotes') ? ((x.type || '') + '|' + (x.text || x.id)) : ((x && x.id) || JSON.stringify(x));
-  const stamp = x => (x && (x.updatedAt || x.createdAt)) || '';
+  const stamp = x => llUntouchedCopy(x) ? LL_OLDEST : ((x && (x.updatedAt || x.createdAt)) || '');
   const union = (r, l, k) => {
     const m = new Map(); (Array.isArray(r) ? r : []).forEach(x => m.set(keyOf(k, x), x));
     (Array.isArray(l) ? l : []).forEach(x => {
@@ -13817,7 +13835,7 @@ const RS = (() => {
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
   const hashOf = rec => h53(llStable(rec));
-  const stampOf = x => (x && (x.updatedAt || (x._m && x._m.u) || x.createdAt)) || '';
+  const stampOf = x => llUntouchedCopy(x) ? LL_OLDEST : ((x && (x.updatedAt || (x._m && x._m.u) || x.createdAt)) || '');
   const keyOf = (k, x) => (k === 'reminders' || k === 'motivationQuotes') ? ((x.type || '') + '|' + (x.text || x.id || '')) : (x && x.id != null ? String(x.id) : 'h' + hashOf(x));
   const tag = () => SYNC.url() + '|' + SYNC.token();
 
@@ -13884,6 +13902,7 @@ const RS = (() => {
     for (const row of rows) {
       const key = row.c + '|' + row.id, L = loc.get(key), s = S.sig[key];
       const R = row.d ? null : await unpack(row.p), Rh = R ? hashOf(R) : null;
+      if (row.c === 'tasks' && row.id.startsWith('rp_')) llSkipSet(row.id, !R);
       if (L && R && Rh === L.h) { S.sig[key] = [L.h, row.r]; continue; }          // already the same
       if (!L && !R) { delete S.sig[key]; continue; }
       const localChanged = L ? (!s || s[0] !== L.h) : (!!s && !NODEL.has(row.c));
@@ -20799,7 +20818,7 @@ const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(
   const tombGet=()=>{try{return JSON.parse(localStorage.getItem(TK)||'[]');}catch(e){return[];}};
   const tombPut=a=>{const lim=Date.now()-6*864e5;a=(Array.isArray(a)?a:[]).filter(t=>t&&t.k&&t.id&&(Date.parse(t.ts)||0)>lim).slice(-500);try{localStorage.setItem(TK,JSON.stringify(a));}catch(e){}return a;};
   const strip=x=>{const r=Object.assign({},x);delete r.updatedAt;delete r._m;return JSON.stringify(r);};
-  const stampOf=x=>(x&&(x.updatedAt||(x._m&&x._m.u)||x.createdAt))||'';
+  const stampOf=x=>llUntouchedCopy(x)?LL_OLDEST:((x&&(x.updatedAt||(x._m&&x._m.u)||x.createdAt))||'');
   /* 1) every real edit gets an updatedAt stamp; every delete is remembered (so another device cannot bring it back) */
   const _set=DB.set;
   DB.set=function(k,v){

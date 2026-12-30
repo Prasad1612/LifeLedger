@@ -446,7 +446,7 @@
     border-radius: 10px; padding: 14px; margin-bottom: 10px;
   }
   .learning-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
-  .learning-body { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .learning-body { font-size: 12px; color: var(--text2); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }   /* show details exactly as typed: line breaks, blank lines, indents */
   .learning-tags { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--bg4); color: var(--text3); border: 1px solid var(--border); }
 
@@ -1202,6 +1202,18 @@
     font-size: 13px;
   }
   .sticky-add-empty:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* full-screen view of one note */
+  .sn-max-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,0.75); display: flex; padding: 24px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+  .sn-max-overlay .sticky-note, .sn-max-overlay .sticky-note:hover { width: 100%; max-width: 1000px; height: 100%; min-height: 0; margin: auto; transform: none; }
+  .sn-max-overlay .sticky-note-header { cursor: default; }
+  .sn-max-overlay .sticky-note-title { font-size: 20px; padding: 16px 24px 8px; flex-shrink: 0; }
+  .sn-max-overlay .sticky-note-body { font-size: 16px; padding: 8px 24px 16px; min-height: 0; line-height: 1.8; }
+  .sn-max-overlay .sticky-color-bar { padding: 8px 24px; }
+  .sn-max-overlay .sticky-note-footer { padding: 4px 24px 12px; font-size: 12px; }
+  .sn-max-overlay .sticky-star { font-size: 20px; }
+  html.sn-max-lock, html.sn-max-lock body { overflow: hidden !important; }
+  @media (max-width: 768px) { .sn-max-overlay { padding: 8px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); } }
 
 
   /* ── Themed checkboxes (no more bright white boxes) ── */
@@ -10598,6 +10610,45 @@ function setStickyRating(id, v) {
   n.rating = (stickyRating(n) === v) ? 0 : v;        // tapping your current rating clears it
   delete n.star; saveStickyNotes(ns); renderStickyNotes();
 }
+/* Full-screen view. It is a separate layer on <body>, so tilt, drag-reorder and saved note size are not touched. */
+function openStickyMax(id) {
+  const n = getStickyNotes().find(x => x.id === id); if (!n) return;
+  closeStickyMax();
+  const o = document.createElement('div'); o.className = 'sn-max-overlay'; o.id = 'snMax'; o.dataset.id = id;
+  o.innerHTML = `<div class="sticky-note" role="dialog" aria-modal="true" aria-label="Note">
+      <div class="sticky-note-header">
+        <div class="sticky-note-header-dots"><div class="sticky-dot"></div><div class="sticky-dot"></div><div class="sticky-dot"></div></div>
+        <button class="sticky-note-reset sn-max-close" title="Minimize (Esc)" aria-label="Minimize note">🗗</button>
+      </div>
+      <textarea class="sticky-note-title" placeholder="Title…" maxlength="60" rows="1"></textarea>
+      <textarea class="sticky-note-body" placeholder="Write your note…"></textarea>
+      <div class="sticky-color-bar">${STICKY_COLORS.map(c => `<div class="sticky-color-dot" style="background:${c.bg};" data-c="${c.bg}" title="${c.name}"></div>`).join('')}</div>
+      <div class="sticky-note-footer"><span>${escHtml(n.created || '')}</span><span class="sticky-stars"></span></div>
+    </div>`;
+  const card = o.firstElementChild, title = o.querySelector('.sticky-note-title'), body = o.querySelector('.sticky-note-body');
+  const paint = () => {
+    const x = getStickyNotes().find(z => z.id === id); if (!x) return;
+    card.style.background = x.color;
+    o.querySelectorAll('.sticky-color-dot').forEach(d => d.classList.toggle('active', d.dataset.c === x.color));
+    const r = stickyRating(x);
+    o.querySelector('.sticky-stars').innerHTML = [1,2,3,4,5].map(i => `<button class="sticky-star ${r >= i ? 'on' : ''}" data-v="${i}" aria-label="${i} star">${r >= i ? '★' : '☆'}</button>`).join('');
+  };
+  title.value = n.title; body.value = n.body;
+  title.oninput = () => updateStickyNote(id, 'title', title.value);
+  body.oninput = () => updateStickyNote(id, 'body', body.value);
+  o.onclick = e => {
+    if (e.target === o || e.target.closest('.sn-max-close')) return closeStickyMax();
+    const dot = e.target.closest('.sticky-color-dot'), star = e.target.closest('.sticky-star');
+    if (dot) { updateStickyNote(id, 'color', dot.dataset.c); paint(); }
+    if (star) { setStickyRating(id, Number(star.dataset.v)); paint(); }
+  };
+  document.body.appendChild(o); document.documentElement.classList.add('sn-max-lock'); paint();
+}
+function closeStickyMax() {
+  const o = document.getElementById('snMax'); if (!o) return;
+  o.remove(); document.documentElement.classList.remove('sn-max-lock'); renderStickyNotes();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStickyMax(); });
 function renderStickyNotes() {
   const board = document.getElementById('stickyBoard');
   if (!board) return;
@@ -10629,6 +10680,7 @@ function renderStickyNotes() {
           <div class="sticky-dot"></div>
           <div class="sticky-dot"></div>
         </div>
+        <button class="sticky-note-reset" onclick="openStickyMax('${n.id}')" title="Maximize" aria-label="Maximize note">⛶</button>
         <button class="sticky-note-reset" onclick="resetStickySize('${n.id}')" title="Reset size">↺</button>
         <button class="sticky-note-del" onclick="deleteStickyNote('${n.id}')" title="Delete">✕</button>
       </div>

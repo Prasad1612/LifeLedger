@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>/* today / any date as YYYY-MM-DD in YOUR time zone (toISOString gives the UTC date: yesterday until 5:30 am in India) */
+function llYmd(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }</script>
 <script>
 /* LSX · big-data storage.  Keys "lifeos2_*" and "lifeos_stickynotes" move from localStorage (5 MB cap, blocks the page while saving)
    to IndexedDB (hundreds of MB, saved in the background). They are mirrored in memory, so the app's existing synchronous code works unchanged.
@@ -6118,7 +6120,7 @@ function saveGoalProgress() {
     if (g.progress === 100) g.status = 'completed';
     g.progressHistory = g.progressHistory || [];
     g.progressHistory.push({
-      date: new Date().toISOString().slice(0, 10),
+      date: llYmd(),
       progress: g.progress,
       note: note
     });
@@ -6169,7 +6171,7 @@ function renderGoals() {
   const goals = DB.get('goals');
   const catFilter = document.getElementById('goal-filter-cat')?.value || 'all';
   const statusFilter = document.getElementById('goal-filter-status')?.value || 'all';
-  const today = new Date().toISOString().slice(0, 10);
+  const today = llYmd();
   
   let filtered = goals;
   if (catFilter !== 'all') filtered = filtered.filter(g => g.category === catFilter);
@@ -6741,7 +6743,7 @@ function openAddMoney(type) {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  document.getElementById('m-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('m-date').value = llYmd();
   document.getElementById('m-category').value = type === 'income' ? 'salary' : 'food';
   document.getElementById('m-mode').value = 'upi';
   document.getElementById('m-edit-id').value = '';
@@ -6792,7 +6794,7 @@ function saveMoney() {
     desc,
     amount,
     type,
-    date: document.getElementById('m-date').value || new Date().toISOString().slice(0,10),
+    date: document.getElementById('m-date').value || llYmd(),
     category: document.getElementById('m-category').value,
     mode: document.getElementById('m-mode').value,
     notes: document.getElementById('m-notes').value.trim()
@@ -6835,9 +6837,9 @@ function renderMoney() {
   const catFilter = document.getElementById('m-filter-cat')?.value || 'all';
   const periodFilter = document.getElementById('m-filter-period')?.value || 'all';
   
-  const today = new Date().toISOString().slice(0,10);
-  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return d.toISOString().slice(0,10); })();
-  const mStart = (() => { const d = new Date(); d.setDate(1); return d.toISOString().slice(0,10); })();
+  const today = llYmd();
+  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return llYmd(d); })();
+  const mStart = (() => { const d = new Date(); d.setDate(1); return llYmd(d); })();
   
   let filtered = all;
   if (typeFilter !== 'all') filtered = filtered.filter(t => t.type === typeFilter);
@@ -6855,7 +6857,7 @@ function renderMoney() {
   const expenseTotal = all.filter(t => t.type === 'expense').reduce((s,t) => s + parseFloat(t.amount || 0), 0);
   const netBalance = incomeTotal - expenseTotal;
   
-  const currentMonthStart = new Date().toISOString().slice(0, 7) + '-01';
+  const currentMonthStart = llYmd().slice(0, 7) + '-01';
   const monthExpense = all.filter(t => t.type === 'expense' && t.date >= currentMonthStart).reduce((s,t) => s + parseFloat(t.amount || 0), 0);
   
   if (document.getElementById('m-income')) document.getElementById('m-income').textContent = `${cur}${incomeTotal.toLocaleString('en-IN')}`;
@@ -6992,7 +6994,7 @@ function renderMoneyCompare() {
 function renderMoneyCategoryBreakdown() {
   const all = DB.get('money');
   const cur = getProfile().currency || '₹';
-  const currentMonthStart = new Date().toISOString().slice(0, 7) + '-01';
+  const currentMonthStart = llYmd().slice(0, 7) + '-01';
   
   let expenses = all.filter(t => t.type === 'expense');
   if (moneyBreakdownPeriod === 'month') {
@@ -7042,7 +7044,7 @@ function drawIncomeExpenseChart() {
     const d = new Date();
     d.setMonth(d.getMonth() - i);
     const label = d.toLocaleDateString('en', { month: 'short', year: '2-digit' });
-    const prefix = d.toISOString().slice(0, 7);
+    const prefix = llYmd(d).slice(0, 7);
     months.push(label);
     
     const monthlyIncome = transactions.filter(t => t.type === 'income' && t.date.startsWith(prefix)).reduce((s,t) => s + parseFloat(t.amount || 0), 0);
@@ -7139,7 +7141,7 @@ function toggleRuleTick(stratId, ruleId) {
   if (s) {
     const r = s.rules.find(x => x.id === ruleId);
     if (r) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = llYmd();
       r.tickedDays = r.tickedDays || {};
       r.tickedDays[today] = !r.tickedDays[today];
       DB.set('strategies', strats);
@@ -7152,7 +7154,7 @@ function resetStrategyRulesForToday(stratId) {
   const strats = DB.get('strategies');
   const s = strats.find(x => x.id === stratId);
   if (s && s.rules) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = llYmd();
     s.rules.forEach(r => {
       r.tickedDays = r.tickedDays || {};
       r.tickedDays[today] = false;
@@ -7191,7 +7193,7 @@ function openAddMarketPlan() {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
-  document.getElementById('mp-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('mp-date').value = llYmd();
   document.getElementById('mp-bias').value = 'bullish';
   document.getElementById('mp-followed').value = '';
   document.getElementById('mp-emotion').value = '';
@@ -7262,9 +7264,9 @@ function deleteMarketPlan(id) {
 function renderMarketPlans() {
   const plans = DB.get('marketPlans');
   const filter = document.getElementById('mp-filter')?.value || 'all';
-  const today = new Date().toISOString().slice(0, 10);
-  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return d.toISOString().slice(0,10); })();
-  const mStart = (() => { const d = new Date(); d.setDate(1); return d.toISOString().slice(0,10); })();
+  const today = llYmd();
+  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return llYmd(d); })();
+  const mStart = (() => { const d = new Date(); d.setDate(1); return llYmd(d); })();
   let filtered = plans;
   if (filter === 'today') filtered = filtered.filter(p => p.date === today);
   if (filter === 'week') filtered = filtered.filter(p => p.date >= wStart);
@@ -7316,7 +7318,7 @@ function renderMarketPlans() {
 function renderDashboardMarketPlan() {
   const container = document.getElementById('todayMarketPlan');
   if (!container) return;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = llYmd();
   const plans = DB.get('marketPlans');
   const p = plans.find(x => x.date === today);
   const trendRules = DB.getObj('trendRules', { bullish: '', bearish: '', sideways: '' });
@@ -8153,7 +8155,7 @@ function runBackupExport() {
   const { data, full, mods, year } = bkBuild();
   if (!mods.length) { alert('Select at least one section to back up.'); return; }
   const scope = full ? 'full' : (mods.length === BK_MODULES.length ? 'all' : mods.join('-'));
-  const name = 'life_ledger_backup_' + scope + (year !== 'all' ? '_' + year : '') + '_' + new Date().toISOString().slice(0,10) + '.json';
+  const name = 'life_ledger_backup_' + scope + (year !== 'all' ? '_' + year : '') + '_' + llYmd() + '.json';
   const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -8285,7 +8287,7 @@ function goToDailyTab(filter) {
   const el = document.getElementById('taskFilterDate');
   if (el) { el.value = filter; renderTasks(); renderDailyWarnings(); }
 }
-function openModal(id) { document.getElementById(id).classList.add('open'); const ti = document.getElementById('t-date'); if (ti && !ti.value) ti.value = new Date().toISOString().slice(0,10); }
+function openModal(id) { document.getElementById(id).classList.add('open'); const ti = document.getElementById('t-date'); if (ti && !ti.value) ti.value = llYmd(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 // Close a popup by clicking the dark area ONLY when the mouse press also started there.
 // (Selecting/copying text inside the popup and releasing the mouse outside no longer closes it.)
@@ -8413,9 +8415,9 @@ function llSkipSet(id, skip) {
   try { localStorage.setItem('lo_rp_skip', JSON.stringify(a.slice(-1000))); } catch (e) {}
 }
 function syncRepeatTasks() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   // Safety: never backfill more than 365 days ago
-  const earliest = (() => { const d = new Date(); d.setDate(d.getDate()-365); return d.toISOString().slice(0,10); })();
+  const earliest = (() => { const d = new Date(); d.setDate(d.getDate()-365); return llYmd(d); })();
   let tasks = DB.get('tasks');
   let changed = false;
   { const d = llDedupeInstances(tasks); if (d._removed) { tasks = d; changed = true; try { showToast('🧹 Removed ' + d._removed + ' duplicate repeat task(s)'); } catch (e) {} } }
@@ -8495,7 +8497,7 @@ function saveTask() {
     desc: document.getElementById('t-desc').value.trim(),
     type: document.getElementById('t-type').value,
     priority: document.getElementById('t-priority').value,
-    date: document.getElementById('t-date').value || new Date().toISOString().slice(0,10),
+    date: document.getElementById('t-date').value || llYmd(),
     time: document.getElementById('t-time').value,
     repeat: repeatVal,
     customDays,
@@ -8528,7 +8530,7 @@ function openAddTask() {
   const dp=document.getElementById('t-period'); if(dp)dp.value='';
   document.getElementById('t-type').value='personal';
   document.getElementById('t-priority').value='high';
-  document.getElementById('t-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('t-date').value=llYmd();
   document.getElementById('t-repeat').value='none';
   document.getElementById('t-edit-id').value='';
   document.getElementById('taskModalTitle').textContent='Add Task / Plan';
@@ -8549,7 +8551,7 @@ function deleteTask(id) {
 
 function renderTasks() {
   const all = DB.get('tasks');
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const dateFilter = document.getElementById('taskFilterDate')?.value || 'today';
   const statusFilter = document.getElementById('taskFilterStatus')?.value || 'all';
   const typeFilter = document.getElementById('taskFilterType')?.value || 'all';
@@ -8614,7 +8616,7 @@ function renderTasks() {
 }
 
 function renderDailyWarnings() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const all = DB.get('tasks');
   const todayPending = all.filter(t => t.date === today && !t.done);
   const overdue = all.filter(t => !t.done && t.date < today);
@@ -8630,7 +8632,7 @@ function renderDailyWarnings() {
 function taskHTML(t, bulkMode) {
   const pClass = {high:'priority-high',medium:'priority-medium',low:'priority-low'}[t.priority] || 'priority-low';
   const typeColors = {personal:'var(--accent)',trading:'var(--purple)',learning:'var(--teal)',health:'var(--green)'};
-  const overdue = !t.done && t.date < new Date().toISOString().slice(0,10);
+  const overdue = !t.done && t.date < llYmd();
   const isSelected = bulkSelectedIds.has(t.id);
   const bulkChk = bulkMode ? `<input type="checkbox" class="bulk-chk" ${isSelected?'checked':''} onchange="toggleBulkSelect('${t.id}',this.checked)" style="width:16px;height:16px;margin-right:6px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;">` : '';
   return `<div class="task-item ${t.done?'done':''}" style="${overdue?'border-left:3px solid var(--red);':''}${isSelected?'background:rgba(59,130,246,0.07);':''}" id="task-row-${t.id}">
@@ -8675,7 +8677,7 @@ function updateBulkCount() {
 }
 
 function bulkSelectAllTasks() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const statusFilter = document.getElementById('taskFilterStatus')?.value || 'all';
   const typeFilter = document.getElementById('taskFilterType')?.value || 'all';
   let tasks = DB.get('tasks').filter(t => t.date < today);
@@ -8766,7 +8768,7 @@ function getStreak(habit) {
   let streak = 0;
   const d = new Date();
   while (true) {
-    const key = d.toISOString().slice(0,10);
+    const key = llYmd(d);
     if (habit.completions && habit.completions[key]) { streak++; d.setDate(d.getDate()-1); }
     else break;
   }
@@ -8774,7 +8776,7 @@ function getStreak(habit) {
 }
 
 function renderHabitWarnings() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const habits = DB.get('habits');
   const notDone = habits.filter(h => !h.completions?.[today]);
   const el = document.getElementById('habitWarning');
@@ -8798,7 +8800,7 @@ function setHvMode(m) { try { localStorage.setItem('lifeos_habit_viz', m); } cat
 function renderHabitViz(habits) {
   const host = document.getElementById('habitViz'); if (!host) return;
   if (!habits || !habits.length) { host.innerHTML = ''; return; }
-  const mode = hvMode(), kb = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  const mode = hvMode(), kb = n => { const d = new Date(); d.setDate(d.getDate() - n); return llYmd(d); };
   const days30 = []; for (let i = 29; i >= 0; i--) days30.push(kb(i));
   const rate = h => days30.filter(d => h.completions?.[d]).length / 30;
   let body = '';
@@ -8848,9 +8850,9 @@ function habitPickCat(k) {
 function renderHabits() {
   const habits = DB.get('habits');
   const hfSel = document.getElementById('habitFilterCat'), hCat = (hfSel && hfSel.value !== 'all' && hfSel.value !== '__manage__') ? hfSel.value : null;
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const last7 = [];
-  for (let i=6; i>=0; i--) { const d = new Date(); d.setDate(d.getDate()-i); last7.push(d.toISOString().slice(0,10)); }
+  for (let i=6; i>=0; i--) { const d = new Date(); d.setDate(d.getDate()-i); last7.push(llYmd(d)); }
   const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
   const daysShort = last7.map(d => { const dt = new Date(d); return dayNames[dt.getDay()]; });
 
@@ -8920,7 +8922,7 @@ function renderHabits() {
     </div>`;
 
   // Weekly summary + 5-week heatmap + insights (fills the card so it lines up with Streaks)
-  const keyBack = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  const keyBack = n => { const d = new Date(); d.setDate(d.getDate() - n); return llYmd(d); };
   const dayPct = last7.map(d => habits.length ? habits.filter(h => h.completions?.[d]).length / habits.length : 0);
   const avg7 = Math.round(dayPct.reduce((a, b) => a + b, 0) / 7 * 100);
   const perfect = dayPct.filter(p => p >= 1).length;
@@ -8992,7 +8994,7 @@ function saveLearning() {
     document.getElementById('l-edit-id').value = '';
     showToast('Learning entry updated!');
   } else {
-    DB.push('learnings', { id: DB.id(), ...data, date: new Date().toISOString().slice(0,10), createdAt: new Date().toISOString() });
+    DB.push('learnings', { id: DB.id(), ...data, date: llYmd(), createdAt: new Date().toISOString() });
     showToast('Learning entry saved!');
   }
   ['l-title','l-body','l-source','l-tags'].forEach(id => document.getElementById(id).value = '');
@@ -9155,7 +9157,7 @@ function deleteStrategy(id) { if (confirm('Delete strategy?')) { DB.remove('stra
 function toggleStrategyFollow(id) {
   const strats = DB.get('strategies');
   const s = strats.find(x=>x.id===id);
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   if (s) { s.followDays = s.followDays||{}; s.followDays[today] = !s.followDays[today]; DB.set('strategies', strats); }
   renderTrading();
 }
@@ -9171,7 +9173,7 @@ function renderTrading() {
   document.querySelectorAll('[id="cur-label"]').forEach(el => el.textContent = cur);
 
   const strategies = DB.get('strategies');
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const typeLabels = {intraday:'Intraday',swing:'Swing',longterm:'Long Term'};
   const typeClass = {intraday:'type-intraday',swing:'type-swing',longterm:'type-longterm'};
   const statusColors = {active:'var(--green)',testing:'var(--yellow)',paused:'var(--text3)'};
@@ -9261,7 +9263,7 @@ function openAddTrade() {
   if (typeof toggleOngoingFields === 'function') toggleOngoingFields();
   
   const dateEl = document.getElementById('tr-date');
-  if (dateEl) dateEl.value = new Date().toISOString().slice(0,10);
+  if (dateEl) dateEl.value = llYmd();
   
   const editIdEl = document.getElementById('tr-edit-id');
   if (editIdEl) editIdEl.value = '';
@@ -9327,7 +9329,7 @@ function saveTrade() {
   
   const data = {
     symbol: symbol.toUpperCase(),
-    date: document.getElementById('tr-date').value || new Date().toISOString().slice(0,10),
+    date: document.getElementById('tr-date').value || llYmd(),
     direction,
     strategy: document.getElementById('tr-strategy').value,
     entry,
@@ -9382,10 +9384,10 @@ function renderTradeJournal() {
   const rfRes = document.getElementById('tj-filter-result')?.value || 'all';
   const rfPer = (typeof window.tjGetRange === 'function' ? window.tjGetRange() : 'all');
   const rfSym = (document.getElementById('tj-filter-symbol')?.value || '').toUpperCase();
-  const today = new Date().toISOString().slice(0,10);
-  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return d.toISOString().slice(0,10); })();
-  const mStart = (() => { const d = new Date(); d.setDate(d.getDate()-30); return d.toISOString().slice(0,10); })();
-  const yStart = (() => { const d = new Date(); d.setDate(d.getDate()-365); return d.toISOString().slice(0,10); })();
+  const today = llYmd();
+  const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return llYmd(d); })();
+  const mStart = (() => { const d = new Date(); d.setDate(d.getDate()-30); return llYmd(d); })();
+  const yStart = (() => { const d = new Date(); d.setDate(d.getDate()-365); return llYmd(d); })();
 
   let filtered = trades;
   // Mode filter (All / Live / Paper)
@@ -9564,7 +9566,7 @@ setInterval(() => { brainIdx++; updateBrainTicker(); }, 8000);
 // ══════ DASHBOARD ══════
 function renderDashboard() {
   updateBrainTicker();
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const tasks = DB.get('tasks');
   const todayTasks = tasks.filter(t => t.date === today);
   const doneTasks = todayTasks.filter(t => t.done);
@@ -9659,7 +9661,7 @@ function renderWeekView() {
 }
 
 function renderWarnings() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const tasks = DB.get('tasks');
   const habits = DB.get('habits');
   const strategies = DB.get('strategies');
@@ -9689,7 +9691,7 @@ function renderWarnings() {
 
 // ══════ ALERTS BANNER ══════
 function checkAlerts() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const tasks = DB.get('tasks');
   const strategies = DB.get('strategies');
   const habits = DB.get('habits');
@@ -9781,7 +9783,7 @@ function renderCalendar() {
   const tasks = DB.get('tasks');
   const habits = DB.get('habits');
   const trades = DB.get('trades');
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('calMonthLabel').textContent = `${monthNames[calMonth]} ${calYear}`;
 
@@ -9955,7 +9957,7 @@ function getBarData() {
       values.push(total?Math.round(done/total*100):0);
     } else {
       const d = new Date(); d.setDate(d.getDate()-i);
-      const key = d.toISOString().slice(0,10);
+      const key = llYmd(d);
       labels.push(d.toLocaleDateString('en',{month:'short',day:'numeric'}));
       const done = tasks.filter(t=>t.done&&t.date===key).length;
       const total = tasks.filter(t=>t.date===key).length;
@@ -9971,7 +9973,7 @@ function getHabitBarData() {
   const labels=[], values=[];
   for (let i=n-1; i>=0; i--) {
     const d = new Date(); d.setDate(d.getDate()-i);
-    const key = d.toISOString().slice(0,10);
+    const key = llYmd(d);
     labels.push(d.toLocaleDateString('en',{month:'short',day:'numeric'}));
     const done = habits.filter(h=>h.completions?.[key]).length;
     values.push(habits.length?Math.round(done/habits.length*100):0);
@@ -10149,7 +10151,7 @@ function renderPnlChart() {
 
 function renderHabitCategoryChart() {
   const habits = DB.get('habits');
-  const today = new Date().toISOString().slice(0,10);
+  const today = llYmd();
   const cats = ['health','trading','learning','mindset','personal'];
   const catColors = ['#22c55e','#a855f7','#14b8a6','#f59e0b','#3b82f6'];
   const catLabels = ['Health','Trading','Learning','Mindset','Personal'];
@@ -10198,7 +10200,7 @@ function renderStatsSummary() {
     ${statRow('Total Tasks', tasks.length)}
     ${statRow('Completed', tasks.filter(t=>t.done).length, 'var(--green)')}
     ${statRow('Pending', tasks.filter(t=>!t.done).length, 'var(--yellow)')}
-    ${statRow('Overdue', tasks.filter(t=>!t.done&&t.date<new Date().toISOString().slice(0,10)).length, 'var(--red)')}
+    ${statRow('Overdue', tasks.filter(t=>!t.done&&t.date<llYmd()).length, 'var(--red)')}
     ${statRow('Total Habits', habits.length)}
   </div>`;
 
@@ -10995,7 +10997,7 @@ function renderMarketSubnav(active) {
       ['Management and news', 'News / management', 'Exchange announcements', 'As they come', 'Governance and events move the price.', 'Clean record, order wins, buybacks', 'Auditor exit, delays, fraud news']
     ]
   };
-  const ST = {}, today = () => new Date().toISOString().slice(0, 10);
+  const ST = {}, today = () => llYmd();
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const all = () => DB.get(KEY), items = page => all().filter(x => x.kind === KINDS[page].kind);
   const IMPS = { positive: ['pos', '🟢 Positive'], negative: ['neg', '🔴 Negative'], neutral: ['neu', '⚪ Neutral / watch'] };
@@ -12316,11 +12318,11 @@ safe('money', () => {
   hdr.insertAdjacentElement('afterend', card);
   const S = { view: pref('mv_view', 'month'), hidden: pref('mv_hidden', '0') === '1', hs: { income: false, expense: false }, scope: 'month', selM: '', selD: '', selC: '' };
   const COL = ['#ef4444', '#f59e0b', '#3b82f6', '#a855f7', '#14b8a6', '#ec4899', '#22c55e', '#8a96aa', '#6366f1'];
-  const ym = d => d.toISOString().slice(0, 7), data = () => DB.get('money');
+  const ym = d => llYmd(d).slice(0, 7), data = () => DB.get('money');
   const sum = (a, f) => a.reduce((s, x) => s + (parseFloat(f(x)) || 0), 0);
   const body = $('mvBody');
   const monthly = () => { const m = data(), out = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = ym(d), rows = m.filter(t => (t.date || '').startsWith(k)); out.push({ k, label: d.toLocaleDateString('en', { month: 'short', year: '2-digit' }), inc: sum(rows.filter(t => t.type === 'income'), t => t.amount), exp: sum(rows.filter(t => t.type === 'expense'), t => t.amount) }); } return out; };
-  const daily = () => { const m = data(), out = []; for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.toISOString().slice(0, 10), rows = m.filter(t => t.date === k); out.push({ k, label: d.toLocaleDateString('en', { month: 'short', day: 'numeric' }), inc: sum(rows.filter(t => t.type === 'income'), t => t.amount), exp: sum(rows.filter(t => t.type === 'expense'), t => t.amount) }); } return out; };
+  const daily = () => { const m = data(), out = []; for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = llYmd(d), rows = m.filter(t => t.date === k); out.push({ k, label: d.toLocaleDateString('en', { month: 'short', day: 'numeric' }), inc: sum(rows.filter(t => t.type === 'income'), t => t.amount), exp: sum(rows.filter(t => t.type === 'expense'), t => t.amount) }); } return out; };
   const legend = () => `<div class="mv-leg"><button class="mv-lg ${S.hs.income ? 'off' : ''}" data-s="income"><i style="background:#22c55e"></i>Income</button><button class="mv-lg ${S.hs.expense ? 'off' : ''}" data-s="expense"><i style="background:#ef4444"></i>Expense</button></div>`;
   function bars(rows, selKey, sel, kind) { const W = 600, H = 210, p = { t: 14, r: 10, b: 30, l: 52 }, cW = W - p.l - p.r, cH = H - p.t - p.b, n = rows.length, step = cW / n, mx = Math.max(1, ...rows.map(r => Math.max(S.hs.income ? 0 : r.inc, S.hs.expense ? 0 : r.exp))), bw = Math.max(3, Math.min(26, step * (kind === 'day' ? .32 : .28)));
     let g = ''; [0, .5, 1].forEach(f => { const y = p.t + cH * (1 - f); g += `<line x1="${p.l}" x2="${W - p.r}" y1="${y}" y2="${y}" class="mv-grid"/><text x="${p.l - 6}" y="${y + 3}" class="mv-ax" text-anchor="end">${cur()}${fmt(mx * f)}</text>`; });
@@ -13895,6 +13897,55 @@ const RS = (() => {
     });
   }
 
+  /* "base" = a record as it was when both sides last agreed. With it we can tell WHICH tick / field each device changed and keep both.
+     Kept only for records edited since the last sync (and for the small settings objects). */
+  const BASE = 'losync_base';
+  const bGet = () => { try { return JSON.parse(localStorage.getItem(BASE) || '{}') || {}; } catch (e) { return {}; } };
+  const bPut = b => { try { localStorage.setItem(BASE, JSON.stringify(b)); } catch (e) { try { localStorage.removeItem(BASE); } catch (x) {} } };
+  const same = (a, b) => a === b || (a !== undefined && b !== undefined && llStable(a) === llStable(b));
+  const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const idOf = x => plain(x) ? (x.id != null ? x.id : x.k) : undefined;
+  const idList = x => Array.isArray(x) && x.every(i => idOf(i) != null);
+  const asObj = x => { if (typeof x !== 'string' || x.charAt(0) !== '{') return null; try { const o = JSON.parse(x); return plain(o) ? o : null; } catch (e) { return null; } };
+  function merge3(b, l, r, lNewer) {
+    if (same(l, r)) return l;
+    if (same(l, b)) return r;                       // only the other device changed it
+    if (same(r, b)) return l;                       // only this device changed it
+    if (plain(l) && plain(r)) {
+      const bb = plain(b) ? b : {}, out = {};
+      new Set(Object.keys(r).concat(Object.keys(l))).forEach(k => { const v = merge3(bb[k], l[k], r[k], lNewer); if (v !== undefined) out[k] = v; });
+      return out;
+    }
+    if (idList(l) && idList(r)) {                    // checklist items, milestones ...: match them by id
+      const map = a => new Map((Array.isArray(a) ? a : []).map(x => [idOf(x), x])), bm = map(b), lm = map(l), rm = map(r), out = [];
+      (lNewer ? l.concat(r) : r.concat(l)).forEach(x => { const id = idOf(x); if (out.some(y => idOf(y) === id)) return;
+        const v = merge3(bm.get(id), lm.get(id), rm.get(id), lNewer); if (v !== undefined) out.push(v); });
+      return out;
+    }
+    const lo = asObj(l), ro = asObj(r);              // settings saved as JSON text (e.g. Market Dashboard ticks)
+    if (lo && ro) return JSON.stringify(merge3(asObj(b) || {}, lo, ro, lNewer));
+    if (b === undefined && (l === '' || l === undefined)) return r;
+    if (b === undefined && (r === '' || r === undefined)) return l;
+    return lNewer ? l : r;
+  }
+  function track(c, before, after) {                 // called on every local save: remember the synced version of what changed
+    try {
+      if (!SYNC.on()) return;
+      let sig = null, base = null, dirty = false;
+      const note = (key, o) => { sig = sig || JSON.parse(localStorage.getItem(SIG) || '{}'); base = base || bGet();
+        if (!base[key] && sig[key] && sig[key][0] === hashOf(o)) { base[key] = o; dirty = true; } };
+      if (c === '_o') note('_o|' + before.id, before.v);
+      else { const m = new Map((after || []).map(x => [x && keyOf(c, x), x]));
+        (before || []).forEach(o => { if (!o) return; const k = keyOf(c, o), n = m.get(k); if (n && !same(o, n)) note(c + '|' + k, o); }); }
+      if (dirty) bPut(base);
+    } catch (e) {}
+  }
+  function settle(S) {                               // after a sync: keep a base only where this device still differs from the Sheet
+    const base = bGet(), loc = localRecords(), out = {};
+    loc.forEach(r => { const s = S.sig[r.key]; if (s && s[0] === r.h) { if (r.c === '_o') out[r.key] = r.rec; } else if (base[r.key]) out[r.key] = base[r.key]; });
+    bPut(out);
+  }
+
   /* records from the Sheet vs this device. Returns true when this device now needs to upload something (it won a conflict). */
   async function mergeRemote(rows, S) {
     let needsPush = false, pulled = 0, both = 0;
@@ -13910,6 +13961,12 @@ const RS = (() => {
       if (!R) { if (L && L.u > (row.u || '')) { S.sig[key] = ['x', row.r]; needsPush = true; } else items.push({ row, R: null }); continue; }   // edited here, deleted there
       if (!L) { items.push({ row, R }); continue; }                                  // deleted here, edited there: the edit wins (nothing is lost)
       both++;                                                                        // the same record was edited on both sides while apart
+      const base = bGet(), b = base[key] || (row.c === 'diary' ? {} : null);
+      if (b) {                                                                       // combine field by field / tick by tick
+        const merged = merge3(b, L.rec, R, L.u > (row.u || '')), dirty = hashOf(merged) !== Rh;
+        if (dirty) { base[key] = R; bPut(base); }
+        items.push({ row, R: merged, Rh: Rh, dirty: dirty }); continue;
+      }
       if (row.c === 'habits' || row.c === '_o') {                                    // both changed: combine
         const newer = L.u > (row.u || '') ? L.rec : R, other = newer === R ? L.rec : R;
         const merged = row.c === 'habits' ? Object.assign({}, other, newer, { completions: Object.assign({}, other.completions, newer.completions) }) : Object.assign({}, L.rec, R);
@@ -14001,7 +14058,9 @@ const RS = (() => {
         if (S.ep === '') S.ep = j.epoch;
         if (j.mirrorLater) (res.mirror = res.mirror || new Set(), j.mirrorLater.forEach(c => res.mirror.add(c)));
         if (j.toobig && j.toobig.length) throw new Error('A record is too large for one Sheet row: ' + j.toobig[0].slice(0, 60));
-        Object.keys(j.applied || {}).forEach(key => { const r = meta[key]; if (r) S.sig[key] = [r.h, j.applied[key]]; else delete S.sig[key]; res.pushed++; });
+        const sent = bGet();
+        Object.keys(j.applied || {}).forEach(key => { const r = meta[key]; if (r) { S.sig[key] = [r.h, j.applied[key]]; if (sent[key]) sent[key] = r.rec; } else delete S.sig[key]; res.pushed++; });
+        bPut(sent);
         if (j.rows && j.rows.length) { const m = await mergeRemote(j.rows, S); res.pulled += m.pulled; res.both = (res.both || 0) + m.both; needsPush = needsPush || m.needsPush; }
         S.rev = j.rev; save(S);
         if (j.legacy && !migrated) {                                                        // brand-new Sheet layout but old data tab present: import it once
@@ -14014,7 +14073,7 @@ const RS = (() => {
     }
     localStorage.setItem(ENCS, ENC.on() ? '1' : '0');
     if (migrated) { try { await syncCall('POST', { action: 'legacy_done' }); } catch (e) {} }
-    save(S);
+    save(S); settle(S);
     return res;
   }
   async function anyLocalChange(S) { const loc = localRecords(); for (const r of loc.values()) { const s = S.sig[r.key]; if (!s || s[0] !== r.h) return true; } return Object.keys(S.sig).some(k => !loc.has(k) && !NODEL.has(k.slice(0, k.indexOf('|')))); }
@@ -14030,9 +14089,20 @@ const RS = (() => {
   function pageOpen(name) {                                  // opening a page: pull what other devices changed (at most every 8 s, never while a sync runs)
     try { if (SYNC.on() && !SYNC.busy && !SYNC.hold() && !SYNC.wiping && netOnline() && Date.now() - lastPull > 8000) syncCheck(false, true); } catch (e) {}
   }
-  return { pending, pageOpen, sync, load, save, adopt, rowsFull, rowsToData, fullRead, localRecords, h53 };
+  return { track, pending, pageOpen, sync, load, save, adopt, rowsFull, rowsToData, fullRead, localRecords, h53 };
 })();
 window.RS = RS;
+(() => {                                            // every local save goes past RS.track
+  const set = DB.set, obj = k => SYNC_OBJ.includes(k);
+  DB.set = function (k, v) {
+    const arr = SYNC_ARR.includes(k) && k !== 'actlog', before = arr ? DB.get(k) : obj(k) ? DB.getObj(k) : null;
+    const r = set.apply(this, arguments);
+    if (arr) RS.track(k, before, v); else if (obj(k)) RS.track('_o', { id: k, v: before });
+    return r;
+  };
+  const sn = window.saveStickyNotes;
+  window.saveStickyNotes = function (notes) { const before = getStickyNotes(); const r = sn.apply(this, arguments); RS.track('stickynotes', before, notes); return r; };
+})();
 (() => { const _st = window.switchTab; if (typeof _st === 'function') window.switchTab = function (n) { const r = _st.apply(this, arguments); try { RS.pageOpen(n); } catch (e) {} return r; }; })();
 
 /* shared wrapper: status text, retry, live refresh */
@@ -19775,7 +19845,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   const num = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : n >= 1e5 ? (n / 1e5).toFixed(2) + ' L' : Math.round(n).toLocaleString('en-IN');
   const money = n => (n < 0 ? '-' : '') + cur() + num(Math.abs(n));
   const trades = () => { try { return getModeTrades(anFilterMode) || []; } catch (e) { return A('trades'); } };
-  const todayS = () => new Date().toISOString().slice(0, 10);
+  const todayS = () => llYmd();
   const o = (t, c) => ({ t: String(t), c: c || 'var(--text)' });
   const sumM = ty => A('money').filter(m => m.type === ty).reduce((s, m) => s + (+m.amount || 0), 0);
   const METRICS = {

@@ -3161,9 +3161,26 @@ html, * { -webkit-tap-highlight-color: transparent; }
 button, .btn, [role="button"], .nav-tab, summary { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 @media (hover: none) {
   button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible), [onclick]:focus:not(:focus-visible) { outline: none; }
-  button:active:not(:disabled) { opacity: .7; }   /* a soft press effect, so you still see the tap landed */
 }
+/* soft touch feel: a little press-in + glow, then a gentle spring back (class added by the script below, touch only) */
+.ll-tap { transition: scale .22s cubic-bezier(.34,1.8,.64,1), filter .22s, box-shadow .22s !important; }
+.ll-tap.ll-press { scale: .93; filter: brightness(1.18); box-shadow: 0 0 0 3px rgba(59,130,246,.35) !important; transition-duration: .07s !important; }
+@media (prefers-reduced-motion: reduce) { .ll-tap.ll-press { scale: 1; } }
 </style>
+<script>
+(function () {
+  let el = null, at = 0;
+  const release = () => { const b = el; if (!b) return; el = null;
+    setTimeout(() => { b.classList.remove('ll-press'); setTimeout(() => { if (!b.classList.contains('ll-press')) b.classList.remove('ll-tap'); }, 260); }, Math.max(0, 130 - (Date.now() - at))); };   // long enough to be seen on a quick tap
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    const b = e.target.closest && e.target.closest('button, .btn, [role="button"], .nav-tab, summary');
+    if (!b || b.disabled) return;
+    release(); el = b; at = Date.now(); b.classList.add('ll-tap', 'll-press');
+  }, { capture: true, passive: true });
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, release, { capture: true, passive: true }));
+})();
+</script>
 </head>
 <body>
 

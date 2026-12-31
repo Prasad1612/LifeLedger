@@ -3155,6 +3155,15 @@ body.ll-mchat-min .llai-mchat{display:none!important}
 @media (max-width:999px){ #set-sync .sync-r1{grid-template-columns:repeat(2,minmax(0,1fr))!important} #set-sync .sync-r1>.btn{min-height:44px} }
 @media (max-width:360px){ #set-sync .sync-r1{grid-template-columns:1fr!important} }
 </style>
+<style id="ll-touch">
+/* phones: no grey / white box flashing over things you tap (the browser's own tap highlight) */
+html, * { -webkit-tap-highlight-color: transparent; }
+button, .btn, [role="button"], .nav-tab, summary { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+@media (hover: none) {
+  button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible), [onclick]:focus:not(:focus-visible) { outline: none; }
+  button:active:not(:disabled) { opacity: .7; }   /* a soft press effect, so you still see the tap landed */
+}
+</style>
 </head>
 <body>
 

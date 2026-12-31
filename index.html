@@ -1206,6 +1206,17 @@ function llYmd(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d
   .sticky-add-empty:hover { border-color: var(--accent); color: var(--accent); }
 
   /* full-screen view of one note */
+  .del-sw { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; position: relative; margin-bottom: 8px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg3); }
+  .del-sw span { min-width: 0; line-height: 1.3; }
+  .del-sw b { display: block; font-size: 12.5px; color: var(--text); }
+  .del-sw small { display: block; font-size: 10px; color: var(--text2); }
+  #set-appearance .settings-title { margin-bottom: 6px !important; }
+  .del-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .del-sw i { width: 32px; height: 18px; border-radius: 9px; background: var(--bg4); border: 1px solid var(--border); position: relative; flex-shrink: 0; }
+  .del-sw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .del-sw input:checked + i { background: var(--accent); border-color: var(--accent); }
+  .del-sw input:checked + i::after { left: 16px; }
+  .del-sw input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
   .sn-max-overlay { position: fixed; inset: 0; z-index: 900; background: rgba(0,0,0,0.75); display: flex; padding: 24px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
   .sn-max-overlay .sticky-note, .sn-max-overlay .sticky-note:hover { width: 100%; max-width: 1000px; height: 100%; min-height: 0; margin: auto; transform: none; }
   .sn-max-overlay .sticky-note-header { cursor: default; }
@@ -4496,9 +4507,12 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
   <!-- Appearance -->
   <div class="settings-section" id="set-appearance">
     <div class="settings-title">🎨 Appearance</div>
+    <label class="del-sw">
+      <span><b>🗑️ Ask before delete</b><small>OFF: deletes at once. Wipe &amp; bulk still ask.</small></span>
+      <input type="checkbox" id="set-del-confirm" onchange="llSetDelConfirm(this.checked)"><i></i>
+    </label>
     <div class="form-group">
-      <label class="form-label">Theme</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;">
+      <div role="group" aria-label="Theme" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:400px;">
         <button id="btn-dark-theme" class="btn btn-primary" onclick="setTheme('dark')">🌙 Dark</button>
         <button id="btn-light-theme" class="btn btn-ghost" onclick="setTheme('light')">☀️ Light</button>
       </div>
@@ -13230,7 +13244,7 @@ const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_t
 const X = {
   arrays: { aiChats: 'll_ai_conv', aiMemory: 'll_ai_mem', aiSkills: 'll_ai_skills', mcpServers: 'll_mcp_srv' },
   aiDeviceOnly: ['eng2','bat','batlow','batsec','mtp','vframes'],   // AI hardware/engine choices: backed up, but a Sheet sync from another device never overwrites them
-  prefs: ['llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz','llpet_cfg','lifeos_an_fs','lifeos_an_op','lifeos_mp_auto','lifeos_wl_inc'],   // synced + backed up (llpet_cfg = pet settings)
+  prefs: ['lo_confirm_del','llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz','llpet_cfg','lifeos_an_fs','lifeos_an_op','lifeos_mp_auto','lifeos_wl_inc'],   // synced + backed up (llpet_cfg = pet settings)
   device: ['lo_notif','lifeos_market_sub','lo_an_sub','lo_rv_per','lifeos_an_mode','lifeos_an_heat','lifeos_ax_score','lifeos_sw_chart_mode','lifeos_an_view','lifeos_mp_scope','lifeos_wl_scope','lifeos_ml_g','lifeos_ml_t','lo_bv_open','lo_bv_type','lo_bv_view','llai_seth','llai_sw'],                                                                   // backed up only (per-device view state)
   secret: ['tok','gkey','surl','curl','saved','model'],
   applying: false, t: null,
@@ -23500,6 +23514,70 @@ body.ll-kb #llAi .llo-panel{display:none!important}
     return true;
   }
   let n = 0; const iv = setInterval(() => { if (build() || ++n > 120) clearInterval(iv); }, 500);
+})();
+</script>
+<script>
+/* ═══ ONE DELETE CONFIRMATION FOR EVERY TAB (Settings → Delete Confirmation) ═══
+   A delete / remove button is caught before it runs. ON: the app popup asks first. OFF: it runs at once.
+   Either way the button's own browser confirm() is answered "yes", so you are never asked twice.
+   Not handled here (they keep their own question, always): wipe, restore, bulk delete, deletes that take a whole group with them. */
+(function () {
+  const KEY = 'lo_confirm_del';
+  const on = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } };
+  const paint = () => { const c = document.getElementById('set-del-confirm'); if (c) c.checked = on(); };
+  window.llSetDelConfirm = v => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} paint(); try { syncMarkDirty(); } catch (e) {} showToast('Delete confirmation ' + (v ? 'ON' : 'OFF')); };
+  const KEEP = /bulkDelete|wipe|closeModal|classList\.remove|\.remove\(\)|clear[A-Z]/;
+  function deleteButton(target) {
+    const b = target && target.closest && target.closest('button, a, [onclick], [data-a], [role="button"]');
+    if (!b || b.closest('#llDelAsk, #set-backup, .del-sw')) return null;
+    const code = b.getAttribute('onclick') || '', tip = (b.getAttribute('title') || '') + ' ' + (b.getAttribute('aria-label') || '');
+    if (KEEP.test(code) || /\ball\b/i.test(tip) || /yes, delete/i.test(b.textContent || '')) return null;
+    const hit = /(delete|remove)\w*\s*\(|Del([A-Z]\w*)?\s*\(|\.del\s*\(|\bdel[A-Z]\w*\s*\(/.test(code) || /\b(delete|remove)\b/i.test(tip) || b.getAttribute('data-a') === 'del' || (b.textContent || '').trim().startsWith('🗑');
+    return hit ? b : null;
+  }
+  // the name shown in the popup: walk up from the button, but never past this one item
+  function itemName(b) {
+    const fn = (b.getAttribute('onclick') || '').split('(')[0];
+    const useful = x => x && x.length > 2 && !/^[\d\s\-\/:.,₹$%+★☆()]+$/.test(x);
+    for (let row = b.parentElement, i = 0; row && i < 6; row = row.parentElement, i++) {
+      if (fn && [...row.querySelectorAll('[onclick]')].filter(x => x.getAttribute('onclick').split('(')[0] === fn).length > 1) break;
+      const field = row.querySelector('textarea, input[type="text"]');
+      if (field && useful(field.value.trim())) return field.value.trim().slice(0, 80);
+      for (const el of row.querySelectorAll('[class*="title"], [class*="name"], [class*="desc"], [class*="symbol"], td, b, strong, div, span')) {
+        if (el.closest('button, select')) continue;
+        const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('').trim();
+        if (useful(own)) return own.slice(0, 80);
+      }
+    }
+    return '';
+  }
+  // a question that warns about MORE than the one item (group contents, moved items, everything) is still shown
+  function autoYes() { const real = window.confirm; window.confirm = m => /item\(s\)|inside|everything|\ball\b/i.test(String(m)) ? real.call(window, m) : true; setTimeout(() => { window.confirm = real; }, 0); }
+  function ask(b) {
+    const old = document.getElementById('llDelAsk'); if (old) old.remove();
+    const o = document.createElement('div'); o.id = 'llDelAsk';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px';
+    o.innerHTML = '<div role="alertdialog" aria-modal="true" aria-label="Confirm delete" style="width:100%;max-width:360px;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:20px">' +
+      '<div style="font-size:16px;font-weight:700;margin-bottom:8px">🗑️ Delete this?</div><div class="lda-n" style="font-size:13px;color:var(--text2);margin-bottom:18px;overflow-wrap:anywhere"></div>' +
+      '<div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn btn-ghost lda-no">Cancel</button><button type="button" class="btn btn-danger lda-yes">Delete</button></div></div>';
+    o.querySelector('.lda-n').textContent = itemName(b);
+    const close = () => { o.remove(); window.removeEventListener('keydown', key, true); };
+    const key = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); } };
+    o.onclick = e => {
+      e.stopPropagation();
+      if (e.target.closest('.lda-yes')) { close(); b.__llOk = true; b.click(); }
+      else if (e.target === o || e.target.closest('.lda-no')) close();
+    };
+    window.addEventListener('keydown', key, true);
+    document.body.appendChild(o); o.querySelector('.lda-no').focus();
+  }
+  window.addEventListener('click', e => {
+    const b = deleteButton(e.target); if (!b) return;
+    if (b.__llOk || !on()) { b.__llOk = false; autoYes(); return; }
+    e.preventDefault(); e.stopImmediatePropagation(); ask(b);
+  }, true);
+  const _st = window.switchTab; window.switchTab = function (n) { const r = _st.apply(this, arguments); if (n === 'settings') paint(); return r; };
+  paint();
 })();
 </script>
 </body>

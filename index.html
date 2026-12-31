@@ -14475,7 +14475,7 @@ function tabData(tab) {
     plans = DB.get('marketPlans'), cls = DB.get('checklists'), styles = DB.get('tradeStyles'), know = DB.get('mktKnowledge'),
     learn = DB.get('learnings'), str = DB.get('strengths'), rem = DB.get('reminders');
   if (tab === 'daily' || tab === 'calendar') {
-    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td);
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && (llDue(t) && llDue(t)<td));
     lines.push(`Today: ${tt.length} tasks (${dn} done, ${tt.length - dn} pending), ${od.length} overdue, ${tasks.length} total.`);
     tt.slice(0, 8).forEach(t => lines.push(`- [${t.done ? 'x' : ' '}] ${t.title} (${t.priority || 'medium'}${t.time ? ' ' + t.time : ''})`));
     const tm = addDays(1), tmT = tasks.filter(t => t.date === tm && !t.done), nx = tasks.filter(t => !t.done && t.date > tm && t.date <= addDays(7));
@@ -14574,7 +14574,7 @@ function tabData(tab) {
     lines.push(`${tab} page: ` + pageText(tab, 500));
   } else {
     // dashboard / overview
-    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td).length;
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && (llDue(t) && llDue(t)<td)).length;
     const actG = goals.filter(g => g.status === 'active'), avgG = actG.length ? Math.round(actG.reduce((s, g) => s + (+g.progress || 0), 0) / actG.length) : 0;
     const m = money.filter(x => (x.date || '').startsWith(mt)), inc = m.filter(x => x.type === 'income').reduce((s, x) => s + (+x.amount || 0), 0), exp = m.filter(x => x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
     const closed = trades.filter(t => t.result !== 'ongoing'), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0);
@@ -14991,8 +14991,8 @@ const TOOLS = {
       else arr[i] = { ...arr[i], [slot]: (arr[i][slot] || '') + line, updatedAt: now };
       DB.set('diary', arr); });
     return 'Added to your ' + slot + ' diary.'; } },
-  add_money: { w: 1, say: a => `Record ${a.type} of ${a.amount} for ${a.desc}`, run: a => {
-    write('money', () => DB.push('money', { id: DB.id(), createdAt: new Date().toISOString(), desc: a.desc || a.type, amount: a.amount, type: a.type, date: addDays(0), category: catOf(a.desc || ''), mode: 'upi', notes: 'via AI' }));
+  add_money: { w: 1, say: a => `Record ${a.type} of ${a.amount} for ${a.desc}${a.date && a.date !== addDays(0) ? ' on ' + a.date : ''}`, run: a => {
+    write('money', () => DB.push('money', { id: DB.id(), createdAt: new Date().toISOString(), desc: a.desc || a.type, amount: a.amount, type: a.type, date: a.date || addDays(0), category: catOf(a.desc || ''), mode: 'upi', notes: 'via AI' }));
     return `Saved ${a.type} of ${a.amount}.`; } },
 };
 
@@ -15002,15 +15002,16 @@ const mkChecklist = (title, kind, items) => { const day = addDays(0), per = 'dai
   return { id: DB.id(), seriesId: DB.id(), kind, period: per, periodKey: key, date: start, title, auto: false, notes: '', createdAt: new Date().toISOString(), items: items.map(x => ({ id: DB.id(), text: x, time: '', done: false })) }; };
 const catIn = x => (CAT.find(([r]) => new RegExp('\\b(' + r.source + ')', 'i').test(x)) || [0, 'other'])[1];
 Object.assign(TOOLS, {
-  greet: { run: () => { const td = addDays(0), tasks = DB.get('tasks'), tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td).length;
+  greet: { run: () => { const td = addDays(0), tasks = DB.get('tasks'), tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && (llDue(t) && llDue(t)<td)).length;
     return `Good ${periodNow(new Date().getHours())}! Today: ${dn}/${tt.length} tasks done${od ? ', ' + od + ' overdue' : ''}. Say "help" for commands, or type /gemma to ask the AI.`; } },
   who: { run: () => 'I am the Life Ledger assistant. Commands, lists and summaries are done by built-in rules (instant, tagged ⚙️ Rule-based). For free questions and deep analysis type /gemma: that answer comes from the on-device Gemma AI (tagged 🤖).' },
   thanks: { run: () => "You're welcome!" },
-  overdue: { run: () => { const td = addDays(0), od = DB.get('tasks').filter(t => !t.done && llDue(t)<td).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  overdue: { run: () => { const td = addDays(0), od = DB.get('tasks').filter(t => !t.done && llDue(t) && llDue(t) < td).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     return od.length ? `⚠️ ${od.length} overdue task(s):\n` + od.slice(0, 15).map(t => `• ${t.date} ${t.title}`).join('\n') : '✅ No overdue tasks.'; } },
   spend: { run: a => { const l = a.text, inc = /earn|income|salary|received/.test(l), td = addDays(0); let from = td.slice(0, 7) + '-01', to = td, label = 'this month';
     if (/\btoday\b/.test(l)) { from = td; label = 'today'; } else if (/yesterday/.test(l)) { from = to = addDays(-1); label = 'yesterday'; }
     else if (/week/.test(l)) { from = addDays(-6); label = 'last 7 days'; }
+    else if (/(this|last) year/.test(l)) { const last = /last year/.test(l), y = +td.slice(0, 4) - (last ? 1 : 0); from = y + '-01-01'; if (last) to = y + '-12-31'; label = last ? 'last year' : 'this year'; }
     else if (/last month/.test(l)) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); from = ymd(d); to = ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)); label = 'last month'; }
     const cat = catIn(l), rows = DB.get('money').filter(x => x.type === (inc ? 'income' : 'expense') && (x.date || '') >= from && (x.date || '') <= to && (cat === 'other' || x.category === cat));
     const sum = rows.reduce((n, x) => n + (+x.amount || 0), 0), by = {}; rows.forEach(x => { const k = x.desc || x.category || 'other'; by[k] = (by[k] || 0) + (+x.amount || 0); });
@@ -15135,6 +15136,9 @@ function mods(s) {
   if ((m = s.match(/\b(\d{4}-\d{2}-\d{2})\b/))) { date = m[1]; s = s.replace(m[0], ''); }
   if ((m = s.match(/\bat (\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![a-z0-9])/i))) { let h = +m[1]; const ap = (m[3] || '').toLowerCase()[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
     if (h < 24) { time = String(h).padStart(2, '0') + ':' + (m[2] || '00'); s = s.replace(m[0], ''); } }
+  // a clock time without "at": "5pm", "5:30 pm", "17:00"
+  if (!time && (m = s.match(/(?:^|\s)(\d{1,2})(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)(?![a-z0-9])/i) || s.match(/(?:^|\s)([01]?\d|2[0-3]):([0-5]\d)(?![a-z0-9:])/i))) { let h = +m[1]; const ap = (m[3] || '').toLowerCase()[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+    if (h < 24 && !(ap && (+m[1] < 1 || +m[1] > 12))) { time = String(h).padStart(2, '0') + ':' + (m[2] || '00'); s = s.replace(m[0], ' '); } }
   if (/\b(high priority|urgent|important)\b/i.test(s)) { pr = 'high'; s = s.replace(/\b(high priority|urgent|important)\b/i, ''); }
   else if (/\blow priority\b/i.test(s)) { pr = 'low'; s = s.replace(/\blow priority\b/i, ''); }
   return { s: s.replace(/\s+/g, ' ').replace(/\b(on|by|for)\s*$/i, '').trim(), date, time, pr };
@@ -15193,8 +15197,11 @@ function parseRules(raw) {
   if ((m = t.match(/^(?:tick|check off|check|complete|finish|done)\s+(?:the\s+)?(?:check\s?list\s+)?item\s+(.+)$/i)) || (m = t.match(/^(?:tick|check off|complete)\s+(.+?)\s+(?:in|on|from)\s+(?:the\s+|my\s+)?check\s?list$/i))) return cmd('check_item', { query: m[1] });
   if ((m = t.match(/^(?:reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\s+(?:the\s+)?(?:task\s+)?(.+)$/i)) || (m = t.match(/^(?:task|todo)\s+(?:reopen|re-open|uncomplete|untick|un-tick|uncheck|undone)\s+(.+)$/i)) || (m = t.match(/^(?:mark|set)\s+(?:the\s+)?(?:task\s+)?(.+?)\s+(?:as\s+)?(?:not\s+(?:done|completed?|finished)|undone|incomplete|unfinished)$/i))) return cmd('reopen_task', { query: m[1] });
   if ((m = t.match(/^(?:task|todo)\s+(?:complete[d]?|done|finish(?:ed)?|tick(?:ed)?)\s+(.+)$/i))) return cmd('complete_task', { query: m[1] });
-  if ((m = l.match(/^(?:i\s+)?(spent|paid|expense|earned|received|income)\s+(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:rs|rupees|₹)?\s*(?:on|for|from)?\s*(.*)$/)))
-    return cmd('add_money', { type: /earn|receiv|income/.test(m[1]) ? 'income' : 'expense', amount: +m[2].replace(/,/g, ''), desc: m[3] || m[1] });
+  // money: "spent 250 on lunch", "add expense 1,500 petrol yesterday", "got salary 50k"
+  if ((m = l.match(/^(?:(?:add|log|record|save|new)\s+(?:an?\s+)?|i\s+)?(spent|paid|expense|earned|received|income|(?:got|received)\s+(?:my\s+)?(?=salary)|(?=salary\s+(?:of\s+)?(?:rs\.?|₹)?\s*\d))\s*(?:of\s+)?(salary\s+(?:of\s+)?)?(?:rs\.?|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b|lakhs?\b)?\s*(?:rs\b|rupees\b|₹)?\s*(?:on\b|for\b|from\b|as\b)?\s*(.*)$/))) {
+    const w = taskWhen(m[5]), amount = Math.round(+m[3].replace(/,/g, '') * (m[4] ? (m[4][0] === 'k' ? 1e3 : 1e5) : 1) * 100) / 100, sal = !!m[2] || /^(got|received\s+my|salary)|^$/.test(m[1].trim());
+    if (amount > 0) return cmd('add_money', { type: sal || /earn|receiv|income|got/.test(m[1]) ? 'income' : 'expense', amount, desc: w.rest || (sal ? 'salary' : m[1].trim()), date: w.date });
+  }
   if ((m = t.match(/^(?:complete|finish|mark|done with|tick)\s+(?:the\s+)?(?:task\s+)?(.+?)(?:\s+(?:as\s+)?(?:done|completed?))?$/i))) return cmd('complete_task', { query: m[1] });
   if ((m = t.match(/^(?:(?:add|create|new)\s+(?:a\s+)?(?:new\s+)?(?:task|todo|plan|reminder)|add|remind me to)\s*(?:to\s|:)?\s*(.+)$/i))) { const o = mods(m[1]); if (o.s) return cmd('add_task', { title: o.s, date: o.date, time: o.time, priority: o.pr }); }
   if (/\boverdue\b/.test(l) && !/^(delete|remove|complete|mark|add|move)\b/.test(l)) return cmd('overdue');
@@ -16369,7 +16376,7 @@ function entGuide(ek, q) {
 
 /* ---- pending today / follow-up inform (real numbers from your data, no model) ---- */
 function pendingToday() {
-  const td = addDays(0), tasks = DB.get('tasks'), open = tasks.filter(t => !t.done && t.date === td), od = tasks.filter(t => !t.done && llDue(t)<td), hb = DB.get('habits').filter(h => !h.completions?.[td]);
+  const td = addDays(0), tasks = DB.get('tasks'), open = tasks.filter(t => !t.done && t.date === td), od = tasks.filter(t => !t.done && (llDue(t) && llDue(t)<td)), hb = DB.get('habits').filter(h => !h.completions?.[td]);
   const out = [`📋 Pending for today (${td}):`];
   out.push(open.length ? `Tasks to do today (${open.length}):\n` + open.sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).slice(0, 10).map(t => `• ${t.time ? t.time + ' ' : ''}${t.title}${t.priority === 'high' ? ' 🔥' : ''}`).join('\n') : '✅ No open tasks for today.');
   if (od.length) out.push(`⚠️ Overdue (${od.length}):\n` + od.slice(0, 6).map(t => `• ${t.date} ${t.title}`).join('\n'));
@@ -16379,7 +16386,7 @@ function pendingToday() {
 }
 function followUps() {
   const td = addDays(0), items = [], tr = DB.get('trades');
-  const od = DB.get('tasks').filter(t => !t.done && llDue(t)<td).length; if (od) items.push(`${od} overdue task(s): say "overdue" to see them.`);
+  const od = DB.get('tasks').filter(t => !t.done && llDue(t) && llDue(t) < td).length; if (od) items.push(`${od} overdue task(s): say "overdue" to see them.`);
   const nr = tr.filter(t => t.result !== 'ongoing' && !String(t.review || '').trim()); if (nr.length) items.push(`${nr.length} closed trade(s) have no review. Example: "edit trade ${nr[nr.length - 1].symbol} review <lesson>".`);
   const ns = tr.filter(t => !t.sl); if (ns.length) items.push(`${ns.length} trade(s) have no stop-loss recorded.`);
   const open = tr.filter(t => t.result === 'ongoing'); if (open.length) items.push(`${open.length} trade(s) still marked open: ${open.slice(-3).map(t => t.symbol).join(', ')}. Close them with "edit trade <symbol> exit <price>".`);
@@ -20436,7 +20443,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   /* ===== #2 DAILY BRIEF ===== */
   function brief(auto){let tasks=[],habits=[];try{tasks=DB.get('tasks');habits=DB.get('habits');}catch(e){return;}
     const td=ymd(new Date()),tn=t=>t.title||t.name||t.text||'(task)';
-    const today=tasks.filter(t=>!t.done&&t.date===td),od=tasks.filter(t=>!t.done&&t.date&&llDue(t)<td).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const today=tasks.filter(t=>!t.done&&t.date===td),od=tasks.filter(t=>!t.done&&t.date&&(llDue(t) && llDue(t)<td)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const streak=h=>{let n=0,d=new Date();d.setDate(d.getDate()-1);const c=h.completions||{};while(c[ymd(d)]){n++;d.setDate(d.getDate()-1);}return n;};
     const risk=habits.filter(h=>!(h.completions&&h.completions[td])).map(h=>({h,s:streak(h)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s);
     const pend=habits.filter(h=>!(h.completions&&h.completions[td]));
@@ -20571,7 +20578,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(o)=>(Array.isArray(o)?o:(o&&o.daily)||[]).map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--text2)" role="img" aria-label="Daily spending, this week vs last week"><polyline points="'+pt(b)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".5"/><polyline points="'+pt(a)+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/></svg>';}
   function weekly(){
-    const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&llDue(t)<td).length;}catch(e){}
+    const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&(llDue(t) && llDue(t)<td)).length;}catch(e){}
     const wins=[],miss=[];
     if(a.total&&a.rate>=b.rate&&a.done)wins.push('Finished '+a.done+' of '+a.total+' tasks ('+Math.round(a.rate*100)+'%)');
     if(a.poss&&a.hpct>b.hpct)wins.push('Habits up: '+Math.round(a.hpct*100)+'% vs '+Math.round(b.hpct*100)+'%');
@@ -23676,7 +23683,7 @@ body.ll-kb #llAi .llo-panel{display:none!important}
   const KEEP = /bulkDelete|wipe|closeModal|classList\.remove|\.remove\(\)|clear[A-Z]/;
   function deleteButton(target) {
     const b = target && target.closest && target.closest('button, a, [onclick], [data-a], [role="button"]');
-    if (!b || b.closest('#llDelAsk, #set-backup, .del-sw')) return null;
+    if (!b || b.closest('#llDelAsk, #set-backup, .del-sw, #llAiClrBtn, #llAiTopDel, #llAiDel')) return null;
     const code = b.getAttribute('onclick') || '', tip = (b.getAttribute('title') || '') + ' ' + (b.getAttribute('aria-label') || '');
     if (KEEP.test(code) || /\ball\b/i.test(tip) || /yes, delete/i.test(b.textContent || '')) return null;
     const hit = /(delete|remove)\w*\s*\(|Del([A-Z]\w*)?\s*\(|\.del\s*\(|\bdel[A-Z]\w*\s*\(/.test(code) || /\b(delete|remove)\b/i.test(tip) || b.getAttribute('data-a') === 'del' || (b.textContent || '').trim().startsWith('🗑');

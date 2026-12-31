@@ -14465,6 +14465,18 @@ const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats',
 const tabOf = s => { s = (s || '').trim().toLowerCase(); for (const k in TABS) if (TABS[k].split('|').includes(s)) return k; return null; };
 const TAB_RX = Object.keys(TABS).map(k => [k, TABS[k].split('|').map(a => new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'))]);   // built once, not on every message
 const findTabIn = s => { s = (s || '').toLowerCase(); for (const [k, rxs] of TAB_RX) for (const r of rxs) if (r.test(s)) return k; return null; };
+/* which tab's DATA a question is about, also when it never names the tab ("what is my win rate"). Used only to pick context, never to run commands. */
+const TOPIC_RX = [
+  [/\bmarket (?:notes?|knowledge)\b/, 'knowledge'],
+  [/\btrading styles?\b/, 'styles'],
+  [/\b(?:win ?rate|over ?-?trad\w+|(?:losing|winning) (?:my )?trades?|losing trades|p ?& ?l|pnl|trading (?:profit|loss|performance|result))\b|\blosing\b.*\btrades?\b/, 'journal'],
+  [/\bstrateg(?:y|ies)\b/, 'trading'],
+  [/\b(?:spen[dt]|spending|expenses?|earn(?:ed|ings?)?|income|salary|budget|savings|net balance|bank balance|selavu|varavu)\b|செலவு|வருமானம்/, 'money'],
+  [/\b(?:learn(?:ed|t|ings?)|lessons?|did i learn)\b/, 'learning'],
+  [/\b(?:strengths?|weakness(?:es)?|swot)\b/, 'strengths'],
+  [/\boverdue\b|\bdo (?:today|tomorrow)\b|\bpending (?:work|items?)\b/, 'daily']];
+const topicTab = q => { const l = String(q || '').toLowerCase(), h = TOPIC_RX.find(([r]) => r.test(l)); return h ? h[1] : null; };
+const askTab = q => topicTab(q) || findTabIn(q);
 const activeTab = () => { const p = document.querySelector('.page.active'); return p ? p.id.replace('page-', '') : 'dashboard'; };
 const CAT = [[/food|lunch|dinner|breakfast|tea|coffee|snack|grocer|restaurant/, 'food'], [/rent/, 'rent'], [/petrol|fuel|bus|auto|uber|ola|cab|metro|train/, 'transport'],
   [/bill|recharge|electric|wifi|internet|water|gas/, 'bills'], [/medic|doctor|hospital|pharma/, 'health'], [/course|book|fees|school|class/, 'education'],
@@ -15802,7 +15814,7 @@ async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allo
 }
 async function runAI(q, mode = cfg.mode, noGuide) {
   if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
-  const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
+  const M = MODES[mode] || MODES.normal, tab = askTab(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // MCP-lite gate: actions go to the checked plan flow; general questions get NO app context; data questions get tool results
   { let K = mcpClassify(q); { const ra = roleApply(K, q); K = ra.K; q = ra.q; }
@@ -15998,6 +16010,7 @@ function moneyParse(t) {                    // "spent 250 on lunch" / "salary is
   if (d) o.desc = d; return o;
 }
 function extract(E, s, preset) {
+  if (E === ENT.checklist && !(preset && preset.items)) { const m = /^(.*?[^:\s])\s*:\s+([^:]*,[^:]*)$/.exec(s); if (m && !/\b(title|items|kind)$/i.test(m[1])) return { ...extract(E, m[1], preset), items: parseVal({ t: 'list' }, m[2]) }; }
   const v = { ...(preset || {}) }, lc = s; let head = s;
   const rx = labelRx(E), lab = rx.length ? new RegExp('(?:^|\\s)(' + rx.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\?/g, '?').replace(/ /g, '\\s+')).join('|') + ')(?![A-Za-z0-9])(?=\\s*(?:=|:|\\bis\\b|\\bas\\b|\\bto\\b|\\bat\\b|\\bof\\b)?\\s*\\S)', 'ig') : null;
   const hits = []; if (lab) { let m; while ((m = lab.exec(lc))) hits.push({ i: m.index + (m[0].length - m[1].length), w: m[1].toLowerCase(), e: m.index + m[0].length }); }
@@ -16029,7 +16042,7 @@ function extract(E, s, preset) {
 /* ---- finding the record you mean ---- */
 function cands(E, q) {
   let rows = eGet(E); q = String(q || '').toLowerCase().trim();
-  if (E === ENT.task && q) { const w = taskWhen(q); if (w.date) { q = w.rest.toLowerCase().trim(); rows = rows.filter(r => r.date === w.date); } }      // a date you said (today, yesterday, 17 Dec ...) picks that day's task
+  if ((E === ENT.task || E.ti === 'date') && q) { const w = taskWhen(q); if (w.date) { q = w.rest.toLowerCase().trim(); rows = rows.filter(r => r.date === w.date); if (!q && E.ti === 'date') return rows; } }      // a date you said (today, yesterday, 17 Dec ...) picks that day's task
   if (!q) return [];
   const w = q.split(/\s+/).filter(x => !GSTOP.has(x) || x.length > 3); if (!w.length) return [];
   return rows.map(r => { const t = (eLab(E, r) + ' ' + (r[E.ti] || '') + ' ' + (r.date || '') + ' ' + (r.symbol || '')).toLowerCase(); const sc = t === q ? 3 : w.filter(a => t.includes(a)).length / w.length; return { r, sc }; })
@@ -17123,7 +17136,7 @@ const MCP_VERB = /\b(create|add|make|new|log|record|edit|change|update|modify|re
 const MCP_QSTART = /^(?:how|what|why|where|which|when|who|is|are|does|do|should|can i|could i|tell|explain|show)\b/i;
 const MCP_MENTOR = /\b(mentor|coach|advice|guide me|solution|improve|tips?|act as)\b/i;
 function mcpClassify(raw) {
-  const q = String(raw || '').trim(), l = q.toLowerCase(), tab = findTabIn(q) || null, ek = entOf(q.replace(MCP_VERB, ' '), false) || null;
+  const q = String(raw || '').trim(), l = q.toLowerCase(), tt = MCP_VERB.test(l) ? null : topicTab(q), tab = tt || findTabIn(q) || null, ek = (tt && TAB_ENT[tt]) || entOf(q.replace(MCP_VERB, ' '), false) || null;
   /* a plain statement like "spent 250 on lunch" / "salary is 1500 rs" / "250 for lunch" = log a Money entry (shown as a plan card you approve) */
   const MONEY_SAY = /^(?:(?:i|just|today|yesterday)\s+)*(?:spent|spend|paid|pay|bought|purchased|earned|received|got paid)\b/.test(l)
     || /^(?:my\s+)?(?:salary|income|bonus|refund|pocket money)\s+(?:is|was|of|came|credited)?\s*(?:rs\.?|₹|inr)?\s*\d/.test(l)
@@ -17136,8 +17149,9 @@ function mcpClassify(raw) {
   let data = false;
   if ((tab || ek) && (me || MCP_LIST.test(l) || an)) data = true;
   if (an && (me || /\b(week|month|today|performance|progress)\b/.test(l))) data = true;
-  if (MCP_GENQ.test(l) && !an && !/\b(my|mine)\b/.test(l)) data = false;           // "what is a stop loss", "how do I avoid FOMO" = general knowledge
+  if (MCP_GENQ.test(l) && !an && !/\b(my|mine|am i|did i)\b/.test(l)) data = false;           // "what is a stop loss", "how do I avoid FOMO" = general knowledge
   if ((tab || ek) && PERSONAL_Q.test(l)) data = true;                              // "why am I spending so much money?" needs the saved data
+  if (tt && (/\b(?:i|my|me|mine)\b/.test(l) && !/^how (?:do|can|to|should)\b/.test(l) || /\bworks? best\b|\bany overdue\b|\bevlo\b/.test(l))) data = true;   // your own trades, money, lessons... need your data
   const kind = ment ? 'mentor' : an ? 'analysis' : data ? 'read' : 'general';
   return { kind, data, ek, tab };
 }
@@ -19730,7 +19744,7 @@ async function c2Review(q, r, x) {
 /* ---------- 5) 🧩 temporary sub agents (yours are never touched) ---------- */
 function c2TempClean() { try { const a = agGet(), keep = a.filter(x => !(x.temp && Date.now() - (x.at || 0) > 15 * 60e3)); if (keep.length !== a.length) agSet(keep); } catch (e) {} }
 function c2TempMake(q, K) {
-  const tab = (K && K.tab) || findTabIn(q) || activeTab(), lab = typeof tabLabel === 'function' ? tabLabel(tab) : tab;
+  const tab = (K && K.tab) || askTab(q) || activeTab(), lab = typeof tabLabel === 'function' ? tabLabel(tab) : tab;
   const ag = { id: 'tmp-' + Date.now().toString(36), name: lab + ' Specialist', icon: '🧩', role: 'sub', on: true, temp: true, at: Date.now(), words: skWords(q).slice(0, 6).join(',') || tab, tabs: [tab], tools: ['summary', 'records', 'search'],
     prompt: 'You are a temporary specialist made for this task about ' + lab + '. Read only the DATA of this area, find what matters for the question and report the finding, the risk and the next step. Never invent numbers.' };
   agSet(agGet().concat([ag])); say('🆕 Temporary sub agent created for this task: 🧩 ' + ag.name + ' (reads: ' + ag.tabs.join(', ') + '). You decide afterwards whether it is kept.', 'sys'); return ag;

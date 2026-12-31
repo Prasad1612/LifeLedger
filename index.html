@@ -5644,7 +5644,7 @@ const DB = {
   },
   push(key, item) { const arr = DB.get(key); arr.push(item); DB.set(key, arr); return item; },
   update(key, id, changes) { const arr = DB.get(key); const i = arr.findIndex(x => x.id === id); if (i >= 0) { arr[i] = {...arr[i], ...changes}; DB.set(key, arr); } },
-  remove(key, id) { DB.set(key, DB.get(key).filter(x => x.id !== id)); },
+  remove(key, id) { if (key === 'tasks' && String(id).startsWith('rp_')) llSkipSet(id, true); DB.set(key, DB.get(key).filter(x => x.id !== id)); },
   id() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
 };
 
@@ -8416,6 +8416,15 @@ function llSkipSet(id, skip) {
   const a = llSkipGet().filter(x => x !== id); if (skip) a.push(id);
   try { localStorage.setItem('lo_rp_skip', JSON.stringify(a.slice(-1000))); } catch (e) {}
 }
+function llDue(t) {
+  if (t.endDate || t.startDate) return (t.endDate > (t.startDate || '') ? t.endDate : t.startDate) || '';
+  if (!t.date || !t.scope || t.scope === 'daily') return t.date || '';
+  const d = new Date(t.date + 'T12:00:00');
+  if (t.scope === 'weekly') d.setDate(d.getDate() + 6 - (d.getDay() + 6) % 7);
+  else if (t.scope === 'monthly') d.setMonth(d.getMonth() + 1, 0);
+  else if (t.scope === 'yearly') d.setMonth(11, 31);
+  return llYmd(d);
+}
 function syncRepeatTasks() {
   const today = llYmd();
   // Safety: never backfill more than 365 days ago
@@ -8628,7 +8637,7 @@ function renderDailyWarnings() {
   const today = llYmd();
   const all = DB.get('tasks');
   const todayPending = all.filter(t => t.date === today && !t.done);
-  const overdue = all.filter(t => !t.done && t.date < today);
+  const overdue = all.filter(t => !t.done && llDue(t)<today);
   const el = document.getElementById('dailyWarning');
   if (!el) return;
   const items = [];
@@ -8689,7 +8698,7 @@ function bulkSelectAllTasks() {
   const today = llYmd();
   const statusFilter = document.getElementById('taskFilterStatus')?.value || 'all';
   const typeFilter = document.getElementById('taskFilterType')?.value || 'all';
-  let tasks = DB.get('tasks').filter(t => t.date < today);
+  let tasks = DB.get('tasks').filter(t => llDue(t) && llDue(t) < today);   // never a plan that is still running
   if (statusFilter === 'pending') tasks = tasks.filter(t => !t.done);
   if (statusFilter === 'done') tasks = tasks.filter(t => t.done);
   if (typeFilter !== 'all') tasks = tasks.filter(t => t.type === typeFilter);
@@ -8707,15 +8716,17 @@ function bulkMarkDone() {
   const tasks = DB.get('tasks');
   tasks.forEach(t => { if (bulkSelectedIds.has(t.id)) t.done = true; });
   DB.set('tasks', tasks);
+  const n = bulkSelectedIds.size;
   bulkSelectedIds.clear();
   renderTasks(); renderDashboard(); checkAlerts(); renderDailyWarnings();
-  showToast(`✅ Marked ${bulkSelectedIds.size || 'selected'} tasks as done`);
+  showToast(`✅ Marked ${n} task${n > 1 ? 's' : ''} as done`);
 }
 
 function bulkDeleteTasks() {
   if (!bulkSelectedIds.size) return;
   const n = bulkSelectedIds.size;
   if (!confirm(`Delete ${n} selected task${n>1?'s':''}? This cannot be undone.`)) return;
+  bulkSelectedIds.forEach(id => { if (String(id).startsWith('rp_')) llSkipSet(id, true); });
   let tasks = DB.get('tasks').filter(t => !bulkSelectedIds.has(t.id));
   DB.set('tasks', tasks);
   bulkSelectedIds.clear();
@@ -9676,7 +9687,7 @@ function renderWarnings() {
   const habits = DB.get('habits');
   const strategies = DB.get('strategies');
 
-  const overdueTasks = tasks.filter(t => !t.done && t.date < today);
+  const overdueTasks = tasks.filter(t => !t.done && llDue(t)<today);
   const unfollowedStrats = strategies.filter(s => s.status==='active' && !s.followDays?.[today]);
   const incompHabits = habits.filter(h => !h.completions?.[today]);
   const todayPending = tasks.filter(t => t.date===today && !t.done);
@@ -9705,7 +9716,7 @@ function checkAlerts() {
   const tasks = DB.get('tasks');
   const strategies = DB.get('strategies');
   const habits = DB.get('habits');
-  const overdue = tasks.filter(t => !t.done && t.date < today);
+  const overdue = tasks.filter(t => !t.done && llDue(t)<today);
   const todayPending = tasks.filter(t => !t.done && t.date === today);
   const unfollowed = strategies.filter(s => s.status==='active' && !s.followDays?.[today]);
   const incompHabits = habits.filter(h => !h.completions?.[today]);
@@ -14303,7 +14314,7 @@ function tabData(tab) {
     plans = DB.get('marketPlans'), cls = DB.get('checklists'), styles = DB.get('tradeStyles'), know = DB.get('mktKnowledge'),
     learn = DB.get('learnings'), str = DB.get('strengths'), rem = DB.get('reminders');
   if (tab === 'daily' || tab === 'calendar') {
-    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td);
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td);
     lines.push(`Today: ${tt.length} tasks (${dn} done, ${tt.length - dn} pending), ${od.length} overdue, ${tasks.length} total.`);
     tt.slice(0, 8).forEach(t => lines.push(`- [${t.done ? 'x' : ' '}] ${t.title} (${t.priority || 'medium'}${t.time ? ' ' + t.time : ''})`));
     const tm = addDays(1), tmT = tasks.filter(t => t.date === tm && !t.done), nx = tasks.filter(t => !t.done && t.date > tm && t.date <= addDays(7));
@@ -14402,7 +14413,7 @@ function tabData(tab) {
     lines.push(`${tab} page: ` + pageText(tab, 500));
   } else {
     // dashboard / overview
-    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td).length;
+    const tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td).length;
     const actG = goals.filter(g => g.status === 'active'), avgG = actG.length ? Math.round(actG.reduce((s, g) => s + (+g.progress || 0), 0) / actG.length) : 0;
     const m = money.filter(x => (x.date || '').startsWith(mt)), inc = m.filter(x => x.type === 'income').reduce((s, x) => s + (+x.amount || 0), 0), exp = m.filter(x => x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
     const closed = trades.filter(t => t.result !== 'ongoing'), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0);
@@ -14830,11 +14841,11 @@ const mkChecklist = (title, kind, items) => { const day = addDays(0), per = 'dai
   return { id: DB.id(), seriesId: DB.id(), kind, period: per, periodKey: key, date: start, title, auto: false, notes: '', createdAt: new Date().toISOString(), items: items.map(x => ({ id: DB.id(), text: x, time: '', done: false })) }; };
 const catIn = x => (CAT.find(([r]) => new RegExp('\\b(' + r.source + ')', 'i').test(x)) || [0, 'other'])[1];
 Object.assign(TOOLS, {
-  greet: { run: () => { const td = addDays(0), tasks = DB.get('tasks'), tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && t.date < td).length;
+  greet: { run: () => { const td = addDays(0), tasks = DB.get('tasks'), tt = tasks.filter(t => t.date === td), dn = tt.filter(t => t.done).length, od = tasks.filter(t => !t.done && llDue(t)<td).length;
     return `Good ${periodNow(new Date().getHours())}! Today: ${dn}/${tt.length} tasks done${od ? ', ' + od + ' overdue' : ''}. Say "help" for commands, or type /gemma to ask the AI.`; } },
   who: { run: () => 'I am the Life Ledger assistant. Commands, lists and summaries are done by built-in rules (instant, tagged ⚙️ Rule-based). For free questions and deep analysis type /gemma: that answer comes from the on-device Gemma AI (tagged 🤖).' },
   thanks: { run: () => "You're welcome!" },
-  overdue: { run: () => { const td = addDays(0), od = DB.get('tasks').filter(t => !t.done && t.date < td).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  overdue: { run: () => { const td = addDays(0), od = DB.get('tasks').filter(t => !t.done && llDue(t)<td).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     return od.length ? `⚠️ ${od.length} overdue task(s):\n` + od.slice(0, 15).map(t => `• ${t.date} ${t.title}`).join('\n') : '✅ No overdue tasks.'; } },
   spend: { run: a => { const l = a.text, inc = /earn|income|salary|received/.test(l), td = addDays(0); let from = td.slice(0, 7) + '-01', to = td, label = 'this month';
     if (/\btoday\b/.test(l)) { from = td; label = 'today'; } else if (/yesterday/.test(l)) { from = to = addDays(-1); label = 'yesterday'; }
@@ -16197,7 +16208,7 @@ function entGuide(ek, q) {
 
 /* ---- pending today / follow-up inform (real numbers from your data, no model) ---- */
 function pendingToday() {
-  const td = addDays(0), tasks = DB.get('tasks'), open = tasks.filter(t => !t.done && t.date === td), od = tasks.filter(t => !t.done && t.date < td), hb = DB.get('habits').filter(h => !h.completions?.[td]);
+  const td = addDays(0), tasks = DB.get('tasks'), open = tasks.filter(t => !t.done && t.date === td), od = tasks.filter(t => !t.done && llDue(t)<td), hb = DB.get('habits').filter(h => !h.completions?.[td]);
   const out = [`📋 Pending for today (${td}):`];
   out.push(open.length ? `Tasks to do today (${open.length}):\n` + open.sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).slice(0, 10).map(t => `• ${t.time ? t.time + ' ' : ''}${t.title}${t.priority === 'high' ? ' 🔥' : ''}`).join('\n') : '✅ No open tasks for today.');
   if (od.length) out.push(`⚠️ Overdue (${od.length}):\n` + od.slice(0, 6).map(t => `• ${t.date} ${t.title}`).join('\n'));
@@ -16207,7 +16218,7 @@ function pendingToday() {
 }
 function followUps() {
   const td = addDays(0), items = [], tr = DB.get('trades');
-  const od = DB.get('tasks').filter(t => !t.done && t.date < td).length; if (od) items.push(`${od} overdue task(s): say "overdue" to see them.`);
+  const od = DB.get('tasks').filter(t => !t.done && llDue(t)<td).length; if (od) items.push(`${od} overdue task(s): say "overdue" to see them.`);
   const nr = tr.filter(t => t.result !== 'ongoing' && !String(t.review || '').trim()); if (nr.length) items.push(`${nr.length} closed trade(s) have no review. Example: "edit trade ${nr[nr.length - 1].symbol} review <lesson>".`);
   const ns = tr.filter(t => !t.sl); if (ns.length) items.push(`${ns.length} trade(s) have no stop-loss recorded.`);
   const open = tr.filter(t => t.result === 'ongoing'); if (open.length) items.push(`${open.length} trade(s) still marked open: ${open.slice(-3).map(t => t.symbol).join(', ')}. Close them with "edit trade <symbol> exit <price>".`);
@@ -18497,7 +18508,7 @@ function batchTasks(text, forced, pre) {
   const uid = (() => { const used = new Set(all.map(t => t.id)); return () => { let id = DB.id(), n = 0; while (used.has(id)) id = DB.id() + '_' + (++n); used.add(id); return id; }; })();
   if (sel) {
     v = BT_V[sel[1].toLowerCase()]; const w = sel[2].toLowerCase();
-    hit = all.filter(t => /^(done|completed|finished)$/.test(w) ? t.done : w === 'overdue' ? (!t.done && t.date < today) : (t.date === today && (v === 'reopen' ? t.done : !t.done)));
+    hit = all.filter(t => /^(done|completed|finished)$/.test(w) ? t.done : w === 'overdue' ? (!t.done && llDue(t)<today) : (t.date === today && (v === 'reopen' ? t.done : !t.done)));
     if (v === 'complete') hit = hit.filter(t => !t.done); if (v === 'reopen') hit = hit.filter(t => t.done);
     if (!hit.length) { say('No ' + w + ' tasks found. Nothing to do.', 'sys'); return true; }
   } else {
@@ -20264,7 +20275,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   /* ===== #2 DAILY BRIEF ===== */
   function brief(auto){let tasks=[],habits=[];try{tasks=DB.get('tasks');habits=DB.get('habits');}catch(e){return;}
     const td=ymd(new Date()),tn=t=>t.title||t.name||t.text||'(task)';
-    const today=tasks.filter(t=>!t.done&&t.date===td),od=tasks.filter(t=>!t.done&&t.date&&t.date<td).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const today=tasks.filter(t=>!t.done&&t.date===td),od=tasks.filter(t=>!t.done&&t.date&&llDue(t)<td).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     const streak=h=>{let n=0,d=new Date();d.setDate(d.getDate()-1);const c=h.completions||{};while(c[ymd(d)]){n++;d.setDate(d.getDate()-1);}return n;};
     const risk=habits.filter(h=>!(h.completions&&h.completions[td])).map(h=>({h,s:streak(h)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s);
     const pend=habits.filter(h=>!(h.completions&&h.completions[td]));
@@ -20399,7 +20410,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(o)=>(Array.isArray(o)?o:(o&&o.daily)||[]).map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--text2)" role="img" aria-label="Daily spending, this week vs last week"><polyline points="'+pt(b)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".5"/><polyline points="'+pt(a)+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/></svg>';}
   function weekly(){
-    const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<td).length;}catch(e){}
+    const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&llDue(t)<td).length;}catch(e){}
     const wins=[],miss=[];
     if(a.total&&a.rate>=b.rate&&a.done)wins.push('Finished '+a.done+' of '+a.total+' tasks ('+Math.round(a.rate*100)+'%)');
     if(a.poss&&a.hpct>b.hpct)wins.push('Habits up: '+Math.round(a.hpct*100)+'% vs '+Math.round(b.hpct*100)+'%');
@@ -21042,7 +21053,7 @@ window.rvEnhance=function(h,X){
   const ins=[],add=(t,x)=>ins.push([t,x]);
   const tp=d.tasks.length?Math.round(d.done/d.tasks.length*100):null,ptp=pd.tasks.length?Math.round(pd.done/pd.tasks.length*100):null;
   if(tp!==null){add(tp>=70?'g':tp<40?'w':'i','Completed <b>'+d.done+'/'+d.tasks.length+'</b> tasks ('+tp+'%)'+(ptp!==null?' — '+(tp>=ptp?'up ':'down ')+Math.abs(tp-ptp)+' pts vs previous':''));
-    const od=d.tasks.filter(t=>!t.done&&t.date&&t.date<today).length;if(od)add('w','<b>'+od+'</b> overdue task'+(od>1?'s':'')+' still open');}
+    const od=d.tasks.filter(t=>!t.done&&t.date&&llDue(t)<today).length;if(od)add('w','<b>'+od+'</b> overdue task'+(od>1?'s':'')+' still open');}
   if(per!=='day'){const wd={};d.tasks.filter(t=>t.done&&t.date).forEach(t=>{const k=P(t.date).getDay();wd[k]=(wd[k]||0)+1;});
     const b=Object.entries(wd).sort((a,c)=>c[1]-a[1])[0];if(b&&b[1]>=3)add('i','Most productive weekday: <b>'+WD[b[0]]+'</b> ('+b[1]+' tasks done)');}
   if(habits.length&&d.days.length){const perfect=d.days.filter(k=>habits.every(hb=>hb.completions&&hb.completions[k])).length;
@@ -21064,7 +21075,7 @@ window.rvEnhance=function(h,X){
   const row=(k,v,c)=>'<div class="rv-row"><span>'+k+'</span><span'+(c?' style="color:'+c+'"':'')+'>'+v+'</span></div>';
   const addTo=(html,title,extra)=>{if(!extra)return html;const i=html.indexOf('<div class="rv-h">'+title+'</div>');if(i<0)return html;const e=html.indexOf('</section>',i);return e<0?html:html.slice(0,e)+extra+html.slice(e);};
   let ex='';
-  if(d.tasks.length){ex=row('Avg done per day',(d.done/Math.max(1,d.days.length)).toFixed(1));const od=d.tasks.filter(t=>!t.done&&t.date&&t.date<today).length;if(od)ex+=row('Overdue',od,'var(--red)');h=addTo(h,'✅ Tasks',ex);}
+  if(d.tasks.length){ex=row('Avg done per day',(d.done/Math.max(1,d.days.length)).toFixed(1));const od=d.tasks.filter(t=>!t.done&&t.date&&llDue(t)<today).length;if(od)ex+=row('Overdue',od,'var(--red)');h=addTo(h,'✅ Tasks',ex);}
   if(habits.length&&d.days.length){const perfect=d.days.filter(k=>habits.every(hb=>hb.completions&&hb.completions[k])).length,act=d.days.filter(k=>habits.some(hb=>hb.completions&&hb.completions[k])).length;
     h=addTo(h,'🔥 Habits',row('Perfect days (all habits)',perfect+'/'+d.days.length,perfect?'var(--green)':'')+row('Days with a check-in',act+'/'+d.days.length));}
   if(d.closed.length){const w=d.closed.filter(x=>(+x.pnl||0)>0),l=d.closed.filter(x=>(+x.pnl||0)<0),gw=sum(w,x=>+x.pnl),gl=-sum(l,x=>+x.pnl);

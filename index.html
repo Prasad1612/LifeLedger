@@ -3163,6 +3163,10 @@ button, .btn, [role="button"], .nav-tab, summary { -webkit-user-select: none; us
   button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible), [onclick]:focus:not(:focus-visible) { outline: none; }
 }
 /* touch effects: chosen in Settings → Appearance (lo_touch_fx) */
+/* "New version" bar: a soft heartbeat (two small beats, then rest) */
+#llSwBar { animation: llBeat 1.6s ease-in-out infinite; }
+@keyframes llBeat { 0%, 45%, 100% { transform: scale(1); } 10% { transform: scale(1.06); } 20% { transform: scale(1); } 30% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { #llSwBar { animation: none; } }
 @media (max-width:999px) { #btn-click-style { grid-column: 1 / -1; } }
 #btn-click-style { justify-content: center; line-height: 1.15; padding-top: 2px; padding-bottom: 2px; font-size: 12px !important; }
 #btn-click-style small { display: block; font-size: 10px; opacity: .75; }
@@ -14395,8 +14399,8 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', e => {
     if (!(e.data && e.data.type === 'sw-updated') || window.__swBar) return; window.__swBar = 1;
-    const b = document.createElement('div'); b.textContent = '🔄 New version installed. Tap to reload';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99998;background:#1f6feb;color:#fff;padding:10px 16px;border-radius:24px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer';
+    const b = document.createElement('div'); b.textContent = '🔄 New version installed. Tap to reload'; b.id = 'llSwBar';
+    b.style.cssText = 'position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;line-height:1.35;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99998;background:#1f6feb;color:#fff;padding:10px 16px;border-radius:24px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer';
     b.onclick = () => location.reload(); document.body.appendChild(b);
   });
 }

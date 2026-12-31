@@ -6,7 +6,8 @@
     "test": "playwright test",
     "test:headed": "playwright test --headed",
     "test:sync": "playwright test sync-script",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:chat": "playwright test chat"
   },
   "keywords": [],
   "author": "",

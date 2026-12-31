@@ -6467,7 +6467,7 @@ function renderDashboardGoalsCheckin() {
           <div style="width:${g.progress}%;height:100%;background:${progressColor};border-radius:4px;transition:width 0.4s;"></div>
         </div>
         <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--text3);">
-          <span>${g.category}</span>
+          <span>${escHtml(g.category)}</span>
           <span>${g.deadline ? `📅 ${g.deadline}` : ''}</span>
         </div>
       </div>
@@ -7042,7 +7042,7 @@ function renderMoney() {
       <div class="money-row ${t.type === 'income' ? 'income-row' : 'expense-row'}">
         <div>${t.date}</div>
         <div style="font-weight:600;">${escHtml(t.desc)}</div>
-        <div style="text-transform:capitalize;">${moneyCatLabel(t.category)}</div>
+        <div style="text-transform:capitalize;">${escHtml(moneyCatLabel(t.category))}</div>
         <div style="font-family:var(--mono); font-weight:700; color:${t.type === 'income' ? 'var(--green)' : 'var(--red)'};">${t.type === 'income' ? '+' : '-'}${cur}${parseFloat(t.amount).toLocaleString('en-IN')}</div>
         <div class="row-acts">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateMoney('${t.id}')" title="Duplicate" style="padding:2px 6px; margin-right:4px;">📋</button>
@@ -7183,7 +7183,7 @@ function renderMoneyCategoryBreakdown() {
     const pct = Math.round((val / total) * 100);
     return `
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-        <span style="width:100px; text-transform:capitalize;">${moneyCatLabel(cat)}</span>
+        <span style="width:100px; text-transform:capitalize;">${escHtml(moneyCatLabel(cat))}</span>
         <div style="flex:1;">
           <div class="progress-bar" style="height:6px;"><div class="progress-fill" style="width:${pct}%; background:var(--accent);"></div></div>
         </div>
@@ -7834,7 +7834,7 @@ function renderSettingsMotivationList() {
     return `
     <div style="padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);margin-bottom:8px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:${catColor};background:${catColor}22;padding:2px 8px;border-radius:10px;">${catLabel}</span>
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:${catColor};background:${catColor}22;padding:2px 8px;border-radius:10px;">${escHtml(catLabel)}</span>
         <span style="font-size:11px;color:var(--text3);">#${i+1}</span>
         <div style="display:flex;gap:4px;margin-left:auto;">
           <button class="btn btn-ghost btn-sm" onclick="editMotivationQuote('${q.id}')" title="Edit" style="padding:4px 8px;min-width:30px;">✏️</button>
@@ -7975,7 +7975,7 @@ function renderMotivationPageList() {
       <div style="position:absolute;top:0;right:0;width:80px;height:80px;background:radial-gradient(circle,${catColor}11,transparent 70%);pointer-events:none;"></div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span style="font-size:16px;">${catIcon}</span>
-        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:${catColor};background:${catColor}22;padding:2px 8px;border-radius:10px;">${catLabel}</span>
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:${catColor};background:${catColor}22;padding:2px 8px;border-radius:10px;">${escHtml(catLabel)}</span>
         <div style="display:flex;gap:4px;margin-left:auto;position:relative;z-index:1;">
           <button class="btn btn-ghost btn-sm" onclick="editMotivationQuote('${q.id}')" title="Edit" style="padding:4px 8px;min-width:30px;">✏️</button>
           <button class="btn btn-danger btn-sm" onclick="deleteMotivationQuote('${q.id}')" title="Delete" style="padding:4px 8px;min-width:30px;">✕</button>
@@ -8100,7 +8100,7 @@ function renderOngoingTrades() {
           </div>
           <div style="font-size:12px; color:var(--text2); display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:10px;">
             <div>Qty: <b>${t.qty}</b></div>
-            <div>Entry: <b>${cur}${t.entry}</b></div>
+            <div>Entry: <b>${cur}${escHtml(t.entry)}</b></div>
             <div class="col-span-2" style="display:flex; align-items:center; gap:6px; margin-top:4px;">
               <span>Current:</span>
               <input class="form-input" type="number" step="0.01" value="${currentPrice}" oninput="updateOngoingCurrentPrice('${t.id}', this.value)" style="width:90px; padding:3px 6px; font-size:12px; font-family:var(--mono);">
@@ -8745,7 +8745,7 @@ function renderTasks() {
   let filtered = all;
   if (dateFilter === 'today') filtered = filtered.filter(t => t.date === today);
   else if (dateFilter === 'week') { const w = new Date(); w.setDate(w.getDate()-7); filtered = filtered.filter(t => new Date(t.date) >= w); }
-  else if (dateFilter === 'overdue') filtered = filtered.filter(t => t.date < today);
+  else if (dateFilter === 'overdue') filtered = filtered.filter(t => llDue(t) && llDue(t) < today);
   if (statusFilter === 'pending') filtered = filtered.filter(t => !t.done);
   if (statusFilter === 'done') filtered = filtered.filter(t => t.done);
   if (typeFilter !== 'all') filtered = filtered.filter(t => t.type === typeFilter);
@@ -8811,7 +8811,7 @@ function renderDailyWarnings() {
 function taskHTML(t, bulkMode) {
   const pClass = {high:'priority-high',medium:'priority-medium',low:'priority-low'}[t.priority] || 'priority-low';
   const typeColors = {personal:'var(--accent)',trading:'var(--purple)',learning:'var(--teal)',health:'var(--green)'};
-  const overdue = !t.done && t.date < llYmd();
+  const overdue = !t.done && !!llDue(t) && llDue(t) < llYmd();
   const isSelected = bulkSelectedIds.has(t.id);
   const bulkChk = bulkMode ? `<input type="checkbox" class="bulk-chk" ${isSelected?'checked':''} onchange="toggleBulkSelect('${t.id}',this.checked)" style="width:16px;height:16px;margin-right:6px;cursor:pointer;accent-color:var(--accent);flex-shrink:0;">` : '';
   return `<div class="task-item ${t.done?'done':''}" style="${overdue?'border-left:3px solid var(--red);':''}${isSelected?'background:rgba(59,130,246,0.07);':''}" id="task-row-${t.id}">
@@ -9193,7 +9193,7 @@ function renderLearnings() {
     sel.value = map[cur] ? cur : 'all'; return sel.value; };
   const srcMap = {}, tagMap = {};
   all.forEach(l => { const s = (l.source || '').trim(); if (s) { const k = s.toLowerCase(); (srcMap[k] = srcMap[k] || { l: s, n: 0 }).n++; }
-    (l.tags || []).forEach(t => { const x = String(t).trim(); if (x) { const k = x.toLowerCase(); (tagMap[k] = tagMap[k] || { l: x, n: 0 }).n++; } }); });
+    [].concat(l.tags || []).forEach(t => { const x = String(t).trim(); if (x) { const k = x.toLowerCase(); (tagMap[k] = tagMap[k] || { l: x, n: 0 }).n++; } }); });
   const sf = fill(srcEl, srcMap, 'All Sources'), tf = fill(tagEl, tagMap, 'All Tags');
   const clr = document.getElementById('learningClear'); if (clr) clr.style.display = (cf !== 'all' || sf !== 'all' || tf !== 'all') ? '' : 'none';
   const filtered = all.filter(l => (cf === 'all' || l.category === cf) && (sf === 'all' || (l.source || '').trim().toLowerCase() === sf) && (tf === 'all' || (l.tags || []).some(t => String(t).trim().toLowerCase() === tf)));
@@ -9206,7 +9206,7 @@ function renderLearnings() {
       <div>
         <div class="learning-title">${escHtml(l.title)}</div>
         <div style="font-size:11px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <span style="color:${catColors[l.category]||'var(--text3)'};">⬤ ${l.category}</span>
+          <span style="color:${catColors[l.category]||'var(--text3)'};">⬤ ${escHtml(l.category)}</span>
           <span style="color:var(--text3);">📅 ${l.date}</span>
           ${l.source?`<span style="color:var(--text3);" data-s="${escHtml(l.source)}" onclick="lrnPickSource(this.dataset.s)" title="Filter by this source">📖 ${escHtml(l.source)}</span>`:''}
         </div>
@@ -9656,7 +9656,7 @@ function renderTradeJournal() {
       return `<div class="trade-row ${t.result}" onclick="showTradeDetail('${t.id}')" style="cursor:pointer;">
         <div><div style="font-weight:600;display:flex;align-items:center;gap:6px;">${escHtml(t.symbol)} ${modeBadge}</div><div style="font-size:10px;color:var(--text3);">${t.date} ${resEmoji[t.result]||''}</div></div>
         <div style="color:${dirColor[t.direction]||'var(--text)'};font-weight:600;text-transform:uppercase;font-size:11px;">${t.direction}</div>
-        <div style="font-family:var(--mono);">${t.entry||'—'}</div>
+        <div style="font-family:var(--mono);">${escHtml(t.entry)||'—'}</div>
         <div style="font-family:var(--mono);">${t.exit||'—'}</div>
         <div style="font-family:var(--mono);">${t.qty||'—'}</div>
         <div style="font-size:11px;color:var(--text3);">${escHtml(t.strategy||'—')}</div>
@@ -10240,7 +10240,7 @@ function drawPie(canvasId, data, legendId) {
   ctx.beginPath(); ctx.arc(cx,cy,innerR,0,Math.PI*2); ctx.fill();
 
   if (legendId) {
-    document.getElementById(legendId).innerHTML = data.labels.map((l,i) => data.values[i]?`<div class="pie-legend-item"><div class="pie-legend-dot" style="background:${data.colors[i]};"></div><span>${l}: <b>${data.values[i]}</b> (${Math.round(data.values[i]/total*100)}%)</span></div>`:''  ).join('');
+    document.getElementById(legendId).innerHTML = data.labels.map((l,i) => data.values[i]?`<div class="pie-legend-item"><div class="pie-legend-dot" style="background:${data.colors[i]};"></div><span>${escHtml(l)}: <b>${data.values[i]}</b> (${Math.round(data.values[i]/total*100)}%)</span></div>`:''  ).join('');
   }
 }
 
@@ -10382,7 +10382,7 @@ function renderStatsSummary() {
     ${statRow('Total Tasks', tasks.length)}
     ${statRow('Completed', tasks.filter(t=>t.done).length, 'var(--green)')}
     ${statRow('Pending', tasks.filter(t=>!t.done).length, 'var(--yellow)')}
-    ${statRow('Overdue', tasks.filter(t=>!t.done&&t.date<llYmd()).length, 'var(--red)')}
+    ${statRow('Overdue', tasks.filter(t=>!t.done&&llDue(t)&&llDue(t)<llYmd()).length, 'var(--red)')}
     ${statRow('Total Habits', habits.length)}
   </div>`;
 
@@ -11723,7 +11723,7 @@ function renderStyles() {
 
   const mineAll = all.filter(s => s.style === tsView.style);
   document.getElementById('tsInst').innerHTML = `<button class="lx-pill ${tsView.inst === 'all' ? 'active' : ''}" onclick="tsView.inst='all';renderStyles()">All instruments (${mineAll.length})</button>` +
-    Object.keys(TS_INSTS).map(k => `<button class="lx-pill ${tsView.inst === k ? 'active' : ''}" onclick="tsView.inst='${k}';renderStyles()">${TS_INSTS[k].icon} ${TS_INSTS[k].label} (${mineAll.filter(s => (s.inst || 'stocks') === k).length})</button>`).join('');
+    Object.keys(TS_INSTS).map(k => `<button class="lx-pill ${tsView.inst === k ? 'active' : ''}" onclick="tsView.inst='${k}';renderStyles()">${escHtml(TS_INSTS[k].icon)} ${escHtml(TS_INSTS[k].label)} (${mineAll.filter(s => (s.inst || 'stocks') === k).length})</button>`).join('');
   const mine = tsView.inst === 'all' ? mineAll : mineAll.filter(s => (s.inst || 'stocks') === tsView.inst);
   const rated = mine.filter(s => s.rating), conf = mine.filter(s => s.confidence);
   const res = mine.reduce((a, s) => { const w = tsWinStats(s); a.n += w.n; a.w += w.wins; a.p += w.pnl; return a; }, { n: 0, w: 0, p: 0 });
@@ -13866,7 +13866,7 @@ function renderLogList() {
     const d = new Date(e.ts), ds = d.toDateString();
     if (ds !== last) { last = ds; html += '<div class="log-day">' + (ds === today ? 'Today' : ds === yest ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })) + '</div>'; }
     const M = LOG_META[e.key], ic = M ? M.ic : LOG_OBJ[e.key] ? LOG_OBJ[e.key][0] : '•', noun = M ? M.noun : 'Settings';
-    const A = LOG_ACT[e.action] || [e.action, 'edited'];
+    const A = LOG_ACT[e.action] || [escHtml(e.action), 'edited'];
     html += '<div class="log-row" onclick="logOpen(\'' + e.id + '\')"><span class="log-ic">' + ic + '</span><div class="log-main"><div class="log-t"><span class="log-act a-' + A[1] + '">' + A[0] + '</span>' + escHtml(noun) + (e.title ? ' · ' + escHtml(e.title) : '') + '</div><div class="log-s">' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</div></div><span class="log-go">↗</span></div>';
   });
   box.innerHTML = html;
@@ -17199,7 +17199,7 @@ const MCP = (() => {
     const d1 = addDays(0), f1 = addDays(-6), d0 = addDays(-7), f0 = addDays(-13), inR = (d, a, b) => typeof d === 'string' && d.slice(0, 10) >= a && d.slice(0, 10) <= b;
     const pct = (a, b) => b ? Math.round(a / b * 100) : null, L = [], F = [], last = { tasks: null, net: null, pnl: null, F };
     if (tabOk('daily')) try { const ts = DB.get('tasks'), r = (a, b) => { const w = ts.filter(t => inR(t.date, a, b)); return { n: w.length, d: w.filter(t => t.done).length, open: w.filter(t => !t.done) }; };
-      const A = r(f1, d1), B = r(f0, d0), od = ts.filter(t => !t.done && t.date && t.date < d1).length, pa = pct(A.d, A.n), pb = pct(B.d, B.n); last.tasks = { pct: pa, d: A.d, n: A.n };
+      const A = r(f1, d1), B = r(f0, d0), od = ts.filter(t => !t.done && llDue(t) && llDue(t) < d1).length, pa = pct(A.d, A.n), pb = pct(B.d, B.n); last.tasks = { pct: pa, d: A.d, n: A.n };
       L.push(`Tasks: ${A.d}/${A.n} done (${pa == null ? 'n/a' : pa + '%'}); previous week ${pb == null ? 'n/a' : pb + '%'}; ${od} overdue.`);
       if (!A.n) F.push('No tasks were planned this week: a planning gap.');
       else { if (pa < 50) F.push(`Task completion is low (${pa}%).`); else if (pa >= 80) F.push(`Strong task completion (${pa}%).`);
@@ -19363,7 +19363,7 @@ window.LLNotify = (() => {
   function tick() { const o = get(); if (!o.on) return; const now = new Date(), day = ymd(now), nm = now.getHours() * 60 + now.getMinutes(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), f = fired(), done = k => f[k] === day;
     let tasks = []; try { tasks = DB.get('tasks'); } catch (e) {}
     tasks.filter(t => !t.done && t.date === day && /^\d{1,2}:\d{2}/.test(t.time || '')).forEach(t => { const [h, mi] = t.time.split(':'), diff = (+h) * 60 + (+mi) - nm, k = 'task:' + t.id; if (diff <= +o.lead && diff >= -1 && !done(k)) { mark(k, day); notify('⏰ ' + t.title, diff > 0 ? 'Starts in ' + diff + ' min (' + t.time + ')' : 'Now · ' + t.time, k); } });
-    if (o.over && !done('over')) { const n = tasks.filter(t => !t.done && t.date < day).length; mark('over', day); if (n) notify('⚠️ Overdue tasks', n + ' task' + (n > 1 ? 's are' : ' is') + ' overdue', 'over'); }
+    if (o.over && !done('over')) { const n = tasks.filter(t => !t.done && llDue(t) && llDue(t) < day).length; mark('over', day); if (n) notify('⚠️ Overdue tasks', n + ' task' + (n > 1 ? 's are' : ' is') + ' overdue', 'over'); }
     if (o.digOn && hm >= o.dig && !done('dig')) { mark('dig', day); const n = tasks.filter(t => !t.done && t.date === day).length; notify('📅 Today', n ? n + ' task' + (n > 1 ? 's' : '') + ' planned for today' : 'No tasks planned yet. Plan your day.', 'dig'); }
     if (o.habOn && hm >= o.hab && !done('hab')) { mark('hab', day); let hs = []; try { hs = DB.get('habits').filter(h => !(h.completions && h.completions[day])); } catch (e) {} if (hs.length) notify('🔥 Habits pending', hs.slice(0, 4).map(h => h.name).join(', ') + (hs.length > 4 ? ' +' + (hs.length - 4) : ''), 'hab'); } }
   const perm = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'granted' ? 'allowed ✅' : Notification.permission === 'denied' ? 'blocked (site settings)' : 'not asked yet';
@@ -20034,7 +20034,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
     tasks_total: ['Total tasks', () => o(A('tasks').length)],
     tasks_done: ['Tasks completed', () => o(A('tasks').filter(t => t.done).length, 'var(--green)')],
     tasks_pending: ['Tasks pending', () => o(A('tasks').filter(t => !t.done).length, 'var(--yellow)')],
-    tasks_overdue: ['Tasks overdue', () => o(A('tasks').filter(t => !t.done && t.date < todayS()).length, 'var(--red)')],
+    tasks_overdue: ['Tasks overdue', () => o(A('tasks').filter(t => !t.done && llDue(t) && llDue(t) < todayS()).length, 'var(--red)')],
     habits_total: ['Habits', () => o(A('habits').length, 'var(--green)')],
     goals_total: ['Goals', () => o(A('goals').length, 'var(--purple)')],
     strategies_total: ['Strategies', () => o(A('strategies').length, 'var(--purple)')],
@@ -20659,7 +20659,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   const pc=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
   const dl=(a,b,bad)=>{if(a===b)return {t:'no change',c:''};const up=a>b;return {t:(up?'▲ ':'▼ ')+Math.abs(pc(a,b))+'%',c:(up!==!!bad)?'up':'dn'};};
   function monthly(){const n=new Date(),a=rs(mdays(n.getFullYear(),n.getMonth()-1)),pm=new Date(n.getFullYear(),n.getMonth()-2,1),b=rs(mdays(pm.getFullYear(),pm.getMonth()));
-    const name=new Date(n.getFullYear(),n.getMonth()-1,1).toLocaleDateString([], {month:'long',year:'numeric'});let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<ymd(n)).length;}catch(e){}
+    const name=new Date(n.getFullYear(),n.getMonth()-1,1).toLocaleDateString([], {month:'long',year:'numeric'});let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&llDue(t)&&llDue(t)<ymd(n)).length;}catch(e){}
     const wins=[],miss=[];if(a.total&&a.rate>=b.rate&&a.done)wins.push('Finished '+a.done+' of '+a.total+' tasks ('+Math.round(a.rate*100)+'%)');if(a.poss&&a.hpct>b.hpct)wins.push('Habits up: '+Math.round(a.hpct*100)+'% vs '+Math.round(b.hpct*100)+'%');
     const best=[...a.hab].sort((x,y)=>y.k-x.k)[0];if(best&&best.k>=Math.round(a.n*.8))wins.push('“'+best.n+'”: '+best.k+' of '+a.n+' days');if(b.spend&&a.spend<=b.spend*.9)wins.push('Spent '+Math.abs(pc(a.spend,b.spend))+'% less than the month before');if(a.inc>a.spend&&a.inc)wins.push('Saved '+num(a.inc-a.spend));
     if(overdue)miss.push(overdue+' task'+(overdue>1?'s':'')+' still overdue');if(a.total&&a.rate<b.rate)miss.push('Task completion fell to '+Math.round(a.rate*100)+'%');const weak=[...a.hab].sort((x,y)=>x.k-y.k)[0];if(weak&&a.poss&&weak.k<=Math.round(a.n*.3))miss.push('“'+weak.n+'” ticked only '+weak.k+' of '+a.n+' days');

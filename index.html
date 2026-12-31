@@ -3163,7 +3163,18 @@ button, .btn, [role="button"], .nav-tab, summary { -webkit-user-select: none; us
   button:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible), [onclick]:focus:not(:focus-visible) { outline: none; }
 }
 /* touch effects: chosen in Settings → Appearance (lo_touch_fx) */
-@media (max-width:999px) { #set-touch-fx { grid-column: 1 / -1; } }
+@media (max-width:999px) { #btn-click-style { grid-column: 1 / -1; } }
+#btn-click-style { justify-content: center; line-height: 1.15; padding-top: 2px; padding-bottom: 2px; font-size: 12px !important; }
+#btn-click-style small { display: block; font-size: 10px; opacity: .75; }
+#llFxPop { position: fixed; inset: 0; z-index: 10060; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#llFxPop .fx-card { width: min(360px, 100%); max-height: 100%; overflow: auto; background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+#llFxPop h3 { margin: 0; font-size: 16px; color: var(--text); }
+#llFxPop p { margin: 8px 0; font-size: 12px; color: var(--text2); }
+#llFxPop .fx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#llFxPop .fx-three { grid-template-columns: repeat(3, 1fr); }
+#llFxPop .btn { justify-content: center; min-height: 42px; }
+#llFxPop .btn.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); }
+#llFxPop .fx-done { width: 100%; margin-top: 14px; }
 .fx-shade, .fx-pop { transition: box-shadow .35s, translate .25s cubic-bezier(.34,1.6,.64,1), scale .25s cubic-bezier(.34,1.6,.64,1) !important; }
 .fx-shade.fx-on { box-shadow: inset 0 0 0 100px rgba(127,140,165,.28) !important; transition-duration: 0s !important; }
 .fx-pop.fx-on { translate: 0 -3px; scale: 1.03; box-shadow: 0 8px 16px rgba(0,0,0,.35) !important; transition-duration: .1s !important; }
@@ -3176,28 +3187,81 @@ button, .btn, [role="button"], .nav-tab, summary { -webkit-user-select: none; us
 </style>
 <script>
 (function () {
-  window.llTouchFx = () => { try { const v = localStorage.getItem('lo_touch_fx'); return ['ripple','shade','pop','line','off'].includes(v) ? v : 'ripple'; } catch (e) { return 'ripple'; } };
-  window.llSetTouchFx = v => { try { localStorage.setItem('lo_touch_fx', v); } catch (e) {} try { syncMarkDirty(); } catch (e) {} };
-  addEventListener('pointerdown', e => {
-    const b = e.button === 0 && e.target.closest && e.target.closest('button, .btn, [role="button"], .nav-tab, summary'), fx = llTouchFx();
-    if (!b || b.disabled || fx === 'off') return;
+  const NAMES = { ripple: 'Ripple', shade: 'Shade', pop: 'Pop up', line: 'Line', off: 'No effect' };
+  const PREV = { '5': 'First 5 sec', on: 'Continuous', off: 'Off' };
+  const get = (k, list, d) => { try { const v = localStorage.getItem(k); return Object.hasOwn(list, v) ? v : d; } catch (e) { return d; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} try { syncMarkDirty(); } catch (e) {} };
+  window.llTouchFx = () => get('lo_touch_fx', NAMES, 'ripple');
+  const prevMode = () => get('lo_touch_prev', PREV, '5');
+
+  // plays one effect on a button; returns a function that ends the "held down" look
+  function play(b, fx, x, y) {
     if (fx === 'ripple' || fx === 'line') {   // drawn on a layer above the button, so the button itself is never changed
       const r = b.getBoundingClientRect(), box = document.createElement('div');
       box.className = 'fx-layer';
       box.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:' + getComputedStyle(b).borderRadius;
       const dot = document.createElement(fx === 'ripple' ? 'i' : 'b');
-      if (fx === 'ripple') { const d = Math.max(r.width, r.height) * 2.4; dot.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px'; }
+      if (fx === 'ripple') { const d = Math.max(r.width, r.height) * 2.4; dot.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + ((x == null ? r.width / 2 : x - r.left) - d / 2) + 'px;top:' + ((y == null ? r.height / 2 : y - r.top) - d / 2) + 'px'; }
       box.appendChild(dot); document.body.appendChild(box); setTimeout(() => box.remove(), 550);
-      return;
+      return null;
     }
+    if (fx !== 'pop' && fx !== 'shade') return null;
     const cls = fx === 'pop' ? 'fx-pop' : 'fx-shade', at = Date.now();
     b.classList.add(cls, 'fx-on');
-    const up = () => {
-      removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
-      setTimeout(() => { b.classList.remove('fx-on'); setTimeout(() => { if (!b.classList.contains('fx-on')) b.classList.remove(cls); }, 400); }, Math.max(0, 180 - (Date.now() - at)));
-    };
+    return () => setTimeout(() => { b.classList.remove('fx-on'); setTimeout(() => { if (!b.classList.contains('fx-on')) b.classList.remove(cls); }, 400); }, Math.max(0, 180 - (Date.now() - at)));
+  }
+  addEventListener('pointerdown', e => {
+    const b = e.button === 0 && e.target.closest && e.target.closest('button, .btn, [role="button"], .nav-tab, summary');
+    if (!b || b.disabled) return;
+    const end = play(b, b.dataset.fx || llTouchFx(), e.clientX, e.clientY);
+    if (!end) return;
+    const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); end(); };
     addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   }, { capture: true, passive: true });
+
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const demo = (b, fx) => { const end = play(b, fx); if (end) setTimeout(end, 250); };
+  // the "Click style" button in Settings shows the chosen effect by itself
+  let timer = 0, until = 0;
+  function stopPreview() { clearInterval(timer); timer = 0; }
+  function startPreview() {
+    stopPreview();
+    const mode = prevMode();
+    if (mode === 'off' || llTouchFx() === 'off' || still()) return;
+    until = mode === '5' ? Date.now() + 5000 : Infinity;
+    timer = setInterval(() => {
+      const b = document.getElementById('btn-click-style');
+      if (!b || Date.now() > until || !b.offsetParent) return stopPreview();   // flat again, or Settings was left
+      const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!document.hidden && top && b.contains(top)) demo(b, llTouchFx());   // not while scrolled away or covered
+    }, 1100);
+  }
+  window.llPaintTouch = () => { const t = document.getElementById('set-touch-name'); if (t) t.textContent = NAMES[llTouchFx()]; startPreview(); };
+
+  window.llOpenTouchFx = () => {
+    if (document.getElementById('llFxPop')) return;
+    stopPreview();
+    const pop = document.createElement('div'); pop.id = 'llFxPop';
+    const row = (list, attr) => Object.keys(list).map(k => '<button type="button" class="btn btn-ghost" ' + attr + '="' + k + '">' + list[k] + '</button>').join('');
+    pop.innerHTML = '<div class="fx-card" role="dialog" aria-modal="true" aria-label="Click style"><h3>👆 Click style</h3><p>Every button on every page uses the one you pick.</p>' +
+      '<div class="fx-grid">' + row(NAMES, 'data-fx') + '</div><p>Show it on the Settings button</p><div class="fx-grid fx-three">' + row(PREV, 'data-prev') + '</div>' +
+      '<button type="button" class="btn btn-primary fx-done">Done</button></div>';
+    document.body.appendChild(pop);
+    const mark = () => pop.querySelectorAll('[data-fx], [data-prev]').forEach(b => { const on = b.dataset.fx ? b.dataset.fx === llTouchFx() : b.dataset.prev === prevMode(); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+    const loop = still() ? 0 : setInterval(() => pop.querySelectorAll('[data-fx]').forEach(b => demo(b, b.dataset.fx)), 1100);
+    const close = () => { clearInterval(loop); removeEventListener('keydown', key, true); pop.remove(); llPaintTouch(); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    addEventListener('keydown', key, true);
+    pop.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (e.target === pop || (b && b.classList.contains('fx-done'))) return close();
+      if (!b) return;
+      if (b.dataset.fx) put('lo_touch_fx', b.dataset.fx);
+      if (b.dataset.prev) put('lo_touch_prev', b.dataset.prev);
+      mark();
+    });
+    mark();
+  };
 })();
 </script>
 </head>
@@ -4566,9 +4630,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <div role="group" aria-label="Theme" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:8px;max-width:420px;">
         <button id="btn-dark-theme" class="btn btn-primary" onclick="setTheme('dark')">🌙 Dark</button>
         <button id="btn-light-theme" class="btn btn-ghost" onclick="setTheme('light')">☀️ Light</button>
-        <select id="set-touch-fx" class="form-input" aria-label="Button touch effect" title="Button touch effect" onchange="llSetTouchFx(this.value)" style="min-width:0;width:100%;padding:4px 6px;font-size:12px;">
-          <option value="ripple">✨ Ripple</option><option value="shade">✨ Shade</option><option value="pop">✨ Pop up</option><option value="line">✨ Line</option><option value="off">✨ No effect</option>
-        </select>
+        <button type="button" id="btn-click-style" class="btn btn-ghost" onclick="llOpenTouchFx()" title="Choose the button click animation"><span>👆 Click style<small id="set-touch-name"></small></span></button>
       </div>
     </div>
   </div>
@@ -13298,7 +13360,7 @@ const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_t
 const X = {
   arrays: { aiChats: 'll_ai_conv', aiMemory: 'll_ai_mem', aiSkills: 'll_ai_skills', mcpServers: 'll_mcp_srv' },
   aiDeviceOnly: ['eng2','bat','batlow','batsec','mtp','vframes'],   // AI hardware/engine choices: backed up, but a Sheet sync from another device never overwrites them
-  prefs: ['lo_confirm_del','lo_touch_fx','llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz','llpet_cfg','lifeos_an_fs','lifeos_an_op','lifeos_mp_auto','lifeos_wl_inc'],   // synced + backed up (llpet_cfg = pet settings)
+  prefs: ['lo_confirm_del','lo_touch_fx','lo_touch_prev','llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz','llpet_cfg','lifeos_an_fs','lifeos_an_op','lifeos_mp_auto','lifeos_wl_inc'],   // synced + backed up (llpet_cfg = pet settings)
   device: ['lo_notif','lifeos_market_sub','lo_an_sub','lo_rv_per','lifeos_an_mode','lifeos_an_heat','lifeos_ax_score','lifeos_sw_chart_mode','lifeos_an_view','lifeos_mp_scope','lifeos_wl_scope','lifeos_ml_g','lifeos_ml_t','lo_bv_open','lo_bv_type','lo_bv_view','llai_seth','llai_sw'],                                                                   // backed up only (per-device view state)
   secret: ['tok','gkey','surl','curl','saved','model'],
   applying: false, t: null,
@@ -23578,7 +23640,7 @@ body.ll-kb #llAi .llo-panel{display:none!important}
 (function () {
   const KEY = 'lo_confirm_del';
   const on = () => { try { return localStorage.getItem(KEY) !== '0'; } catch (e) { return true; } };
-  const paint = () => { const c = document.getElementById('set-del-confirm'); if (c) c.checked = on(); const t = document.getElementById('set-touch-fx'); if (t) t.value = llTouchFx(); };
+  const paint = () => { const c = document.getElementById('set-del-confirm'); if (c) c.checked = on(); llPaintTouch(); };
   window.llSetDelConfirm = v => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} paint(); try { syncMarkDirty(); } catch (e) {} showToast('Delete confirmation ' + (v ? 'ON' : 'OFF')); };
   const KEEP = /bulkDelete|wipe|closeModal|classList\.remove|\.remove\(\)|clear[A-Z]/;
   function deleteButton(target) {

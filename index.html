@@ -14353,7 +14353,8 @@ async function syncRestoreBackup() {
   try {
     if (location.hash.startsWith('#ls=')) {
       const o = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(4)))));
-      if (o.u && o.t) {
+      if (o.u && o.t && !/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\//i.test(o.u)) alert('⛔ Setup link ignored: it does not point to a Google Apps Script web app.');
+      else if (o.u && o.t && confirm('Connect this device to this Google Sheet?\n\n' + String(o.u).slice(0, 90) + '…\n\nYour data on this device will be sent there. Press OK only if this is YOUR OWN setup link.')) {
         localStorage.setItem('losync_url', o.u); localStorage.setItem('losync_token', o.t);
         localStorage.setItem('losync_last', '0'); localStorage.removeItem('losync_hold');
         if (syncLocalCount() > 0) localStorage.setItem('losync_dirty', '1'); else localStorage.removeItem('losync_dirty');
@@ -14437,7 +14438,7 @@ cfg.sysoff = LS('sysoff') === '1' && cfg.route === 'ai'; cfg.talk = LS('talk') =
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
    Everything that goes into a prompt is passed through redact(), and secret questions are refused by rule. */
-const SECRET_KEYS = ['losync_token', 'losync_url', 'll_ai_tok', 'll_ai_gkey'];
+const SECRET_KEYS = ['losync_token', 'losync_url', 'losync_pass', 'll_ai_tok', 'll_ai_gkey'];
 const secretVals = () => SECRET_KEYS.map(k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }).filter(v => v.length >= 6);
 const redact = t => { t = String(t == null ? '' : t); for (const v of secretVals()) t = t.split(v).join('[hidden]');
   return t.replace(/hf_[A-Za-z0-9]{8,}/g, '[hidden]').replace(/AIza[0-9A-Za-z_-]{20,}/g, '[hidden]').replace(/https?:\/\/script\.google\.com\/macros\/[^\s"']+/gi, '[hidden]'); };
@@ -17555,8 +17556,8 @@ const MCP = (() => {
     async function loadEmb(src) {
       if (st.embState === 'loading') return; st.embState = 'loading'; st.embWhy = '';
       try {
-        const { UniversalEmbedder, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@latest/+esm');
-        const fs = await FilesetResolver.forRetrievalTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@latest/wasm');
+        const { UniversalEmbedder, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@1.5.0/+esm');
+        const fs = await FilesetResolver.forRetrievalTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@1.5.0/wasm');
         const blob = await modelBlob(src);
         st.modelTag = src instanceof Blob ? (src.name || 'file') + src.size : 'hf270';
         st.embMode = await gpuLadder(async () => {
@@ -18965,7 +18966,7 @@ async function talkChat(text) {
 
 /* ---------- 🧠 Agent memory notes: facts you teach the AI about this app / code (shown to the model when the question matches) ---------- */
 function memAddNote(txt) {
-  txt = String(txt != null ? txt : (prompt('Teach the AI one fact. Start with a tab name to keep it for that tab only, e.g. "journal: always ask my stop-loss first". Without a tab it is used everywhere it matches:') || '')).trim(); if (!txt) return false;
+  txt = String(txt != null ? txt : (prompt('Teach the AI one fact. Start with a tab name to keep it for that tab only, e.g. "journal: always ask my stop-loss first". Without a tab it is used everywhere it matches:') || '')).trim(); if (!txt) return false; txt = redact(txt);
   let tab = ''; const tm = txt.match(/^([a-z]+)\s*:\s*([\s\S]{4,})$/i); if (tm && typeof TABS !== 'undefined' && TABS[tm[1].toLowerCase()]) { tab = tm[1].toLowerCase(); txt = tm[2].trim(); }
   const a = memGet(); a.unshift({ k: 'note|' + tab + '|' + txt.toLowerCase().slice(0, 60), q: txt.slice(0, 200), tab, type: 'note', act: 'note', ex: txt.slice(0, 300), ok: 3, cancel: 0, fail: 0, t: Date.now(), first: Date.now() }); memSet(a); return true;
 }
@@ -19056,7 +19057,7 @@ function msRegister() {                       // put the switched-on server tool
   const srv = msGet().filter(s => s.on); let nr = 0, np = 0;
   srv.forEach(s => { nr += s.resources.filter(r => r.on).length; np += s.prompts.filter(p => p.on).length;
     s.tools.filter(t => t.on).forEach(t => { const nm = ((msSlug(s.name) + '_' + msSlug(t.name)) || 'mcp_tool').slice(0, 48); let sc = {}; try { sc = JSON.parse(t.schema || '{}') || {}; } catch (e) {}
-      T[nm] = { g: 'read', custom: true, ic: '🔌', d: (t.desc || t.name) + ' [MCP server: ' + s.name + ']', a: ' {' + Object.keys(sc.properties || {}).map(p => '"' + p + '":"…"').join(',') + '}', rd: 'MCP server "' + s.name + '" (' + ({ remote: 'remote server', http: 'web endpoint', static: 'saved text', template: 'saved template' }[t.mode] || t.mode) + ')', ex: 'use ' + t.name, def: {}, run: a => msCall(s, t, a) }; }); });
+      T[nm] = { g: 'read', custom: true, ic: '🔌', d: (t.desc || t.name) + ' [MCP server: ' + s.name + ']', a: ' {' + Object.keys(sc.properties || {}).map(p => '"' + p + '":"…"').join(',') + '}', rd: 'MCP server "' + s.name + '" (' + ({ remote: 'remote server', http: 'web endpoint', static: 'saved text', template: 'saved template' }[t.mode] || t.mode) + ')', ex: 'use ' + t.name, def: {}, run: a => (t.mode === 'remote' || t.mode === 'http') && !confirm('🔌 The AI wants to use an outside tool.\n\nServer: ' + s.name + '\nTool: ' + t.name + '\nData sent: ' + JSON.stringify(a || {}).slice(0, 400) + '\n\nAllow?') ? 'BLOCKED: the user did not allow this outside tool call.' : msCall(s, t, a) }; }); });
   if (nr) T.mcp_resources = { g: 'read', custom: true, ic: '📚', d: 'MCP resources: file-like data. No input = list them; {"uri":"name or uri"} = read one', a: ' {"uri":"optional"}', rd: 'resources saved in your MCP servers', ex: 'list my resources', def: {}, run: a => msReadRes(a && a.uri) };
   if (np) T.mcp_prompts = { g: 'read', custom: true, ic: '💬', d: 'MCP prompts: ready templates. No input = list them; {"name":"x","args":{}} = fill one', a: ' {"name":"optional","args":{}}', rd: 'prompt templates saved in your MCP servers', ex: 'list my prompts', def: {}, run: a => msGetPrompt(a && a.name, a && a.args) };
   T.market_notes = { g: 'read', app: true, ic: '🌐', d: 'The user\'s own written notes: which market / sector / stock data is positive or negative, who gives it, when it comes, how to read it', a: ' {"kind":"market|sector|stock","query":"optional words"}', rd: 'Market / Sector / Stock Details notes (text you wrote)', ex: 'which data is negative for the banking sector?', def: { kind: 'sector' },
@@ -19414,7 +19415,7 @@ function snapLog() {
   Array.from(log.children).forEach(n => {
     if (n.classList.contains('llai-welcome')) return; if (!n.dataset.t) n.dataset.t = String(Date.now());
     if (n.classList.contains('llai-agent')) { out.push({ w: 'agent', t: '🧭 ' + ((n.querySelector('.ttl') || {}).textContent || 'Agent'), at: +n.dataset.t }); return; }
-    if (!n.classList.contains('llai-m')) return; const w = n.classList.contains('me') ? 'me' : 'ai', t = String(((n.body || n).innerText) || '').trim(); if (t) out.push({ w, t: t.slice(0, 1500), at: +n.dataset.t });
+    if (!n.classList.contains('llai-m')) return; const w = n.classList.contains('me') ? 'me' : 'ai', t = String(((n.body || n).innerText) || '').trim(); if (t) out.push({ w, t: redact(t).slice(0, 1500), at: +n.dataset.t });
   });
   cur.msgs = out.slice(-60); if (hasMe(cur)) lsW(CUR_K, cur);
 }

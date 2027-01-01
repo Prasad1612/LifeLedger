@@ -23995,7 +23995,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     const fg = getComputedStyle(el).color, key = bg + fg;
     if (btn.dataset.look === key) return;
     btn.dataset.look = key;
-    Object.assign(btn.style, { background: bg, color: fg, borderColor: 'color-mix(in srgb, ' + fg + ' 25%, transparent)', boxShadow: 'none' });
+    Object.assign(btn.style, { background: 'color-mix(in srgb, ' + bg + ' 65%, white)', color: fg, borderColor: 'color-mix(in srgb, ' + fg + ' 25%, transparent)', boxShadow: '0 4px 12px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2)' });
   };
   /* follow the box while it scrolls, resizes or animates */
   let tracking = 0;

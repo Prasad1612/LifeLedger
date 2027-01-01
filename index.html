@@ -23975,6 +23975,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
      Always inside the box's bottom-right corner; hidden when there is no room for it there. */
   const show = () => {
     if (!el || !el.isConnected || !el.getClientRects().length || !window.LLHelp?.ready()) { btn.style.display = 'none'; return; }
+    blend();
     const v = visibleRect();
     btn.style.display = 'block';
     const w = btn.offsetWidth, h = btn.offsetHeight;
@@ -23982,6 +23983,19 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     const x = Math.round(v.right - w - 6) + 'px', y = Math.round(v.bottom - h - 6) + 'px';
     if (btn.style.left !== x) btn.style.left = x;
     if (btn.style.top !== y) btn.style.top = y;
+  };
+  /* blend in: the button takes the colours of the paper or note it sits on, in any theme */
+  const solid = c => c && c !== 'transparent' && !/^rgba\(.*,\s*0?(\.[0-4]\d*)?\)$/.test(c);
+  const blend = () => {
+    let bg = '';
+    for (let p = el; p && !bg; p = p.parentElement) {
+      const cs = getComputedStyle(p), grad = cs.backgroundImage.match(/^linear-gradient\([^r]*(rgb\([^)]*\))/);
+      bg = solid(cs.backgroundColor) ? cs.backgroundColor : grad ? grad[1] : '';
+    }
+    const fg = getComputedStyle(el).color, key = bg + fg;
+    if (btn.dataset.look === key) return;
+    btn.dataset.look = key;
+    Object.assign(btn.style, { background: bg, color: fg, borderColor: 'color-mix(in srgb, ' + fg + ' 25%, transparent)', boxShadow: 'none' });
   };
   /* follow the box while it scrolls, resizes or animates */
   let tracking = 0;

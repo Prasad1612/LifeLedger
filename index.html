@@ -23907,6 +23907,25 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
 #llhBox .llh-ask input:focus{outline:0;border-color:var(--accent)}
 #llhBox .llh-ask button{padding:3px 10px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--text2);cursor:pointer;font:inherit;font-size:12px}
 #llhBox .llh-ask button:hover{border-color:var(--accent);color:var(--text)}
+#llhBox .llh-h,#llhBox .llh-f{flex-shrink:0}
+#llhBox .llh-f{flex-wrap:nowrap;align-items:stretch}
+#llhBox .llh-f .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin:0;height:36px;padding:0 14px;white-space:nowrap}
+#llhBox .llh-f .btn:first-child:not(:only-child){margin-right:auto}
+#llhBox .llh-f .btn-primary{min-width:68px}
+#llhBox .llh-ask{display:grid;grid-template-columns:repeat(3,1fr)}
+#llhBox .llh-ask input{grid-column:1/-1;width:100%}
+#llhBox .llh-ask button{height:30px}
+/* phones: a sheet at the bottom, equal finger-sized buttons */
+@media (max-width:600px){
+#llhBox{left:0!important;right:0;top:auto!important;bottom:0;width:100%;box-sizing:border-box;max-height:75vh;max-height:75dvh;border-radius:16px 16px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+#llhBox .llh-f{display:grid;grid-template-columns:1fr 1fr}
+#llhBox .llh-f .btn{width:100%;height:44px}
+#llhBox .llh-f .btn:first-child:not(:only-child){margin-right:0}
+#llhBox .llh-f .btn:last-child:nth-child(odd){grid-column:1/-1}
+#llhBox .llh-ask button{height:36px}
+#llhBox .llh-ask input{font-size:16px;height:44px}
+#llhBox .llh-act{min-height:44px}
+}
 #llhBox .llh-off{opacity:.35;text-decoration:line-through}
 #llhBox .llh-f button:disabled{opacity:.4;cursor:default}
 </style>

@@ -13407,7 +13407,10 @@ function netUI() {
   }
   if (bar) {
     bar.style.display = up ? 'none' : 'block';
-    bar.textContent = SYNC.on()
+    const phone = matchMedia('(max-width:600px)').matches;   // phones get one short line, desktop keeps the full text
+    bar.textContent = phone
+      ? (SYNC.on() ? '📴 Offline: keep working, auto-uploads later' : '📴 Offline: saved on this device only')
+      : SYNC.on()
       ? '📴 Offline mode: keep working. ' + (pend && window.RS ? RS.pending() + ' edit(s) waiting. ' : '') + 'Only the records you changed upload to your Google Sheet automatically when the internet is back, and changes from your other devices are merged in.'
       : '📴 Offline mode: changes are saved on this device only (Google Sheet sync is not linked).';
   }

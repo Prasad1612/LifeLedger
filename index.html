@@ -24007,7 +24007,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
   };
 
   /* ---- what the user is looking at: tab, popup and its fields ---- */
-  const labelOfField = n => (n.closest('.form-group')?.querySelector('label')?.textContent || n.getAttribute('placeholder') || n.dataset.ph || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  const labelOfField = n => (n.closest('.form-group')?.querySelector('label')?.textContent || n.getAttribute('placeholder') || n.dataset.ph || '').replace(/^\s*write about (your )?/i, '').replace(/(…|\.{3})\s*$/, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
   const visible = n => n.getClientRects().length > 0;
   const context = () => {
     const modal = el.closest('.modal'), page = document.querySelector('.page.active');
@@ -24056,17 +24056,28 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     sum: ['Summarise it in one short sentence.', 'Summarise it as 2 to 4 short bullet points.'],
     help: ['Keep it short and simple.', 'Make it more detailed and practical, with clear steps or points.']
   };
+  const SYSTEM = 'You edit and write text for a personal journal app.\nRules:\n1. Do the TASK and nothing else.\n2. Reply with the finished text only: no introduction, quotes, explanation or questions.\n3. Keep the writer\'s meaning, point of view, names and numbers.\n4. Never invent facts, names, dates or prices.';
+  const ASKS = { 'Short': 'Make it shorter.', 'Detailed': 'Make it a little longer and clearer, using only what it already says.', 'Bullet points': 'Turn it into short bullet points.' };
   const prompt = (kind, style, t, fields) => {
-    const text = t.text.trim(), ask = (t.ask || '').trim();
-    if (!ask && kind !== 'help') return style + ' Keep names, numbers and stock symbols. Do not answer the text. Reply with the result only.\n\nTEXT:\n' + text;
-    return 'Write the content for a personal journal and planner app. Use these details:\n' + context() +
-      (text ? '\n' + fields[0].name + ' (what I typed so far): ' + text : '') +
-      (ask ? '\n\nMY REQUEST (follow it exactly, including length and format): ' + ask : '') +
-      (text ? '\n\nBuild on what I typed: turn short notes into complete, meaningful sentences that fit the details above. Do not just repeat my words.' : '') +
-      '\n\nWrite in first person, ready to save. ' + style + ' Do not greet, do not ask questions, do not talk about the box or yourself. Do not make up prices, numbers, dates or news.\n' +
-      (fields.length > 1 ? 'Reply with exactly these lines, each starting with its label:\n' + fields.map(f => f.name + ': ...').join('\n') : 'Reply with only the text for "' + fields[0].name + '".');
+    const text = t.text.trim().slice(0, 3000), raw = (t.ask || '').trim(), ask = ASKS[raw] || raw;
+    const many = fields.length > 1;
+    const format = many ? '\nReply with exactly these lines, each starting with its label:\n' + fields.map(f => f.name + ': ...').join('\n') : '';
+    if (text && !many && (ask || kind !== 'help')) {
+      const task = ask ? 'Rewrite the TEXT as this request says: "' + ask + '". ' + style : style;
+      return 'TASK: ' + task + '\nThe TEXT is something to edit. Do not answer it or reply to it.\n\nTEXT:\n' + text;
+    }
+    const task = ask ? 'Do this request: "' + ask + '".' : text ? 'Turn the NOTES into complete sentences.' : 'Write a short first-person entry for "' + fields[0].name + '" using only the DETAILS.';
+    return 'TASK: ' + task + ' ' + style + '\n\nDETAILS:\n' + context().slice(0, 800) + (text ? '\n\nNOTES:\n' + text : '') + format;
   };
-  const clean = out => String(out || '').replace(/```\w*/g, '').trim().replace(/^(here('s| is| are)[^\n:]*:\s*)/i, '').replace(/^(okay|sure|certainly|of course)\b[^\n]*\n+/i, '').trim().replace(/^"([\s\S]*)"$/, '$1');
+  /* an answer that only repeats the placeholder, the label or the request is useless */
+  const norm = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const echoed = (out, j, kind) => {
+    const o = norm(out.replace(/^(text|notes|result|task)\s*:\s*/i, ''));
+    const bad = [el.getAttribute('placeholder'), el.dataset.ph, labelOfField(el), j.ask, ASKS[j.ask]];
+    if ((j.ask || '').trim() || kind === 'sum' && j.text.length > 120) bad.push(j.text);
+    return !o || bad.some(b => norm(b) && norm(b) === o) || /^(task|details|rules)\s*:/i.test(out);
+  };
+  const clean = out => String(out || '').replace(/```\w*/g, '').trim().replace(/^(text|result|rewritten text|answer|output)\s*:\s*/i, '').replace(/^(here('s| is| are)[^\n:]*:\s*)/i, '').replace(/^(okay|sure|certainly|of course)\b[^\n]*\n+/i, '').trim().replace(/^"([\s\S]*)"$/, '$1');
   const chatter = x => /^(okay|sure|certainly|i('| a)m (ready|happy|here)|i can help|please (fill|provide|share|tell))\b/i.test(x);
 
   /* what to work on: the highlighted part, else the whole box */
@@ -24154,12 +24165,18 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
       if (samples.length && !chosen().length) box.querySelectorAll('.llh-f button').forEach(b => { if (b.textContent === 'OK' || b.textContent === 'Add below') b.disabled = true; });
     };
     paint(true);
-    for (let i = 0; i < 2; i++) {
+    const nothing = kind === 'help' && !j.text.trim() && !(j.ask || '').trim() && !context().includes('\n');
+    if (nothing) error = 'Type a few words in the box, or tell AI what you want below.';
+    for (let i = 0; i < 2 && !nothing; i++) {
       try {
         const words = j.text.split(/\s+/).length;
-        const out = clean(await window.LLHelp.run('You are a writing assistant. Reply with the requested text only.', prompt(kind, j.ask?.trim() ? ['', 'Use different wording from your first answer.'][i] : STYLES[kind][i], j, fields), Math.min(1200, Math.max(kind === 'help' || j.ask?.trim() ? 500 : 200, words * 3)), Math.min(1, .2 + i * .2 + round * .2)));
+        const ask = (j.ask || '').trim();
+        const style = ask ? ['', 'Use different wording.'][i] : STYLES[kind][i];
+        const max = Math.min(1200, Math.max(kind === 'help' || ask ? 500 : 200, words * 3));
+        const temp = kind === 'fix' && !ask ? .1 + i * .2 + round * .1 : Math.min(.9, .3 + i * .25 + round * .15);
+        const out = clean(await window.LLHelp.run(SYSTEM, prompt(kind, style, j, fields), max, temp));
         if (!live()) return;
-        if (out && !chatter(out)) {
+        if (out && !chatter(out) && !echoed(out, j, kind)) {
           const items = readFields(out, fields);
           if (!samples.some(s => JSON.stringify(s.map(x => x.text)) === JSON.stringify(items.map(x => x.text)))) samples.push(items);
         }

@@ -5,9 +5,10 @@
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
+    "test:app": "playwright test tests/app/",
+    "test:chat": "playwright test tests/chat/",
     "test:sync": "playwright test sync-script",
-    "report": "playwright show-report",
-    "test:chat": "playwright test chat"
+    "report": "playwright show-report"
   },
   "keywords": [],
   "author": "",

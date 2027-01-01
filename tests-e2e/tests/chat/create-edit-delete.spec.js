@@ -1,5 +1,5 @@
 // Add, edit and delete through the chat, for every item type.
-const { test, expect } = require('./chat-helpers');
+const { test: localTest, expect } = require('../fixtures/local-chat');
 
 // [name, data key, message that adds it, how you refer to it]
 const ITEMS = [
@@ -21,9 +21,8 @@ const ITEMS = [
   ['note', 'lifeos_stickynotes', 'add note kappa', 'kappa'],
   ['diary', 'diary', 'diary: kappa day', 'today'],
 ];
-
 for (const [name, key, add, ref] of ITEMS) {
-  test(`chat ${name}: add, edit, delete`, async ({ chat }) => {
+  localTest(`chat ${name}: add, edit, delete`, async ({ chat }) => {
     await chat.open();
     const start = (await chat.rows(key)).length;       // some lists start with built-in entries
     await chat.send(add); await chat.approve();

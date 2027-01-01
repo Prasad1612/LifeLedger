@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect } = require('../fixtures/app');
 
 async function addTrade(app, f) {
   await app.tab('journal');

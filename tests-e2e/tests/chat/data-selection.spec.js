@@ -1,5 +1,5 @@
-// Question routing: does each question pick the right tab's data, and no data for general questions?
-const { test, expect } = require('./chat-helpers');
+// Which tab's data does each question pick? General questions get none.
+const { test: localTest, expect } = require('../fixtures/local-chat');
 
 const CASES = {                    // question -> tab whose data is needed (null = no personal data)
   'how much did I spend on food': 'money', 'what is my net balance this month': 'money', 'how much money did I earn': 'money',
@@ -12,9 +12,8 @@ const CASES = {                    // question -> tab whose data is needed (null
   'what did I save about bank nifty in market notes': 'knowledge',
   'what is a stop loss': null, 'how do I avoid FOMO': null, 'hello how are you': null,
 };
-
 for (const [question, tab] of Object.entries(CASES)) {
-  test(`routing: ${question}`, async ({ chat }) => {
+  localTest(`routing: ${question}`, async ({ chat }) => {
     await chat.open({ classify: true });
     const k = await chat.page.evaluate(q => window.__classify(q), question);
     if (tab === null) expect(k.data).toBe(false);

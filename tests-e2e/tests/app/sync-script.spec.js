@@ -1,7 +1,7 @@
 // Code.gs (Google Apps Script) run in Node against an in-memory spreadsheet. No browser, no Google account.
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(process.env.APP_DIR || path.resolve(__dirname, '../..'), 'Code.gs'), 'utf8');
+const src = fs.readFileSync(path.join(process.env.APP_DIR || path.resolve(__dirname, '../../..'), 'Code.gs'), 'utf8');
 const TOKEN = 'test-token-1234567890';
 
 function load(token = TOKEN) {

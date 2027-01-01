@@ -16612,11 +16612,13 @@ function agent(raw, infoOnly) {
   if ((m = l.match(/^(?:please\s+)?(?:analy[sz]e|analysis of|review|check|how (?:is|are) (?:my )?)\s*(?:my\s+|the\s+)?(.+?)\s*(?:analysis|performance|doing)?$/i)) && !/\bmoney|spend\b/.test(l)) { const ek = entOf(m[1], false); if (ek === 'trade' || ek === 'strategy' || ek === 'rule') { say(mentorReport(l)); return true; } if (ek) { say(formatAnalysis(ENT[ek].tab)); return true; } }
   if (infoOnly) return false;
   // CRUD verbs
-  const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : VERB.list.test(t) ? 'list' : null; if (!V) return false;
-  const body = t.replace(VERB[V], '').trim();
+  const bare = /^(?:the\s+)?(priority|due date|deadline|target date)\s+(?:of|for)\s+.+\s+(?:to|as)\s+.+$/i.test(t) && !t.endsWith('?');   // "priority of pay rent to low" (no verb)
+  const V = bare ? 'edit' : VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : VERB.list.test(t) ? 'list' : null; if (!V) return false;
+  const body = bare ? t : t.replace(VERB[V], '').trim();
   let ek = entOf(body, false);
   if (!ek && V === 'add') { ek = TAB_ENT[activeTab()] || null; if (!ek) return false; if (!body) return startAdd(ek, '') || true; }
   if (!ek && V === 'edit' && /\b(priority|time|date|due|deadline)\b/i.test(body) && eGet(ENT.task).some(r => r.title && r.title.length > 2 && body.toLowerCase().includes(String(r.title).toLowerCase()))) ek = 'task';   // "set pay rent time to 9 am"
+  if (!ek && bare && eGet(ENT.goal).some(r => r.title && r.title.length > 2 && body.toLowerCase().includes(String(r.title).toLowerCase()))) ek = 'goal';
   if (!ek) { const t2 = findTabIn(body); ek = t2 && TAB_ENT[t2]; if (!ek) return false; }
   if (V === 'edit' && /^(set|change|update)\s+(?:the\s+)?(theme|mode|language|speak|voice|route)/i.test(t)) return false;
   const E = ENT[ek]; let rest = body.replace(new RegExp('\\b(?:' + E.al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim();

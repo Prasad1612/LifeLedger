@@ -11,6 +11,6 @@ module.exports = defineConfig({
   webServer: { command: `npx http-server "${appDir}" -p 8123 -c-1 -s`, url: 'http://127.0.0.1:8123/index.html', reuseExistingServer: !process.env.CI },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', testMatch: /navigation|chat-mobile/, use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', testMatch: /navigation|window/, use: { ...devices['Pixel 7'] } },
   ],
 });

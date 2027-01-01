@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect } = require('../fixtures/app');
 
 test.describe('Money', () => {
   for (const type of ['income', 'expense']) {

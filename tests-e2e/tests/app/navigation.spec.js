@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect } = require('../fixtures/app');
 
 const PAGES = ['dashboard','analytics','goals','habits','daily','diary','marketplan','checklists','watchlist','styles','knowledge',
   'mktdash','mktdetails','sectordetails','stockdetails','trading','journal','money','psychology','motivation','learning','calendar',

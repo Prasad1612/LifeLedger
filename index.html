@@ -5178,7 +5178,11 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 <!-- Watchlist Modal -->
 <div class="modal-overlay" id="wlBulkModal">
   <div class="modal">
-    <div class="modal-title">Bulk add to watchlist</div>
+    <div class="modal-header">
+      <div class="modal-title">Bulk add to watchlist</div>
+      <button class="modal-close" onclick="closeModal('wlBulkModal')">✕</button>
+    </div>
+    <div class="modal-body">
     <div class="form-group">
       <label class="form-label">Type or paste stocks</label>
       <textarea class="form-textarea" id="wl-bulk" data-noai style="min-height:130px;" oninput="wlBulkTyped()" placeholder="TCS, INFY, RELIANCE&#10;YESBANK - breakout above day high&#10;IDEA: volume spike"></textarea>
@@ -5189,8 +5193,9 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <input class="form-input" type="file" id="wl-bulk-file" accept=".csv,.txt,text/csv" onchange="wlBulkFile(this)">
       <div style="font-size:11px;color:var(--text3);margin-top:4px;">Columns: symbol, reason, bias (-5 to 5), date (YYYY-MM-DD). Only symbol is required.</div>
     </div>
-    <div id="wl-bulk-preview" style="font-size:12px;color:var(--text2);max-height:120px;overflow:auto;margin-bottom:10px;"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
+    <div id="wl-bulk-preview" style="font-size:12px;color:var(--text2);max-height:120px;overflow:auto;"></div>
+    </div>
+    <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('wlBulkModal')">Cancel</button>
       <button class="btn btn-primary" id="wl-bulk-go" onclick="wlBulkSave()" disabled>Add stocks</button>
     </div>
@@ -15503,9 +15508,9 @@ async function gen(build, o = {}) {              // one place that talks to the 
 /* bridge for the ✨ button on text boxes. Ready only when AI is on and a model or API key is set up */
 window.LLHelp = {
   ready: () => { try { return !!(cfg.on && (useGem() || window.NativeLLM || window.LLAI?.loaded || remembered()?.name)); } catch (e) { return false; } },
-  run: async (system, user, tokens) => {
+  run: async (system, user, tokens, temp = .2) => {
     if (busy || reqDepth) throw new Error('AI is busy. Try again in a moment.');
-    return gen([{ role: 'system', content: system }, { role: 'user', content: user }], { plain: true, tokens, temp: .2, think: false });
+    return gen([{ role: 'system', content: system }, { role: 'user', content: user }], { plain: true, tokens, temp, think: false });
   }
 };
 function stopAI(user = true) { stopped = true; if (user) userStopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.__nativeLLMChunk && window.__nativeLLMChunk('', true); } catch (e) {}   /* native engine may never call back after cancel: release its promise so busy cannot get stuck */ try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} try { expire(); } catch (e) {} if (user) { try { document.querySelectorAll('#llAiLog .llai-agent .st.run').forEach(r => { r.classList.remove('run'); r.classList.add('bad'); const ic = r.querySelector('.ic'); if (ic) ic.textContent = '⏹'; }); document.querySelectorAll('#llAiLog .llai-agent').forEach(a => { const dt = a.querySelector('summary .dot'); if (dt && !dt.classList.contains('ok')) { dt.className = 'dot ok'; dt.textContent = '⏹'; const tt = a.querySelector('summary .ttl'); if (tt) tt.textContent = 'Stopped by you'; } }); } catch (e) {} const gb = $('llAiGo'); if (gb) { gb.textContent = '➤'; gb.classList.remove('stop'); gb.title = 'Send'; } setSt('⏹ Stopped'); } else setSt('Stopping…'); }
@@ -23873,12 +23878,32 @@ body.ll-kb #llAi .llo-panel{display:none!important}
 })();
 </script>
 <style>
+/* file picker that follows the theme */
+input[type=file].form-input{padding:8px;border-style:dashed;cursor:pointer;color:var(--text3)}
+input[type=file].form-input:hover{border-color:var(--accent)}
+input[type=file].form-input::file-selector-button{margin-right:12px;padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+input[type=file].form-input:hover::file-selector-button{background:var(--accent);border-color:var(--accent);color:#fff}
 #llhBtn,#llhBox{position:fixed;z-index:2147483000;display:none;background:var(--bg2);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:12px}
 #llhBtn{padding:3px 9px;border-radius:14px;cursor:pointer}
-#llhBox{border-radius:10px;padding:6px;width:min(300px,calc(100vw - 16px));max-height:60vh;overflow:auto}
-#llhBox button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:6px;cursor:pointer;font:inherit}
-#llhBox button:hover,#llhBox button:focus-visible{background:var(--border)}
-#llhBox .llh-out{white-space:pre-wrap;padding:8px;line-height:1.5}
+#llhBox{border-radius:14px;width:min(380px,calc(100vw - 16px));max-height:min(70vh,460px);flex-direction:column;overflow:hidden;font-size:13px}
+#llhBox .llh-h{padding:10px 12px;border-bottom:1px solid var(--border);font-weight:700}
+#llhBox .llh-b{padding:8px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#llhBox .llh-f{padding:8px 10px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#llhBox .llh-act{text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:8px;cursor:pointer;font:inherit}
+#llhBox .llh-act:hover,#llhBox .llh-act:focus-visible{background:var(--border)}
+#llhBox .llh-opt{display:flex;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;line-height:1.5;flex-shrink:0}
+#llhBox .llh-opt:has(input:checked){border-color:var(--accent);background:var(--bg3)}
+#llhBox .llh-opt input{margin-top:4px;accent-color:var(--accent)}
+#llhBox .llh-opt div{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#llhBox .llh-opt b{display:block;font-size:11px;color:var(--text3)}
+#llhBox .llh-note{padding:4px;color:var(--text2)}
+#llhBox .llh-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex-shrink:0;color:var(--text2)}
+#llhBox .llh-pick span{flex-basis:100%;font-size:11px;font-weight:700;color:var(--text3)}
+#llhBox .llh-pick label{display:flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid var(--border);border-radius:14px;cursor:pointer}
+#llhBox .llh-pick label:has(input:checked){border-color:var(--accent);color:var(--text)}
+#llhBox .llh-pick input{accent-color:var(--accent)}
+#llhBox .llh-off{opacity:.35;text-decoration:line-through}
+#llhBox .llh-f button:disabled{opacity:.4;cursor:default}
 </style>
 <script>
 /* ✨ AI help for large text boxes: correct, summarise or help with the selected text (or the whole box) */
@@ -23889,86 +23914,192 @@ body.ll-kb #llAi .llo-panel{display:none!important}
   document.body.append(btn, box);
   let el = null, job = null;
   const isTa = () => el.tagName === 'TEXTAREA';
-  const full = () => isTa() ? el.value : el.innerText;
+  const val = n => n.tagName === 'TEXTAREA' || n.tagName === 'INPUT' ? n.value : n.innerText;
+  const full = () => val(el);
   const skip = t => t.closest('[id^="llAi"]');   // the AI chat has its own input
   const hide = () => { btn.style.display = box.style.display = 'none'; job = null; };
-  const place = (n, top, right) => {
-    n.style.display = 'block';
+  const place = (n, top, right, mode = 'block') => {
+    n.style.display = mode;
     n.style.left = Math.max(8, Math.min(innerWidth - n.offsetWidth - 8, right - n.offsetWidth)) + 'px';
     n.style.top = Math.max(8, Math.min(innerHeight - n.offsetHeight - 8, top)) + 'px';
   };
+  /* shown on any big box once AI is set up: an empty box can still be filled from the popup's details */
   const show = () => {
-    if (!el || !el.isConnected || !window.LLHelp?.ready() || full().trim().length < 3) { btn.style.display = 'none'; return; }
+    if (!el || !el.isConnected || !window.LLHelp?.ready()) { btn.style.display = 'none'; return; }
     const r = el.getBoundingClientRect();
     if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = 'none'; return; }
     place(btn, Math.min(r.bottom, innerHeight) - 30, r.right - 6);
   };
-  const ACTS = [['fix', '✅ Correct sentences'], ['sum', '📝 Summarise'], ['help', '✨ AI help']];
-  const PROMPT = {
-    fix: 'Rewrite the text in correct, natural English. Fix grammar, spelling and punctuation, and translate any non-English words. Keep the meaning, names, numbers, stock symbols and line breaks. Do not answer it or add anything. Reply with the rewritten text only.',
-    sum: 'Summarise the text in short, clear, correct English. Keep key names and numbers. Reply with the summary only.',
-    help: 'You help the user fill in a box in their personal journal app. If the text asks a question or asks for something, answer it. Otherwise improve it and add useful points. Be short, plain text only, and do not invent facts about the user.'
+  const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  /* popup = title, body, footer buttons. Footer entry: [label, action, isMain] */
+  const ui = (title, body, foot = []) => {
+    const head = node('div', 'llh-h', title), main = node('div', 'llh-b'), f = node('div', 'llh-f');
+    main.append(...body);
+    foot.forEach(([label, fn, isMain]) => { const b = node('button', 'btn btn-sm ' + (isMain ? 'btn-primary' : 'btn-ghost'), label); b.type = 'button'; b.onclick = fn; f.append(b); });
+    box.replaceChildren(head, main, ...(foot.length ? [f] : []));
+    const r = el.getBoundingClientRect(); btn.style.display = 'none'; box.style.display = 'flex';
+    place(box, r.bottom + 4 + box.offsetHeight > innerHeight ? r.top - box.offsetHeight - 4 : r.bottom + 4, r.right, 'flex');
   };
-  const ui = (html, buttons) => {
-    box.innerHTML = html;
-    buttons.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; box.append(b); });
-    const r = el.getBoundingClientRect(); btn.style.display = 'none';
-    box.style.display = 'block';
-    place(box, r.bottom + 4 + box.offsetHeight > innerHeight ? r.bottom - box.offsetHeight - 4 : r.bottom + 4, r.right);
+
+  /* ---- what the user is looking at: tab, popup and its fields ---- */
+  const labelOfField = n => (n.closest('.form-group')?.querySelector('label')?.textContent || n.getAttribute('placeholder') || n.dataset.ph || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  const visible = n => n.getClientRects().length > 0;
+  const context = () => {
+    const modal = el.closest('.modal'), page = document.querySelector('.page.active');
+    const lines = ['App tab: ' + (page?.querySelector('.section-title')?.textContent.trim() || page?.id.replace('page-', '') || 'Journal')];
+    if (modal) {
+      lines.push('Popup: ' + (modal.querySelector('.modal-title')?.textContent.trim() || ''));
+      modal.querySelectorAll('input:not([type=hidden]):not([type=file]):not([type=password]):not([type=checkbox]):not([type=radio]), select, textarea').forEach(n => {
+        if (n === el || !visible(n)) return;
+        const v = n.tagName === 'SELECT' ? n.selectedOptions[0]?.textContent : n.value;
+        if (v && v.trim()) lines.push(labelOfField(n) + ': ' + v.trim().slice(0, 200));
+      });
+    }
+    return lines.join('\n');
   };
+  /* this box, plus (inside a popup) the other empty text boxes AI may fill. Never numbers, dates, prices or stock names */
+  const fillable = () => {
+    const modal = el.closest('.modal');
+    const others = !modal ? [] : [...modal.querySelectorAll('textarea, input[type=text], input:not([type])')].filter(n =>
+      n !== el && visible(n) && !n.readOnly && !n.disabled && !n.value.trim() && !n.hasAttribute('list') && labelOfField(n) &&
+      !/symbol|stock \*|search|price|amount|qty|quantity|date|time|url|link|key|password|phone|email|tag/i.test(labelOfField(n)));
+    const seen = new Set();
+    return [el, ...others.slice(0, 4)].map(n => {
+      let name = (labelOfField(n) || 'Text').split(/[(:?—]/)[0].trim().slice(0, 40) || 'Text';
+      while (seen.has(name.toLowerCase())) name += ' 2';
+      seen.add(name.toLowerCase()); return { n, name };
+    });
+  };
+  /* split "Label: value" lines back into the boxes */
+  const readFields = (out, fields) => {
+    if (fields.length === 1) return [{ ...fields[0], text: out.replace(new RegExp('^\\**' + fields[0].name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\**\\s*:\\s*', 'i'), '') }];
+    const got = []; let cur = null;
+    out.split('\n').forEach(line => {
+      const plain = line.replace(/^[\s\-*#]+/, '').replace(/\*\*/g, '');
+      const f = fields.find(x => plain.toLowerCase().startsWith(x.name.toLowerCase() + ':'));
+      if (f) { cur = { ...f, text: plain.slice(f.name.length + 1).trim() }; got.push(cur); }
+      else if (cur) cur.text += '\n' + line;
+    });
+    got.forEach(g => g.text = g.text.trim());
+    const ok = got.filter(g => g.text);
+    return ok.length ? ok : [{ ...fields[0], text: out }];
+  };
+
+  const ACTS = [['help', '✨ AI help: fill details'], ['fix', '✅ Correct sentences'], ['sum', '📝 Summarise']];
+  const STYLES = {
+    fix: ['Correct the grammar, spelling and punctuation and translate any non-English words. Change nothing else.', 'Rewrite it as clear, natural, polished English with the same meaning.'],
+    sum: ['Summarise it in one short sentence.', 'Summarise it as 2 to 4 short bullet points.'],
+    help: ['Keep it short and simple.', 'Make it more detailed and practical, with clear steps or points.']
+  };
+  const prompt = (kind, style, t, fields) => {
+    const text = t.text.trim();
+    if (kind !== 'help') return style + ' Keep names, numbers and stock symbols. Do not answer the text. Reply with the result only.\n\nTEXT:\n' + text;
+    return 'Write the content for a personal journal and planner app. Use these details:\n' + context() +
+      (text ? '\n' + fields[0].name + ' (what I typed so far): ' + text : '') +
+      '\n\nWrite in first person, ready to save. ' + style + ' Do not greet, do not ask questions, do not talk about the box or yourself. Do not make up prices, numbers, dates or news.\n' +
+      (fields.length > 1 ? 'Reply with exactly these lines, each starting with its label:\n' + fields.map(f => f.name + ': ...').join('\n') : 'Reply with only the text for "' + fields[0].name + '".');
+  };
+  const clean = out => String(out || '').replace(/```\w*/g, '').trim().replace(/^(here('s| is| are)[^\n:]*:\s*)/i, '').replace(/^(okay|sure|certainly|of course)\b[^\n]*\n+/i, '').trim().replace(/^"([\s\S]*)"$/, '$1');
+  const chatter = x => /^(okay|sure|certainly|i('| a)m (ready|happy|here)|i can help|please (fill|provide|share|tell))\b/i.test(x);
+
   /* what to work on: the highlighted part, else the whole box */
   const target = () => {
     if (isTa()) {
-      const a = el.selectionStart, b = el.selectionEnd, part = a !== b && el.value.slice(a, b).trim();
-      return part ? { text: el.value.slice(a, b), a, b, part: true } : { text: el.value, a: 0, b: el.value.length };
+      const a = el.selectionStart, b = el.selectionEnd;
+      return a !== b && el.value.slice(a, b).trim() ? { text: el.value.slice(a, b), a, b, part: true } : { text: el.value, a: 0, b: el.value.length };
     }
     const s = getSelection();
     if (s.rangeCount && !s.isCollapsed && el.contains(s.anchorNode) && el.contains(s.focusNode)) return { text: s.toString(), range: s.getRangeAt(0).cloneRange(), part: true };
     const range = document.createRange(); range.selectNodeContents(el);
     return { text: el.innerText, range, rich: !!el.querySelector('img,video,audio,table,a,input,iframe') };
   };
-  const changed = () => el.dispatchEvent(new Event('input', { bubbles: true }));
-  const apply = (j, text, below) => {
-    if (!el.isConnected || full() !== j.before) { ui('<div class="llh-out">The box changed while AI was working, so nothing was replaced.</div>', [['Close', hide]]); return; }
-    const oldValue = isTa() ? el.value : el.innerHTML;
-    if (isTa()) {
-      const at = below ? j.b : j.a, ins = below ? '\n' + text : text;
-      const next = el.value.slice(0, at) + ins + el.value.slice(j.b);
-      if (el.maxLength > 0 && next.length > el.maxLength) { showToast('Result is too long for this box', 'error'); return; }
-      el.value = next;
-    } else {
-      const range = j.range.cloneRange(); if (below) range.collapse(false); else range.deleteContents();
-      const frag = document.createDocumentFragment(), lines = ((below ? '\n' : '') + text).split('\n');
-      lines.forEach((l, i) => { if (i) frag.append(document.createElement('br')); frag.append(l); });
-      range.insertNode(frag);
+  const changed = n => n.dispatchEvent(new Event('input', { bubbles: true }));
+
+  /* runs only after OK. below = keep the old text and add the result under it */
+  const apply = (j, items, below) => {
+    if (!el.isConnected || full() !== j.before) return ui('Not changed', [node('div', 'llh-note', 'The box changed after AI started. Open ✨ AI again.')], [['Close', hide]]);
+    const undo = [];
+    for (const it of items) {
+      const n = it.n, main = n === el;
+      if (!n.isConnected || (!main && n.value.trim())) continue;
+      const rich = n.isContentEditable, old = rich ? n.innerHTML : n.value;
+      if (!rich) {
+        const a = main ? j.a : 0, b = main ? j.b : n.value.length;
+        const next = main && below ? n.value.slice(0, b) + (n.value.slice(0, b) ? '\n' : '') + it.text + n.value.slice(b) : n.value.slice(0, a) + it.text + n.value.slice(b);
+        n.value = n.maxLength > 0 ? next.slice(0, n.maxLength) : next;
+      } else {
+        const range = j.range.cloneRange(); if (below) range.collapse(false); else range.deleteContents();
+        const frag = document.createDocumentFragment();
+        ((below ? '\n' : '') + it.text).split('\n').forEach((l, i) => { if (i) frag.append(document.createElement('br')); frag.append(l); });
+        range.insertNode(frag);
+      }
+      changed(n); undo.push(() => { if (rich) n.innerHTML = old; else n.value = old; changed(n); });
     }
-    changed();
-    ui('<div class="llh-out">Text updated.</div>', [['↩ Undo', () => { if (isTa()) el.value = oldValue; else el.innerHTML = oldValue; changed(); hide(); }], ['Close', hide]]);
+    ui('Done', [node('div', 'llh-note', undo.length > 1 ? undo.length + ' boxes filled. Check them, then save.' : 'Text updated.')], [['↩ Undo', () => { undo.forEach(f => f()); hide(); }], ['Done', hide, true]]);
   };
-  const run = async kind => {
-    const t = target(); if (!t.text.trim()) return hide();
-    const j = job = { ...t, before: full() };
-    ui('<div class="llh-out">Working…</div>', [['Cancel', hide]]);
-    const label = el.closest('.form-group')?.querySelector('label')?.textContent || el.getAttribute('placeholder') || el.dataset.ph || '';
-    try {
-      const words = t.text.split(/\s+/).length;
-      let out = await window.LLHelp.run(PROMPT[kind] + (kind === 'help' && label ? ' The box is: ' + label.trim() : ''), t.text, Math.min(1200, Math.max(200, words * 3)));
-      if (job !== j) return;
-      out = String(out || '').replace(/^```\w*\n?|```$/g, '').replace(/^(here('s| is| are)[^\n:]*:\s*)/i, '').trim().replace(/^"([\s\S]*)"$/, '$1');
-      if (!out) throw new Error('AI returned nothing. Try again.');
-      if (kind === 'fix' && !j.rich) return apply(j, out);
-      const preview = document.createElement('div'); preview.className = 'llh-out'; preview.textContent = out;
-      ui('', [...(j.rich ? [] : [['Replace text', () => apply(j, out)]]), ['Add below', () => apply(j, out, true)], ['Close', hide]]);
-      box.prepend(preview); const r = el.getBoundingClientRect(); place(box, r.bottom - box.offsetHeight - 4, r.right);
-    } catch (e) {
-      if (job !== j) return;
-      const msg = document.createElement('div'); msg.className = 'llh-out'; msg.textContent = e.message || String(e);
-      ui('', [['Close', hide]]); box.prepend(msg);
+
+  /* make 2 samples; nothing changes until one is picked and OK is tapped */
+  const run = async (kind, j, round = 0) => {
+    job = j; const mine = j.round = {};
+    const live = () => job === j && j.round === mine;
+    const fields = kind === 'help' && !j.part ? fillable() : [{ n: el, name: (labelOfField(el) || 'Text').slice(0, 40) }];
+    const samples = []; let pick = 0, error = '';
+    const off = j.off || (j.off = new Set());   // boxes the user unticked; kept across Re-generate
+    const chosen = () => samples[pick].filter(it => !off.has(it.name));
+    const paint = working => {
+      const opts = samples.map((items, i) => {
+        const l = node('label', 'llh-opt'), radio = node('input'), d = node('div');
+        radio.type = 'radio'; radio.name = 'llh-s'; radio.checked = i === pick; radio.onchange = () => { pick = i; };
+        d.append(node('b', '', 'Sample ' + (i + 1)));
+        items.forEach(it => { const part = node('span', off.has(it.name) ? 'llh-off' : ''); if (fields.length > 1) part.append(node('b', '', it.name)); part.append(it.text + '\n'); d.append(part); });
+        l.append(radio, d); return l;
+      });
+      if (fields.length > 1 && samples.length) {
+        const row = node('div', 'llh-pick'); row.append(node('span', '', 'Fill these boxes'));
+        fields.forEach(f => {
+          const l = node('label'), c = node('input'); c.type = 'checkbox'; c.checked = !off.has(f.name);
+          c.onchange = () => { if (c.checked) off.delete(f.name); else off.add(f.name); paint(box.dataset.working === '1'); };
+          l.append(c, f.name); row.append(l);
+        });
+        opts.unshift(row);
+      }
+      box.dataset.working = working ? '1' : '';
+      if (working) opts.push(node('div', 'llh-note', 'Writing sample ' + (samples.length + 1) + ' of 2…'));
+      if (!working && !samples.length) opts.push(node('div', 'llh-note', error || 'AI gave no useful text. Type a few words or fill more details, then tap Re-generate.'));
+      const foot = [['Cancel', hide]];
+      if (!working) foot.push(['🔄 Re-generate', () => run(kind, j, round + 1)]);
+      if (samples.length) {
+        if (j.text.trim()) foot.push(['Add below', () => apply(j, chosen(), true)]);
+        if (!j.rich) foot.push(['OK', () => apply(j, chosen()), true]);
+      }
+      const title = samples.length ? 'Pick one, then ' + (j.rich ? 'Add below' : 'OK') : 'AI is writing';
+      ui(title, opts, foot);
+      if (samples.length && !chosen().length) box.querySelectorAll('.llh-f button').forEach(b => { if (b.textContent === 'OK' || b.textContent === 'Add below') b.disabled = true; });
+    };
+    paint(true);
+    for (let i = 0; i < 2; i++) {
+      try {
+        const words = j.text.split(/\s+/).length;
+        const out = clean(await window.LLHelp.run('You are a writing assistant. Reply with the requested text only.', prompt(kind, STYLES[kind][i], j, fields), Math.min(1200, Math.max(kind === 'help' ? 400 : 200, words * 3)), Math.min(1, .2 + i * .2 + round * .2)));
+        if (!live()) return;
+        if (out && !chatter(out)) {
+          const items = readFields(out, fields);
+          if (!samples.some(s => JSON.stringify(s.map(x => x.text)) === JSON.stringify(items.map(x => x.text)))) samples.push(items);
+        }
+      } catch (e) { if (!live()) return; error = e.message || String(e); break; }
+      paint(i === 0);
     }
+    if (live()) paint(false);
+  };
+  const menu = () => {
+    const t = target(), has = t.text.trim().length >= 3;
+    ui(t.part ? 'AI help for selected text' : 'AI help', ACTS.filter(a => a[0] === 'help' || has).map(([k, l]) => {
+      const b = node('button', 'llh-act', l); b.type = 'button'; b.onclick = () => run(k, { ...target(), before: full() }); return b;
+    }), [['Cancel', hide]]);
   };
   /* keep focus and the selection in the text box when tapping our buttons */
-  [btn, box].forEach(n => { n.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); }); n.addEventListener('click', e => e.stopPropagation()); });
-  btn.onclick = () => ui('', ACTS.map(([k, l]) => [l + (target().part ? ' (selected)' : ''), () => run(k)]));
+  [btn, box].forEach(n => { n.addEventListener('mousedown', e => { if (!e.target.closest('.llh-b')) e.preventDefault(); e.stopPropagation(); }); n.addEventListener('click', e => e.stopPropagation()); });
+  btn.onclick = menu;
   document.addEventListener('focusin', e => {
     const t = e.target.closest?.(SEL); if (!t || skip(t)) return;
     if (t !== el) hide(); el = t; show();

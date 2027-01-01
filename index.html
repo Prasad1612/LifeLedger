@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <script>/* today / any date as YYYY-MM-DD in YOUR time zone (toISOString gives the UTC date: yesterday until 5:30 am in India) */
+/* P&L display: always 2 decimals, Indian grouping, real minus sign */
+function llAmt(v) { return Math.abs(+v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function llPnl(v, cur) { var r = Math.round((+v || 0) * 100) / 100; return (r < 0 ? '-' : '+') + (cur || '') + llAmt(r); }
 function llYmd(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }</script>
 <script>
 /* LSX · big-data storage.  Keys "lifeos2_*" and "lifeos_stickynotes" move from localStorage (5 MB cap, blocks the page while saving)
@@ -5043,7 +5046,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <div class="section-title">Stock Watchlist</div>
       <div class="section-subtitle">Why you added it · bullish ↔ bearish strength · what happened by evening.</div>
     </div>
-    <button class="btn btn-primary" onclick="openAddWatch()">+ Add Stock</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-ghost" onclick="openBulkWatch()">⇪ Bulk add / CSV</button><button class="btn btn-primary" onclick="openAddWatch()">+ Add Stock</button></div>
   </div>
   <div id="wlScopeBar" class="ps-wrap"></div>
   <div id="wlStats" class="grid-4" style="margin-bottom:14px;"></div>
@@ -5173,6 +5176,27 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 </div>
 
 <!-- Watchlist Modal -->
+<div class="modal-overlay" id="wlBulkModal">
+  <div class="modal">
+    <div class="modal-title">Bulk add to watchlist</div>
+    <div class="form-group">
+      <label class="form-label">Type or paste stocks</label>
+      <textarea class="form-textarea" id="wl-bulk" data-noai style="min-height:130px;" oninput="wlBulkTyped()" placeholder="TCS, INFY, RELIANCE&#10;YESBANK - breakout above day high&#10;IDEA: volume spike"></textarea>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px;">Commas separate stocks. To add a reason, use one stock per line: SYMBOL - reason</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Or upload a .csv file</label>
+      <input class="form-input" type="file" id="wl-bulk-file" accept=".csv,.txt,text/csv" onchange="wlBulkFile(this)">
+      <div style="font-size:11px;color:var(--text3);margin-top:4px;">Columns: symbol, reason, bias (-5 to 5), date (YYYY-MM-DD). Only symbol is required.</div>
+    </div>
+    <div id="wl-bulk-preview" style="font-size:12px;color:var(--text2);max-height:120px;overflow:auto;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal('wlBulkModal')">Cancel</button>
+      <button class="btn btn-primary" id="wl-bulk-go" onclick="wlBulkSave()" disabled>Add stocks</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="wlModal">
   <div class="modal modal-lg">
     <div class="modal-header">
@@ -7473,7 +7497,7 @@ function renderMarketPlans() {
             <div><b>Lessons:</b> <div>${escHtml(p.lessons || '—')}</div></div>
             <div><b>Plan Followed:</b> <b>${followedLabels[p.followed] || '—'}</b></div>
             <div><b>Emotion Rating:</b> <b>${p.emotion ? '⭐'.repeat(parseInt(p.emotion)) : '—'}</b></div>
-            ${p.pnl !== null ? `<div><b>Day's P&L:</b> <b style="color:${p.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${p.pnl >= 0 ? '+' : ''}${p.pnl}</b></div>` : ''}
+            ${p.pnl !== null ? `<div><b>Day's P&L:</b> <b style="color:${p.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${llPnl(p.pnl)}</b></div>` : ''}
           </div>
         </div>
       ` : ''}
@@ -8043,7 +8067,7 @@ function updateOngoingCurrentPrice(id, val) {
     const cur = getProfile().currency || '₹';
     const pnlEl = document.getElementById(`ongoing-pnl-${id}`);
     if (pnlEl) {
-      pnlEl.textContent = `${pnl >= 0 ? '+' : ''}${cur}${pnl.toFixed(2)}`;
+      pnlEl.textContent = llPnl(pnl, cur);
       pnlEl.style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
     }
   }
@@ -8109,7 +8133,7 @@ function renderOngoingTrades() {
             </div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:8px; margin-top:8px;">
-            <span style="font-size:12px; color:var(--text2);">Est. P&L: <b id="ongoing-pnl-${t.id}" style="font-family:var(--mono); color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${pnl >= 0 ? '+' : ''}${cur}${pnl.toFixed(2)}</b></span>
+            <span style="font-size:12px; color:var(--text2);">Est. P&L: <b id="ongoing-pnl-${t.id}" style="font-family:var(--mono); color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${llPnl(pnl, cur)}</b></span>
             <div style="display:flex; gap:6px;">
               <button class="btn btn-green btn-sm" onclick="closeOngoingTrade('${t.id}')">🔒 Close</button>
               <button class="btn btn-ghost btn-sm" onclick="openDuplicateTrade('${t.id}')" title="Duplicate trade">📋</button>
@@ -9605,7 +9629,7 @@ function renderTradeJournal() {
   const losses = closedStat.filter(t=>t.result==='loss').length;
   const wSub = document.getElementById('tj-winrate-sub');
   if (wSub) wSub.innerHTML = closedStat.length ? `<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3);margin-bottom:4px;"><span style="color:var(--green)">${wins}W</span><span style="color:var(--red)">${losses}L</span></div><div style="height:4px;border-radius:99px;background:var(--border);overflow:hidden;display:flex;"><div style="width:${winRate}%;background:var(--green);"></div><div style="width:${100-winRate}%;background:var(--red);"></div></div>` : '';
-  document.getElementById('tj-pnl').textContent = statTrades.length ? `${totalPnl>=0?'+':''}${cur}${Math.abs(totalPnl).toLocaleString('en-IN',{maximumFractionDigits:Math.abs(totalPnl)<100?2:0})}` : '—';
+  document.getElementById('tj-pnl').textContent = statTrades.length ? llPnl(totalPnl, cur) : '—';
   document.getElementById('tj-pnl').style.color = totalPnl>=0?'var(--green)':'var(--red)';
   document.getElementById('tj-rr').textContent = rr===null ? '—' : `1:${Math.abs(rr).toFixed(2)}`;
 
@@ -9627,7 +9651,7 @@ function renderTradeJournal() {
       const pRR = avgRR(paperTrades);
       document.getElementById('pc-total').textContent = paperTrades.length;
       document.getElementById('pc-winrate').textContent = pClosed.length ? pWinRate+'%' : '—';
-      document.getElementById('pc-pnl').textContent = paperTrades.length ? `${pPnl>=0?'+':''}${cur}${Math.abs(pPnl).toLocaleString('en-IN',{maximumFractionDigits:0})}` : '—';
+      document.getElementById('pc-pnl').textContent = paperTrades.length ? llPnl(pPnl, cur) : '—';
       document.getElementById('pc-pnl').style.color = pPnl>=0?'var(--green)':'var(--red)';
       document.getElementById('pc-rr').textContent = pRR===null ? '—' : `1:${Math.abs(pRR).toFixed(2)}`;
     } else {
@@ -9662,7 +9686,7 @@ function renderTradeJournal() {
         <div style="font-family:var(--mono);">${t.exit||'—'}</div>
         <div style="font-family:var(--mono);">${t.qty||'—'}</div>
         <div style="font-size:11px;color:var(--text3);">${escHtml(t.strategy||'—')}</div>
-        <div style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${t.pnl!==undefined?`${t.pnl>=0?'+':''}${cur}${Math.abs(t.pnl).toLocaleString('en-IN',{maximumFractionDigits:0})}`:'—'}</div>
+        <div style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${t.pnl!==undefined?llPnl(t.pnl, cur):'—'}</div>
         <div class="row-acts" style="display:flex;gap:4px;" onclick="event.stopPropagation()">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateTrade('${t.id}')" title="Duplicate trade">📋</button>
           <button class="btn btn-ghost btn-sm" onclick="openEditTrade('${t.id}')">✏️</button>
@@ -9678,7 +9702,7 @@ function showTradeDetail(id) {
   const cur = getProfile().currency || '₹';
   const pnlColor = (t.pnl||0)>=0?'var(--green)':'var(--red)';
   const resEmoji = {win:'✅ Win',loss:'❌ Loss',be:'➖ Breakeven'};
-  alert(`📓 ${t.symbol} — ${t.date}\n\nResult: ${resEmoji[t.result]||t.result}\nP&L: ${cur}${t.pnl}\nDirection: ${t.direction}\nEntry: ${t.entry} | Exit: ${t.exit} | Qty: ${t.qty}\nSL: ${t.sl||'—'} | Target: ${t.targetPrice||'—'}\n\nSetup:\n${t.setup||'—'}\n\nReview:\n${t.review||'—'}\n\nEmotions:\n${t.emotion||'—'}`);
+  alert(`📓 ${t.symbol} — ${t.date}\n\nResult: ${resEmoji[t.result]||t.result}\nP&L: ${llPnl(t.pnl, cur)}\nDirection: ${t.direction}\nEntry: ${t.entry} | Exit: ${t.exit} | Qty: ${t.qty}\nSL: ${t.sl||'—'} | Target: ${t.targetPrice||'—'}\n\nSetup:\n${t.setup||'—'}\n\nReview:\n${t.review||'—'}\n\nEmotions:\n${t.emotion||'—'}`);
 }
 
 // ══════ REMINDERS ══════
@@ -9775,7 +9799,7 @@ function renderDashboard() {
   const todayTrades = trades.filter(t => t.date === today);
   const todayPnl = todayTrades.reduce((s,t) => s+(t.pnl||0), 0);
   const cur = getProfile().currency || '₹';
-  document.getElementById('dash-pnl').textContent = todayTrades.length ? `${todayPnl>=0?'+':''}${cur}${Math.abs(todayPnl).toLocaleString('en-IN',{maximumFractionDigits:0})}` : '—';
+  document.getElementById('dash-pnl').textContent = todayTrades.length ? llPnl(todayPnl, cur) : '—';
   document.getElementById('dash-pnl').style.color = todayPnl>=0?'var(--green)':'var(--red)';
   document.getElementById('dash-pnl-sub').textContent = `${todayTrades.length} trade${todayTrades.length!==1?'s':''} today`;
 
@@ -10055,8 +10079,8 @@ function showCalDay(dateStr) {
 
   if (trades.length) {
     const dayPnl = trades.reduce((s,t)=>s+(t.pnl||0),0);
-    html += `<div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Trades (P&L: ${cur}${dayPnl.toFixed(0)})</div>`;
-    html += trades.map(t => `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>${t.result==='win'?'✅':t.result==='loss'?'❌':'➖'}</span><b>${escHtml(t.symbol)}</b><span style="font-size:10px;color:var(--text3);">${t.direction}</span><span style="margin-left:auto;font-family:var(--mono);color:${(t.pnl||0)>=0?'var(--green)':'var(--red)'};">${(t.pnl||0)>=0?'+':''}${cur}${Math.abs(t.pnl||0).toFixed(0)}</span></div>`).join('');
+    html += `<div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;">Trades (P&L: ${llPnl(dayPnl, cur)})</div>`;
+    html += trades.map(t => `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>${t.result==='win'?'✅':t.result==='loss'?'❌':'➖'}</span><b>${escHtml(t.symbol)}</b><span style="font-size:10px;color:var(--text3);">${t.direction}</span><span style="margin-left:auto;font-family:var(--mono);color:${(t.pnl||0)>=0?'var(--green)':'var(--red)'};">${llPnl(t.pnl, cur)}</span></div>`).join('');
     html += '</div>';
   }
 
@@ -10397,7 +10421,7 @@ function renderStatsSummary() {
     ${statRow('Active', strategies.filter(s=>s.status==='active').length, 'var(--green)')}
     ${statRow('Total Trades', trades.length)}
     ${statRow('Win Rate', trades.length?Math.round(wins/trades.length*100)+'%':'—', wins/(trades.length||1)>=0.5?'var(--green)':'var(--red)')}
-    ${statRow('Net P&L', trades.length?`${totalPnl>=0?'+':''}${cur}${Math.abs(totalPnl).toLocaleString('en-IN',{maximumFractionDigits:0})}`:'—', totalPnl>=0?'var(--green)':'var(--red)')}
+    ${statRow('Net P&L', trades.length?llPnl(totalPnl, cur):'—', totalPnl>=0?'var(--green)':'var(--red)')}
   </div>`;
 
   document.getElementById('statsLearning').innerHTML = `<div style="display:flex;flex-direction:column;gap:6px;">
@@ -10982,9 +11006,9 @@ function setupChartInteractivity() {
         highlightY = toY(pt.val);
 
         if (canvas.chartType === 'pnl') {
-          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--green)">Cumulative P&L: <b>${pt.val >= 0 ? '+' : ''}${cur}${pt.val.toLocaleString('en-IN', {maximumFractionDigits:0})}</b></div>`;
+          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--green)">Cumulative P&L: <b>${llPnl(pt.val, cur)}</b></div>`;
         } else {
-          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${cur}${pt.val.toLocaleString('en-IN', {maximumFractionDigits:0})}</b></div>`;
+          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${llPnl(pt.val, cur)}</b></div>`;
         }
       } else if (canvas.chartType === 'incomeExpense') {
         const { pad, cW, cH, months, incomeData, expenseData, maxVal } = canvas.chartData;
@@ -11762,7 +11786,7 @@ function renderStyles() {
       </div>
       <div class="lx-row" style="margin-top:8px;justify-content:space-between;">
         <span title="Rating">${_stars5(s.rating || 0, `tsRate('${s.id}',`)}</span>
-        <span class="lx-muted">${w.n ? `Win ${w.rate}% · ${w.n} trades · <b style="color:${w.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${w.pnl >= 0 ? '+' : ''}${w.pnl}</b>` : 'No results logged'}</span>
+        <span class="lx-muted">${w.n ? `Win ${w.rate}% · ${w.n} trades · <b style="color:${w.pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${llPnl(w.pnl)}</b>` : 'No results logged'}</span>
       </div>
       <div style="margin-top:8px;" onclick="event.stopPropagation()">
         <div class="lx-muted">Confidence: <b id="ts-cv-${s.id}">${s.confidence || 0}</b>/10</div>
@@ -11778,7 +11802,7 @@ function renderStyles() {
         ${imps.map(i => `<div class="cl-item ${i.done ? 'done' : ''}" onclick="tsImpToggle('${s.id}','${i.id}')"><input type="checkbox" ${i.done ? 'checked' : ''} tabindex="-1" style="pointer-events:none;"><span class="cl-text">${escHtml(i.text)} <span class="lx-muted">${i.date}</span></span><button class="cl-x" onclick="event.stopPropagation();tsImpDel('${s.id}','${i.id}')">✕</button></div>`).join('')}
         <div class="lx-row" style="margin:6px 0 10px;"><input class="form-input" id="ts-imp-${s.id}" placeholder="What can I improve? (Enter)" style="flex:1;padding:5px 10px;" onkeydown="if(event.key==='Enter')tsImpAdd('${s.id}')"><button class="btn btn-ghost btn-sm" onclick="tsImpAdd('${s.id}')">+ Add</button></div>
         <div class="lx-label">📊 Results log</div>
-        ${(s.results || []).slice(-5).reverse().map(r => `<div class="cl-item" style="cursor:default;"><span class="lx-chip" style="color:${r.outcome === 'win' ? 'var(--green)' : r.outcome === 'loss' ? 'var(--red)' : 'var(--yellow)'};">${r.outcome.toUpperCase()}</span><span class="cl-text">${r.pnl !== '' && r.pnl != null ? `<b>${r.pnl}</b> · ` : ''}${escHtml(r.note || '')} <span class="lx-muted">${r.date}</span></span><button class="cl-x" onclick="tsResDel('${s.id}','${r.id}')">✕</button></div>`).join('')}
+        ${(s.results || []).slice(-5).reverse().map(r => `<div class="cl-item" style="cursor:default;"><span class="lx-chip" style="color:${r.outcome === 'win' ? 'var(--green)' : r.outcome === 'loss' ? 'var(--red)' : 'var(--yellow)'};">${r.outcome.toUpperCase()}</span><span class="cl-text">${r.pnl !== '' && r.pnl != null ? `<b>${llPnl(r.pnl)}</b> · ` : ''}${escHtml(r.note || '')} <span class="lx-muted">${r.date}</span></span><button class="cl-x" onclick="tsResDel('${s.id}','${r.id}')">✕</button></div>`).join('')}
         <div class="lx-row" style="margin-top:6px;">
           <select class="form-select" id="ts-ro-${s.id}" style="width:auto;padding:5px 8px;"><option value="win">Win</option><option value="loss">Loss</option><option value="be">Breakeven</option></select>
           <input class="form-input" id="ts-rp-${s.id}" type="number" step="0.01" placeholder="P&L" style="width:90px;padding:5px 8px;">
@@ -13214,7 +13238,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
     add('watchlist', '⭐', 'watchlist', x => 'Watchlist: ' + (x.symbol || ''));
     add('tradeStyles', '🧭', 'styles', x => 'Strategy: ' + g(x));
     add('marketPlans', '🗺️', 'marketplan', x => 'Market plan ' + (x.date || ''));
-    add('trades', '📓', 'journal', x => 'Trade ' + g(x) + (x.pnl != null ? ' (' + money(x.pnl) + ')' : ''));
+    add('trades', '📓', 'journal', x => 'Trade ' + g(x) + (x.pnl != null ? ' (' + llPnl(x.pnl, cur()) + ')' : ''));
     add('money', '💰', 'money', x => (x.type === 'income' ? 'Income ' : 'Expense ') + money(+x.amount || 0) + (x.category ? ' · ' + x.category : ''));
     add('goals', '🎯', 'goals', x => 'Goal: ' + g(x) + ' (' + (x.progress || 0) + '%)');
     feed.sort((a, b) => a.ts < b.ts ? 1 : -1);
@@ -15476,6 +15500,14 @@ async function gen(build, o = {}) {              // one place that talks to the 
     return out;
   } finally { busy = false; idle(); }
 }
+/* bridge for the ✨ button on text boxes. Ready only when AI is on and a model or API key is set up */
+window.LLHelp = {
+  ready: () => { try { return !!(cfg.on && (useGem() || window.NativeLLM || window.LLAI?.loaded || remembered()?.name)); } catch (e) { return false; } },
+  run: async (system, user, tokens) => {
+    if (busy || reqDepth) throw new Error('AI is busy. Try again in a moment.');
+    return gen([{ role: 'system', content: system }, { role: 'user', content: user }], { plain: true, tokens, temp: .2, think: false });
+  }
+};
 function stopAI(user = true) { stopped = true; if (user) userStopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.__nativeLLMChunk && window.__nativeLLMChunk('', true); } catch (e) {}   /* native engine may never call back after cancel: release its promise so busy cannot get stuck */ try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} try { expire(); } catch (e) {} if (user) { try { document.querySelectorAll('#llAiLog .llai-agent .st.run').forEach(r => { r.classList.remove('run'); r.classList.add('bad'); const ic = r.querySelector('.ic'); if (ic) ic.textContent = '⏹'; }); document.querySelectorAll('#llAiLog .llai-agent').forEach(a => { const dt = a.querySelector('summary .dot'); if (dt && !dt.classList.contains('ok')) { dt.className = 'dot ok'; dt.textContent = '⏹'; const tt = a.querySelector('summary .ttl'); if (tt) tt.textContent = 'Stopped by you'; } }); } catch (e) {} const gb = $('llAiGo'); if (gb) { gb.textContent = '➤'; gb.classList.remove('stop'); gb.title = 'Send'; } setSt('⏹ Stopped'); } else setSt('Stopping…'); }
 const setBusyUI = on => { on = on || (reqDepth > 0 && !userStopped); const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
 const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'e2bg' || window.LLAI?.activeId === 'srv';
@@ -16435,7 +16467,7 @@ function mentorReport(focus) {
   out.push(`Trades: ${tr.length} (${closed.length} closed, ${tr.length - closed.length} open). Win rate ${wr}%. Net P&L ${net.toFixed(2)}. Avg win ${aw.toFixed(2)}, avg loss ${al.toFixed(2)}${rr ? ', reward:risk ' + rr.toFixed(2) : ''}. Expectancy per trade ${exp.toFixed(2)}.`);
   const good = [], bad = [], todo = [];
   if (closed.length >= 5) { if (exp > 0) good.push('Positive expectancy: your average trade makes money.'); else bad.push('Negative expectancy: on average each trade loses money. Reduce size until this turns.'); }
-  if (rr && rr < 1 && wr < 60) bad.push(`Average loss (${al.toFixed(0)}) is bigger than average win (${aw.toFixed(0)}) with a ${wr}% win rate: cut losers faster or hold winners longer.`); if (rr >= 1.5) good.push('Good reward:risk. Winners are larger than losers.');
+  if (rr && rr < 1 && wr < 60) bad.push(`Average loss (${al.toFixed(2)}) is bigger than average win (${aw.toFixed(2)}) with a ${wr}% win rate: cut losers faster or hold winners longer.`); if (rr >= 1.5) good.push('Good reward:risk. Winners are larger than losers.');
   const nsl = tr.filter(t => !t.sl).length; if (nsl) { bad.push(`${nsl} of ${tr.length} trades have no stop-loss.`); todo.push('Decide the stop-loss BEFORE entry and log it on every trade.'); } else good.push('Every trade has a stop-loss recorded. Great discipline.');
   const nrv = closed.filter(t => !String(t.review || '').trim()).length; if (nrv) { bad.push(`${nrv} closed trade(s) have no review.`); todo.push('Write one line of review after each trade: what went right, what to fix.'); }
   let streak = 0, ms = 0; closed.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(t => { if (t.pnl < 0) { streak++; ms = Math.max(ms, streak); } else streak = 0; }); if (ms >= 3) { bad.push(`Longest losing streak: ${ms}.`); todo.push('After 2 losses in a row, stop for the day. Write why before the next trade.'); }
@@ -16443,7 +16475,7 @@ function mentorReport(focus) {
   if (busy.length) { bad.push(`You broke your own max-trades limit on ${busy.length} day(s).`); todo.push('Honour the max trades you set in the Market Plan.'); }
   const emo = {}; l.forEach(t => { const e = String(t.emotion || '').toLowerCase().trim(); if (e) emo[e] = (emo[e] || 0) + 1; }); const topE = Object.entries(emo).sort((a, b) => b[1] - a[1])[0]; if (topE) bad.push(`Most common emotion on losing trades: "${topE[0]}" (${topE[1]}x).`);
   const st = {}; closed.forEach(t => { const k = t.strategy || 'no strategy'; (st[k] = st[k] || { n: 0, p: 0 }); st[k].n++; st[k].p += +t.pnl || 0; }); const sts = Object.entries(st).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].p - a[1].p);
-  if (sts.length > 1) { good.push(`Best strategy so far: ${sts[0][0]} (${sts[0][1].p.toFixed(0)} over ${sts[0][1].n} trades).`); if (sts[sts.length - 1][1].p < 0) bad.push(`Weakest: ${sts[sts.length - 1][0]} (${sts[sts.length - 1][1].p.toFixed(0)}). Pause or fix it.`); }
+  if (sts.length > 1) { good.push(`Best strategy so far: ${sts[0][0]} (${sts[0][1].p.toFixed(2)} over ${sts[0][1].n} trades).`); if (sts[sts.length - 1][1].p < 0) bad.push(`Weakest: ${sts[sts.length - 1][0]} (${sts[sts.length - 1][1].p.toFixed(2)}). Pause or fix it.`); }
   const fp = plans.filter(p => p.followed); if (fp.length) { const y = fp.filter(p => p.followed === 'yes').length; (y / fp.length >= .7 ? good : bad).push(`You followed your plan fully on ${y} of ${fp.length} reviewed days.`); } else todo.push('Fill "followed plan" and "lessons" in the Market Plan after each day.');
   if (!rules.length) todo.push('Add your psychology rules: "add rule …". Read them before the market opens.');
   if (!plans.some(p => p.date === addDays(0))) todo.push('Write today\'s market plan before trading: "add market plan".');
@@ -17258,9 +17290,9 @@ const MCP = (() => {
       if (B.exp > 0 && (A.exp - B.exp) / B.exp >= .2) F.push(`Spending is up ${Math.round((A.exp - B.exp) / B.exp * 100)}% vs last week${top ? ' (mostly ' + top.split(',')[0] + ')' : ''}.`); } catch (e) {}
     else L.push('Money: (Money tab is not shared with the AI)');
     if (tabOk('journal')) try { const tt = (a, b) => { const t = DB.get('trades').filter(x => inR(x.date, a, b)), c = t.filter(x => x.result !== 'ongoing'); return { n: t.length, c: c.length, w: c.filter(x => x.pnl > 0).length, pnl: sum(c, x => x.pnl) }; };
-      const A = tt(f1, d1), B = tt(f0, d0); last.pnl = Math.round(A.pnl); L.push(`Trades: ${A.n} logged, ${A.c} closed, ${pct(A.w, A.c) ?? 'n/a'}% wins, net P&L ${A.pnl.toFixed(0)} (previous week ${B.pnl.toFixed(0)}).`);
+      const A = tt(f1, d1), B = tt(f0, d0); last.pnl = Math.round(A.pnl * 100) / 100; L.push(`Trades: ${A.n} logged, ${A.c} closed, ${pct(A.w, A.c) ?? 'n/a'}% wins, net P&L ${A.pnl.toFixed(2)} (previous week ${B.pnl.toFixed(2)}).`);
       if (A.c >= 3 && pct(A.w, A.c) < 40) F.push(`Win rate is low (${pct(A.w, A.c)}%): check entries against your strategy rules.`);
-      if (A.pnl < 0) F.push(`Net trading loss this week (${A.pnl.toFixed(0)}): review the losing trades.`);
+      if (A.pnl < 0) F.push(`Net trading loss this week (${A.pnl.toFixed(2)}): review the losing trades.`);
       if (A.n >= 10) F.push(`${A.n} trades in a week: check for overtrading.`); } catch (e) {}
     else L.push('Trades: (Trade Journal tab is not shared with the AI)');
     [['habits', 'habits'], ['goals', 'goals']].forEach(([t, tb]) => { if (!tabOk(tb)) return; try { const s = tabData(t).lines.split('\n').slice(0, 2).join(' | ').slice(0, 240); if (s) L.push(s); } catch (e) {} });
@@ -18183,7 +18215,7 @@ function welcome() {
   try { if (MCP.master() && MCP.toolOn('week')) { MCP.run('week'); const k = MCP.weekLast(); if (k) {
     const wk = document.createElement('div'); wk.className = 'wk';
     wk.innerHTML = '<div class="wkh"><b>📊 This week at a glance</b><button class="wkb">Full review →</button></div><div class="wkt"><div><em></em><small>Tasks done</small></div><div><em></em><small>Net money</small></div><div><em></em><small>Trading P&amp;L</small></div></div><div class="wkf"></div>';
-    const em = wk.querySelectorAll('em'); em[0].textContent = k.tasks && k.tasks.pct != null ? k.tasks.pct + '%' : '—'; em[1].textContent = k.net != null ? fm(k.net) : '—'; em[2].textContent = k.pnl != null ? fm(k.pnl) : '—';
+    const em = wk.querySelectorAll('em'); em[0].textContent = k.tasks && k.tasks.pct != null ? k.tasks.pct + '%' : '—'; em[1].textContent = k.net != null ? fm(k.net) : '—'; em[2].textContent = k.pnl != null ? llPnl(k.pnl) : '—';
     if (k.net != null) em[1].className = k.net < 0 ? 'neg' : 'pos'; if (k.pnl != null) em[2].className = k.pnl < 0 ? 'neg' : 'pos';
     wk.querySelector('.wkf').textContent = '💡 ' + (k.F[0] || ''); wk.querySelector('.wkb').onclick = () => handle('how is my weekly performance and what should I change this week'); w.appendChild(wk); } } } catch (e) {}
   const cap = document.createElement('button'); cap.className = 'wcap'; const c = mcpCount();
@@ -19571,7 +19603,7 @@ function scopeBlock(q, tiny) {
   return '\n' + sc + (role && !tiny ? '\n' + role : '') + (tiny && role ? '\n' + role.split('.')[0] + '.' : '');
 }
 function withSkills(messages, o) {
-  if (o && o.json) return messages;
+  if (o && (o.json || o.plain)) return messages;
   const light = !!(cfg.talk || (o && o.tokens && o.tokens < 150));      // Just-talk / Quick: no skills or instructions, but your 👍/👎 memory still applies
   const users = messages.filter(m => m.role === 'user'), q = curQ || (users.length ? String(users[users.length - 1].content || '').slice(-400) : ''); let blk = '';
   try { if (!light && isTiny() && taskType(q) === 'general' && String(q).length <= 100 && messages.filter(m => m.role !== 'system').length <= 6) { const id0 = 'You are Life Ledger AI, a helpful assistant inside the user\'s Life Ledger app. Answer briefly and directly.', i0 = messages.findIndex(m => m.role === 'system'); return i0 >= 0 ? messages.map((m, k) => k === i0 ? { ...m, content: id0 } : m) : [{ role: 'system', content: id0 }, ...messages]; } } catch (e) {}     // short general chat on a small CPU model: the ~650-token agent prompt took a minute to read
@@ -20088,7 +20120,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
     learnings_total: ['Learning entries', () => o(A('learnings').length, 'var(--teal)')],
     trades_total: ['Trades (follows Live/Paper switch)', () => o(trades().length)],
     win_rate: ['Win rate (follows Live/Paper switch)', () => { const t = trades(); if (!t.length) return o('—'); const p = Math.round(t.filter(x => x.result === 'win').length / t.length * 100); return o(p + '%', p >= 50 ? 'var(--green)' : 'var(--red)'); }],
-    net_pnl: ['Net P&L (follows Live/Paper switch)', () => { const t = trades(); if (!t.length) return o('—'); const v = t.reduce((s, x) => s + (x.pnl || 0), 0); return o((v >= 0 ? '+' : '') + money(v), v >= 0 ? 'var(--green)' : 'var(--red)'); }],
+    net_pnl: ['Net P&L (follows Live/Paper switch)', () => { const t = trades(); if (!t.length) return o('—'); const v = t.reduce((s, x) => s + (x.pnl || 0), 0); return o(llPnl(v, cur()), v >= 0 ? 'var(--green)' : 'var(--red)'); }],
     income_total: ['Total income', () => o(money(sumM('income')), 'var(--green)')],
     expense_total: ['Total expense', () => o(money(sumM('expense')), 'var(--red)')],
     net_money: ['Net balance', () => { const v = sumM('income') - sumM('expense'); return o(money(v), v >= 0 ? 'var(--green)' : 'var(--red)'); }]
@@ -20748,7 +20780,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
 (function(){
 const E=s=>escHtml(String(s==null?'':s));
 const num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
-const money=(n,c)=>(n<0?'-':n>0?'+':'')+c+num(Math.abs(n));
+const money=(n,c)=>(n<0?'-':n>0?'+':'')+c+llAmt(n);
 const col=n=>n>0?'var(--green)':n<0?'var(--red)':'var(--text2)';
 const bar=(p,c)=>`<div class="md-bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${c||'var(--accent)'}"></i></div>`;
 const card=(ic,title,tab,body,cls,extra)=>`<section class="md-card ${cls||''}"><div class="md-h"><b>${ic} ${title}</b><span class="md-hr">${extra||''}${tab?`<button class="md-open" onclick="switchTab('${tab}')">Open ›</button>`:''}</span></div>${body}</section>`;
@@ -20986,7 +21018,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
 const MON=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
 const num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
 const cur=()=>(getProfile().currency)||'₹';
-const money=n=>(n<0?'-':n>0?'+':'')+cur()+num(Math.abs(n));
+const money=n=>(n<0?'-':n>0?'+':'')+cur()+llAmt(n);
 const col=n=>n>0?'var(--green)':n<0?'var(--red)':'var(--text2)';
 const bar=(p,c)=>`<div class="rv-bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${c||'var(--accent)'}"></i></div>`;
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){}};
@@ -21049,7 +21081,7 @@ window.renderReview=function(keep){
   /* KPI strip */
   h+=`<div class="rv-kpis">${kpi('Tasks',d.tasks.length?tp+'%':'—',d.done+'/'+d.tasks.length+' done '+delta(tp,pd.tasks.length?ptp:null,x=>x+'%'),tp>=70?'var(--green)':tp>=40?'var(--yellow)':'var(--text)')}
    ${kpi('Habits',d.habits.length?d.hPct+'%':'—',d.hTot+' check-ins '+delta(d.hPct,pd.habits.length?pd.hPct:null,x=>x+'%'),d.hPct>=70?'var(--green)':d.hPct>=40?'var(--yellow)':'var(--text)')}
-   ${kpi('Trading P&L',d.closed.length?money(d.pnl):'—',d.closed.length+' closed'+(wr!=null?' · win '+wr+'%':'')+' '+delta(d.pnl,pd.closed.length?pd.pnl:null,x=>cur()+num(x)),d.closed.length?col(d.pnl):'')}
+   ${kpi('Trading P&L',d.closed.length?money(d.pnl):'—',d.closed.length+' closed'+(wr!=null?' · win '+wr+'%':'')+' '+delta(d.pnl,pd.closed.length?pd.pnl:null,x=>cur()+llAmt(x)),d.closed.length?col(d.pnl):'')}
    ${kpi('Money net',(d.inc||d.exp)?money(d.inc-d.exp):'—','in '+cur()+num(d.inc)+' · out '+cur()+num(d.exp),(d.inc||d.exp)?col(d.inc-d.exp):'')}
    ${kpi('Learning',d.learn+d.mk,d.learn+' life · '+d.mk+' market '+delta(d.learn+d.mk,pd.learn+pd.mk))}
    ${kpi('Diary',d.diary.length,'entries '+delta(d.diary.length,pd.diary.length))}</div>`;
@@ -21194,7 +21226,7 @@ document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest
     const S=new Set(days()),cur=(typeof getProfile==='function'&&getProfile().currency)||'₹',num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
     const tr=arr('trades').filter(t=>S.has(t.date)&&t.result&&t.result!=='ongoing'),pnl=tr.reduce((a,x)=>a+(+x.pnl||0),0),w=tr.filter(x=>x.result==='win').length;
     const mk=arr('mktKnowledge').filter(x=>S.has(x.date)).length,ln=arr('learnings').filter(x=>S.has(x.date)).length,dy=arr('diary').filter(x=>S.has(x.date)).length,pl=arr('marketPlans').filter(x=>S.has(x.date)).length;
-    return {tr,pnl,w,mk,ln,dy,pl,line:'<b class="h">📈 Trading & growth (7 days)</b><ul><li>Trades closed: '+tr.length+(tr.length?' · win '+Math.round(w/tr.length*100)+'% · P&L <b style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+(pnl>=0?'+':'-')+cur+num(Math.abs(pnl))+'</b>':'')+'</li><li>Market plans written: '+pl+' · market notes: '+mk+'</li><li>Life learnings: '+ln+' · diary pages: '+dy+'</li></ul>'};
+    return {tr,pnl,w,mk,ln,dy,pl,line:'<b class="h">📈 Trading & growth (7 days)</b><ul><li>Trades closed: '+tr.length+(tr.length?' · win '+Math.round(w/tr.length*100)+'% · P&L <b style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+llPnl(pnl,cur)+'</b>':'')+'</li><li>Market plans written: '+pl+' · market notes: '+mk+'</li><li>Life learnings: '+ln+' · diary pages: '+dy+'</li></ul>'};
   }
   function fallback(err){
     const log=document.getElementById('llAiLog');if(!log)return null;const S=new Set(days());
@@ -22079,13 +22111,79 @@ window.mdEnhance=function(host,X){
       _setVal('wl-q-symbol', ''); _setVal('wl-q-reason', ''); showToast(sym + ' added — set its stars below'); renderWatchlist();
     };
 
+    /* Bulk add (typed list or CSV) into the watchlist tab that is currently open */
+    let bulkRows = [];
+    const csvRows = text => {
+      const out = [[]]; let cell = '', q = false;
+      text = text.replace(/^\uFEFF/, '');
+      const d = (text.split('\n')[0].match(/[;\t]/) || [','])[0];
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else if (c === '"' && !cell.trim()) { cell = ''; q = true; }
+        else if (c === d) { out[out.length - 1].push(cell); cell = ''; }
+        else if (c === '\n') { out[out.length - 1].push(cell); cell = ''; out.push([]); }
+        else if (c !== '\r') cell += c;
+      }
+      out[out.length - 1].push(cell);
+      return out.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+    };
+    const cleanSym = x => String(x || '').trim().replace(/^(NSE|BSE):/i, '').toUpperCase().replace(/\s+/g, ' ');
+    const fromTyped = text => text.split(/\n/).flatMap(line => {
+      line = line.trim(); if (!line) return [];
+      const m = line.match(/^(?!(?:NSE|BSE):)([^,]+?)(?:\s+[-–—|]\s+|\s*:\s+|\t+|\s*\|\s*)(.+)$/i);
+      if (m) return [{ symbol: cleanSym(m[1]), reason: m[2].trim() }];
+      return line.split(/[,;]/).map(x => ({ symbol: cleanSym(x) })).filter(x => x.symbol);
+    });
+    const fromCsv = text => {
+      const rows = csvRows(text); if (!rows.length) return [];
+      const head = rows[0].map(h => h.toLowerCase().replace(/\s+/g, ' ').trim());
+      const col = re => head.findIndex(h => re.test(h));
+      const si = col(/^(symbol|stock( name| symbol)?|ticker|scrip|instrument|tradingsymbol)\b/);
+      if (si < 0) {
+        /* no header: a single line of names, or "symbol,reason" lines */
+        if (rows.length === 1) return rows[0].map(x => ({ symbol: cleanSym(x) })).filter(x => x.symbol);
+        return rows.map(r => ({ symbol: cleanSym(r[0]), reason: r[1] || '' }));
+      }
+      const ri = col(/^(reason|notes?|remarks?)$/), bi = col(/^(bias|stars?|rating)$/), di = col(/^date$/);
+      return rows.slice(1).map(r => ({ symbol: cleanSym(r[si]), reason: r[ri] || '', bias: Math.max(-5, Math.min(5, Math.round(+r[bi] || 0))), date: /^\d{4}-\d{2}-\d{2}$/.test(r[di] || '') ? r[di] : '' }));
+    };
+    /* split rows into new ones and skipped ones (duplicate or not a stock name) */
+    const plan = () => {
+      const sc = WL.scope, seen = new Set(DB.get('watchlist').filter(w => (w.scope || 'daily') === sc).map(w => w.symbol + '|' + w.date)), add = [], skip = [];
+      bulkRows.forEach(r => {
+        const d = r.date || _today(), [date, endDate] = sc === 'daily' ? [d, ''] : span(sc, d), key = r.symbol + '|' + date;
+        if (!r.symbol || r.symbol.length > 30 || seen.has(key)) { if (r.symbol) skip.push(r.symbol); return; }
+        seen.add(key); add.push({ symbol: r.symbol, date, scope: sc, endDate, reason: r.reason || '', bias: r.bias || 0, eve: '', outcome: '', move: '' });
+      });
+      return { add, skip };
+    };
+    const preview = () => {
+      const { add, skip } = plan(), names = a => escHtml(a.slice(0, 40).join(', ')) + (a.length > 40 ? ' …' : '');
+      $('wl-bulk-preview').innerHTML = (add.length ? `<div><b>${add.length} to add</b> to the ${sLabel(WL.scope).toLowerCase()} watchlist: ${names(add.map(x => x.symbol))}</div>` : '') + (skip.length ? `<div style="color:var(--yellow);">${skip.length} skipped (already listed, repeated or too long): ${names(skip)}</div>` : '');
+      const b = $('wl-bulk-go'); b.disabled = !add.length; b.textContent = add.length ? `Add ${add.length} stock${add.length > 1 ? 's' : ''}` : 'Add stocks';
+    };
+    window.openBulkWatch = () => { bulkRows = []; $('wl-bulk').value = ''; $('wl-bulk-file').value = ''; openModal('wlBulkModal'); $('wl-bulk').value = ''; preview(); };
+    window.wlBulkTyped = () => { $('wl-bulk-file').value = ''; bulkRows = fromTyped($('wl-bulk').value); preview(); };
+    window.wlBulkFile = input => {
+      const f = input.files && input.files[0]; if (!f) return;
+      if (f.size > 1048576) { showToast('File is over 1 MB. Use a smaller .csv', 'error'); input.value = ''; return; }
+      f.text().then(t => { $('wl-bulk').value = ''; bulkRows = fromCsv(t); preview(); if (!bulkRows.length) showToast('No stock names found in that file', 'error'); });
+    };
+    window.wlBulkSave = () => {
+      const { add } = plan(); if (!add.length) return;
+      add.forEach(x => DB.push('watchlist', { id: DB.id(), createdAt: new Date().toISOString(), ...x }));
+      bulkRows = []; $('wl-bulk').value = ''; clearDraft('wlBulkModal');
+      closeModal('wlBulkModal'); showToast(add.length + ' stocks added to watchlist'); renderWatchlist();
+    };
+
     /* ============ 7) TRADE JOURNAL: Cumulative P&L + Drawdown at top ============ */
     const TJ = { pl: 46, pr: 10, pt: 10, pb: 20, H: 150 };
     function tjSvg(pts, kind, W) {
       const { pl, pr, pt, pb, H } = TJ, cw = W - pl - pr, ch = H - pt - pb, ys = pts.map(p => p.v);
       let mx = Math.max(0, ...ys), mn = Math.min(0, ...ys); if (mx === mn) { mx += 1; mn -= 1; }
       const X = i => pl + (pts.length < 2 ? cw / 2 : i * cw / (pts.length - 1)), Y = v => pt + ch * (1 - (v - mn) / (mx - mn)), z = Y(0);
-      const fmt = v => { const a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e7 ? (a / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : a < 100 ? +a.toFixed(2) : Math.round(a)); };
+      const fmt = v => { const a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e7 ? (a / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : a.toFixed(2)); };
       const last = ys[ys.length - 1], col = kind === 'dd' ? 'var(--red)' : (last >= 0 ? 'var(--green)' : 'var(--red)');
       const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
       const area = line + ` L${X(pts.length - 1).toFixed(1)} ${z.toFixed(1)} L${X(0).toFixed(1)} ${z.toFixed(1)}Z`;
@@ -22102,7 +22200,7 @@ window.mdEnhance=function(host,X){
     window.tjGetRange = () => tjRange;
     window.tjSetRange = r => { tjRange = r; if (typeof renderTradeJournal === 'function') renderTradeJournal(); else tjCurves(); };
     function tjHover(host, eq, dd, cur) {
-      const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
+      const money = v => (v < 0 ? '-' : '') + cur + llAmt(v);
       host.querySelectorAll('.tj-wrap').forEach(w => {
         const svg = w.querySelector('svg'), tip = w.querySelector('.tj-tip'), vl = svg.querySelector('.tj-vl'), hd = svg.querySelector('.tj-hd');
         const dd_ = svg.dataset.k === 'dd', pts = dd_ ? dd : eq, W = +svg.dataset.w, mx = +svg.dataset.mx, mn = +svg.dataset.mn;
@@ -22167,7 +22265,7 @@ window.mdEnhance=function(host,X){
       let cum = 0, peak = 0, mdd = 0; const eq = [{ d: 'start', v: 0 }], dd = [{ d: 'start', v: 0 }];
       tr.forEach(x => { const pn = parseFloat(x.pnl); cum += pn; peak = Math.max(peak, cum); mdd = Math.max(mdd, peak - cum); const o = { d: x.date, s: x.symbol || '', p: pn }; eq.push({ ...o, v: Math.round(cum * 100) / 100 }); dd.push({ ...o, v: -Math.round((peak - cum) * 100) / 100 }); });
       const hw = host.clientWidth || 0, cols = hw >= 640 ? 2 : 1, W = hw ? Math.max(280, Math.min(1200, Math.floor((hw - (cols - 1) * 14) / cols) - 28)) : 560;
-      const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
+      const money = v => (v < 0 ? '-' : '') + cur + llAmt(v);
       body.innerHTML = `<div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Cumulative P&amp;L Curve</div></div>
         <div class="tj-chips"><span>Net <b style="color:${cum >= 0 ? 'var(--green)' : 'var(--red)'}">${money(cum)}</b></span><span>Peak <b>${money(peak)}</b></span><span>${tr.length} closed trades</span></div>${tjSvg(eq, 'eq', W)}</div>
         <div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-red"></div>Drawdown Chart</div></div>
@@ -23772,6 +23870,115 @@ body.ll-kb #llAi .llo-panel{display:none!important}
   }, true);
   const _st = window.switchTab; window.switchTab = function (n) { const r = _st.apply(this, arguments); if (n === 'settings') paint(); return r; };
   paint();
+})();
+</script>
+<style>
+#llhBtn,#llhBox{position:fixed;z-index:2147483000;display:none;background:var(--bg2);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:12px}
+#llhBtn{padding:3px 9px;border-radius:14px;cursor:pointer}
+#llhBox{border-radius:10px;padding:6px;width:min(300px,calc(100vw - 16px));max-height:60vh;overflow:auto}
+#llhBox button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:8px;border-radius:6px;cursor:pointer;font:inherit}
+#llhBox button:hover,#llhBox button:focus-visible{background:var(--border)}
+#llhBox .llh-out{white-space:pre-wrap;padding:8px;line-height:1.5}
+</style>
+<script>
+/* ✨ AI help for large text boxes: correct, summarise or help with the selected text (or the whole box) */
+(() => {
+  const SEL = 'textarea:not([data-noai]):not([readonly]):not([disabled]), [contenteditable="true"]';
+  const btn = document.createElement('button'), box = document.createElement('div');
+  btn.id = 'llhBtn'; btn.type = 'button'; btn.textContent = '✨ AI'; box.id = 'llhBox';
+  document.body.append(btn, box);
+  let el = null, job = null;
+  const isTa = () => el.tagName === 'TEXTAREA';
+  const full = () => isTa() ? el.value : el.innerText;
+  const skip = t => t.closest('[id^="llAi"]');   // the AI chat has its own input
+  const hide = () => { btn.style.display = box.style.display = 'none'; job = null; };
+  const place = (n, top, right) => {
+    n.style.display = 'block';
+    n.style.left = Math.max(8, Math.min(innerWidth - n.offsetWidth - 8, right - n.offsetWidth)) + 'px';
+    n.style.top = Math.max(8, Math.min(innerHeight - n.offsetHeight - 8, top)) + 'px';
+  };
+  const show = () => {
+    if (!el || !el.isConnected || !window.LLHelp?.ready() || full().trim().length < 3) { btn.style.display = 'none'; return; }
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = 'none'; return; }
+    place(btn, Math.min(r.bottom, innerHeight) - 30, r.right - 6);
+  };
+  const ACTS = [['fix', '✅ Correct sentences'], ['sum', '📝 Summarise'], ['help', '✨ AI help']];
+  const PROMPT = {
+    fix: 'Rewrite the text in correct, natural English. Fix grammar, spelling and punctuation, and translate any non-English words. Keep the meaning, names, numbers, stock symbols and line breaks. Do not answer it or add anything. Reply with the rewritten text only.',
+    sum: 'Summarise the text in short, clear, correct English. Keep key names and numbers. Reply with the summary only.',
+    help: 'You help the user fill in a box in their personal journal app. If the text asks a question or asks for something, answer it. Otherwise improve it and add useful points. Be short, plain text only, and do not invent facts about the user.'
+  };
+  const ui = (html, buttons) => {
+    box.innerHTML = html;
+    buttons.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; box.append(b); });
+    const r = el.getBoundingClientRect(); btn.style.display = 'none';
+    box.style.display = 'block';
+    place(box, r.bottom + 4 + box.offsetHeight > innerHeight ? r.bottom - box.offsetHeight - 4 : r.bottom + 4, r.right);
+  };
+  /* what to work on: the highlighted part, else the whole box */
+  const target = () => {
+    if (isTa()) {
+      const a = el.selectionStart, b = el.selectionEnd, part = a !== b && el.value.slice(a, b).trim();
+      return part ? { text: el.value.slice(a, b), a, b, part: true } : { text: el.value, a: 0, b: el.value.length };
+    }
+    const s = getSelection();
+    if (s.rangeCount && !s.isCollapsed && el.contains(s.anchorNode) && el.contains(s.focusNode)) return { text: s.toString(), range: s.getRangeAt(0).cloneRange(), part: true };
+    const range = document.createRange(); range.selectNodeContents(el);
+    return { text: el.innerText, range, rich: !!el.querySelector('img,video,audio,table,a,input,iframe') };
+  };
+  const changed = () => el.dispatchEvent(new Event('input', { bubbles: true }));
+  const apply = (j, text, below) => {
+    if (!el.isConnected || full() !== j.before) { ui('<div class="llh-out">The box changed while AI was working, so nothing was replaced.</div>', [['Close', hide]]); return; }
+    const oldValue = isTa() ? el.value : el.innerHTML;
+    if (isTa()) {
+      const at = below ? j.b : j.a, ins = below ? '\n' + text : text;
+      const next = el.value.slice(0, at) + ins + el.value.slice(j.b);
+      if (el.maxLength > 0 && next.length > el.maxLength) { showToast('Result is too long for this box', 'error'); return; }
+      el.value = next;
+    } else {
+      const range = j.range.cloneRange(); if (below) range.collapse(false); else range.deleteContents();
+      const frag = document.createDocumentFragment(), lines = ((below ? '\n' : '') + text).split('\n');
+      lines.forEach((l, i) => { if (i) frag.append(document.createElement('br')); frag.append(l); });
+      range.insertNode(frag);
+    }
+    changed();
+    ui('<div class="llh-out">Text updated.</div>', [['↩ Undo', () => { if (isTa()) el.value = oldValue; else el.innerHTML = oldValue; changed(); hide(); }], ['Close', hide]]);
+  };
+  const run = async kind => {
+    const t = target(); if (!t.text.trim()) return hide();
+    const j = job = { ...t, before: full() };
+    ui('<div class="llh-out">Working…</div>', [['Cancel', hide]]);
+    const label = el.closest('.form-group')?.querySelector('label')?.textContent || el.getAttribute('placeholder') || el.dataset.ph || '';
+    try {
+      const words = t.text.split(/\s+/).length;
+      let out = await window.LLHelp.run(PROMPT[kind] + (kind === 'help' && label ? ' The box is: ' + label.trim() : ''), t.text, Math.min(1200, Math.max(200, words * 3)));
+      if (job !== j) return;
+      out = String(out || '').replace(/^```\w*\n?|```$/g, '').replace(/^(here('s| is| are)[^\n:]*:\s*)/i, '').trim().replace(/^"([\s\S]*)"$/, '$1');
+      if (!out) throw new Error('AI returned nothing. Try again.');
+      if (kind === 'fix' && !j.rich) return apply(j, out);
+      const preview = document.createElement('div'); preview.className = 'llh-out'; preview.textContent = out;
+      ui('', [...(j.rich ? [] : [['Replace text', () => apply(j, out)]]), ['Add below', () => apply(j, out, true)], ['Close', hide]]);
+      box.prepend(preview); const r = el.getBoundingClientRect(); place(box, r.bottom - box.offsetHeight - 4, r.right);
+    } catch (e) {
+      if (job !== j) return;
+      const msg = document.createElement('div'); msg.className = 'llh-out'; msg.textContent = e.message || String(e);
+      ui('', [['Close', hide]]); box.prepend(msg);
+    }
+  };
+  /* keep focus and the selection in the text box when tapping our buttons */
+  [btn, box].forEach(n => { n.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); }); n.addEventListener('click', e => e.stopPropagation()); });
+  btn.onclick = () => ui('', ACTS.map(([k, l]) => [l + (target().part ? ' (selected)' : ''), () => run(k)]));
+  document.addEventListener('focusin', e => {
+    const t = e.target.closest?.(SEL); if (!t || skip(t)) return;
+    if (t !== el) hide(); el = t; show();
+  });
+  document.addEventListener('input', e => { if (el && e.target === el && box.style.display !== 'block') show(); });
+  document.addEventListener('pointerdown', e => { if (el && e.target !== el && !el.contains(e.target) && e.target !== btn && !box.contains(e.target)) hide(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  document.addEventListener('scroll', e => { if (btn.style.display === 'block') show(); }, true);
+  addEventListener('resize', () => { if (btn.style.display === 'block') show(); });
+  setInterval(() => { if (el && (btn.style.display === 'block' || box.style.display === 'block') && !el.getClientRects().length) hide(); }, 600);
 })();
 </script>
 </body>

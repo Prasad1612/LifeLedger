@@ -23884,7 +23884,7 @@ input[type=file].form-input:hover{border-color:var(--accent)}
 input[type=file].form-input::file-selector-button{margin-right:12px;padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
 input[type=file].form-input:hover::file-selector-button{background:var(--accent);border-color:var(--accent);color:#fff}
 #llhBtn,#llhBox{position:fixed;z-index:2147483000;display:none;background:var(--bg2);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:12px}
-#llhBtn{padding:3px 9px;border-radius:14px;cursor:pointer}
+#llhBtn{padding:3px 9px;border-radius:14px;cursor:pointer;white-space:nowrap;line-height:1.5}
 #llhBox{border-radius:14px;width:min(380px,calc(100vw - 16px));max-height:min(70vh,460px);flex-direction:column;overflow:hidden;font-size:13px}
 #llhBox .llh-h{padding:10px 12px;border-bottom:1px solid var(--border);font-weight:700}
 #llhBox .llh-b{padding:8px;overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -23949,18 +23949,48 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
   const val = n => n.tagName === 'TEXTAREA' || n.tagName === 'INPUT' ? n.value : n.innerText;
   const full = () => val(el);
   const skip = t => t.closest('[id^="llAi"]');   // the AI chat has its own input
-  const hide = () => { btn.style.display = box.style.display = 'none'; job = null; };
+  const hide = () => { btn.style.display = box.style.display = 'none'; job = null; cancelAnimationFrame(tracking); };
   const place = (n, top, right, mode = 'block') => {
     n.style.display = mode;
     n.style.left = Math.max(8, Math.min(innerWidth - n.offsetWidth - 8, right - n.offsetWidth)) + 'px';
     n.style.top = Math.max(8, Math.min(innerHeight - n.offsetHeight - 8, top)) + 'px';
   };
-  /* shown on any big box once AI is set up: an empty box can still be filled from the popup's details */
-  const show = () => {
-    if (!el || !el.isConnected || !window.LLHelp?.ready()) { btn.style.display = 'none'; return; }
+  /* the part of the box that is really on screen: cut by scroll areas and the popup's sticky header / footer */
+  const visibleRect = () => {
     const r = el.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) { btn.style.display = 'none'; return; }
-    place(btn, Math.min(r.bottom, innerHeight) - 30, r.right - 6);
+    let top = Math.max(r.top, 0), left = Math.max(r.left, 0), right = Math.min(r.right, innerWidth), bottom = Math.min(r.bottom, innerHeight);
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+      const c = p.getBoundingClientRect();
+      top = Math.max(top, c.top); left = Math.max(left, c.left); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+    }
+    const modal = el.closest('.modal'), head = modal?.querySelector('.modal-header'), foot = modal?.querySelector('.modal-footer');
+    if (head && getComputedStyle(head).position === 'sticky') top = Math.max(top, head.getBoundingClientRect().bottom);
+    if (foot && getComputedStyle(foot).position === 'sticky') bottom = Math.min(bottom, foot.getBoundingClientRect().top);
+    return { top, left, right, bottom };
+  };
+  /* shown on any big box once AI is set up: an empty box can still be filled from the popup's details.
+     Always inside the box's bottom-right corner; hidden when there is no room for it there. */
+  const show = () => {
+    if (!el || !el.isConnected || !el.getClientRects().length || !window.LLHelp?.ready()) { btn.style.display = 'none'; return; }
+    const v = visibleRect();
+    btn.style.display = 'block';
+    const w = btn.offsetWidth, h = btn.offsetHeight;
+    if (v.bottom - v.top < h + 8 || v.right - v.left < w + 8) { btn.style.display = 'none'; return; }
+    const x = Math.round(v.right - w - 6) + 'px', y = Math.round(v.bottom - h - 6) + 'px';
+    if (btn.style.left !== x) btn.style.left = x;
+    if (btn.style.top !== y) btn.style.top = y;
+  };
+  /* follow the box while it scrolls, resizes or animates */
+  let tracking = 0;
+  const track = () => {
+    cancelAnimationFrame(tracking);
+    const step = () => {
+      if (!el || !el.isConnected) { hide(); return; }
+      if (box.style.display !== 'flex') show();
+      tracking = requestAnimationFrame(step);
+    };
+    step();
   };
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   /* popup = title, body, footer buttons. Footer entry: [label, action, isMain] */
@@ -24147,13 +24177,11 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
   btn.onclick = menu;
   document.addEventListener('focusin', e => {
     const t = e.target.closest?.(SEL); if (!t || skip(t)) return;
-    if (t !== el) hide(); el = t; show();
+    if (t !== el) hide(); el = t; track();
   });
-  document.addEventListener('input', e => { if (el && e.target === el && box.style.display !== 'block') show(); });
   document.addEventListener('pointerdown', e => { if (el && e.target !== el && !el.contains(e.target) && e.target !== btn && !box.contains(e.target)) hide(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-  document.addEventListener('scroll', e => { if (btn.style.display === 'block') show(); }, true);
-  addEventListener('resize', () => { if (btn.style.display === 'block') show(); });
+  document.addEventListener('input', e => { if (e.target === el && box.style.display !== 'flex') track(); });
   setInterval(() => { if (el && (btn.style.display === 'block' || box.style.display === 'block') && !el.getClientRects().length) hide(); }, 600);
 })();
 </script>

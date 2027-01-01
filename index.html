@@ -15505,9 +15505,9 @@ async function gen(build, o = {}) {              // one place that talks to the 
     return out;
   } finally { busy = false; idle(); }
 }
-/* bridge for the ✨ button on text boxes. Ready only when AI is on and a model or API key is set up */
+/* bridge for the ✨ button on text boxes. Ready only when AI is on and a model is loaded, or a cloud API key is set */
 window.LLHelp = {
-  ready: () => { try { return !!(cfg.on && (useGem() || window.NativeLLM || window.LLAI?.loaded || remembered()?.name)); } catch (e) { return false; } },
+  ready: () => { try { return !!(cfg.on && (useGem() || window.NativeLLM || window.LLAI?.loaded)); } catch (e) { return false; } },
   run: async (system, user, tokens, temp = .2) => {
     if (busy || reqDepth) throw new Error('AI is busy. Try again in a moment.');
     return gen([{ role: 'system', content: system }, { role: 'user', content: user }], { plain: true, tokens, temp, think: false });
@@ -23971,7 +23971,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     if (foot && getComputedStyle(foot).position === 'sticky') bottom = Math.min(bottom, foot.getBoundingClientRect().top);
     return { top, left, right, bottom };
   };
-  /* shown on any big box once AI is set up: an empty box can still be filled from the popup's details.
+  /* shown on a text box only while AI is ready to use: an empty box can still be filled from the popup's details.
      Always inside the box's bottom-right corner; hidden when there is no room for it there. */
   const show = () => {
     if (!el || !el.isConnected || !el.getClientRects().length || !window.LLHelp?.ready()) { btn.style.display = 'none'; return; }

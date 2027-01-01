@@ -23987,6 +23987,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
   /* blend in: the button takes the colours of the paper or note it sits on, in any theme */
   const solid = c => c && c !== 'transparent' && !/^rgba\(.*,\s*0?(\.[0-4]\d*)?\)$/.test(c);
   const blend = () => {
+    if (!el.closest('.sticky-note, .dy-page')) { btn.removeAttribute('data-look'); Object.assign(btn.style, { background: '', color: '', borderColor: '', boxShadow: '' }); return; }   // other tabs: the normal theme button
     let bg = '';
     for (let p = el; p && !bg; p = p.parentElement) {
       const cs = getComputedStyle(p), grad = cs.backgroundImage.match(/^linear-gradient\([^r]*(rgb\([^)]*\))/);

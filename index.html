@@ -23919,16 +23919,18 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
 /* phones: a slim bottom sheet, one row of actions */
 @media (max-width:600px){
 #llhBox{left:0!important;right:0;top:auto!important;bottom:0;width:100%;box-sizing:border-box;max-height:70vh;max-height:70dvh;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:0 0 env(safe-area-inset-bottom,0px)}
-#llhBox .llh-h{position:relative;display:flex;align-items:center;justify-content:space-between;padding:18px 16px 6px;border:0;font-size:14px}
+#llhBox .llh-h{position:relative;display:flex;align-items:center;justify-content:space-between;padding:18px 16px 6px;border:0;font-size:13px}
 #llhBox .llh-h::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border)}
-#llhBox .llh-x{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:var(--bg3);color:var(--text2);cursor:pointer}
+#llhBox .llh-x{display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:50%;background:var(--bg3);color:var(--text2);cursor:pointer}
 #llhBox .llh-b{padding:6px 16px}
-#llhBox .llh-opt{padding:10px 12px;border-radius:12px}
+#llhBox .llh-opt{padding:8px 10px;border-radius:10px;font-size:12px}
+#llhBox .llh-opt b{font-size:10px}
 #llhBox .llh-ask{display:flex;gap:6px;padding:6px 16px;border:0}
-#llhBox .llh-ask input{height:40px;font-size:16px;border-radius:20px;padding:0 14px;order:1}
-#llhBox .llh-ask button{height:28px;padding:0 12px;border-radius:14px;border:0;background:var(--bg3);font-size:12px}
-#llhBox .llh-f{padding:8px 16px 14px;border:0;gap:8px}
-#llhBox .llh-f .btn{height:42px;border-radius:21px;padding:0 16px}
+#llhBox .llh-ask input{height:32px;font-size:12px;border-radius:16px;padding:0 12px;order:1}
+@supports (-webkit-touch-callout:none){#llhBox .llh-ask input{font-size:16px}}   /* iPhone zooms the page below 16px */
+#llhBox .llh-ask button{height:24px;padding:0 10px;border-radius:12px;border:0;background:var(--bg3);font-size:11px}
+#llhBox .llh-f{padding:6px 16px 10px;border:0;gap:6px}
+#llhBox .llh-f .btn{height:32px;min-height:0;border-radius:16px;padding:0 12px;font-size:11.5px}
 #llhBox .llh-f .btn-primary{flex:1}
 #llhBox .llh-f .llh-cancel{display:none}
 #llhBox .llh-f:has(> .llh-cancel:only-child){display:none}

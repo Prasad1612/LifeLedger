@@ -23902,6 +23902,11 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
 #llhBox .llh-pick label{display:flex;gap:6px;align-items:center;padding:5px 10px;border:1px solid var(--border);border-radius:14px;cursor:pointer}
 #llhBox .llh-pick label:has(input:checked){border-color:var(--accent);color:var(--text)}
 #llhBox .llh-pick input{accent-color:var(--accent)}
+#llhBox .llh-ask{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-top:1px solid var(--border);flex-shrink:0}
+#llhBox .llh-ask input{flex-basis:100%;min-width:0;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg3);color:var(--text);font:inherit}
+#llhBox .llh-ask input:focus{outline:0;border-color:var(--accent)}
+#llhBox .llh-ask button{padding:3px 10px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--text2);cursor:pointer;font:inherit;font-size:12px}
+#llhBox .llh-ask button:hover{border-color:var(--accent);color:var(--text)}
 #llhBox .llh-off{opacity:.35;text-decoration:line-through}
 #llhBox .llh-f button:disabled{opacity:.4;cursor:default}
 </style>
@@ -23932,11 +23937,11 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
   };
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   /* popup = title, body, footer buttons. Footer entry: [label, action, isMain] */
-  const ui = (title, body, foot = []) => {
+  const ui = (title, body, foot = [], extra) => {
     const head = node('div', 'llh-h', title), main = node('div', 'llh-b'), f = node('div', 'llh-f');
     main.append(...body);
     foot.forEach(([label, fn, isMain]) => { const b = node('button', 'btn btn-sm ' + (isMain ? 'btn-primary' : 'btn-ghost'), label); b.type = 'button'; b.onclick = fn; f.append(b); });
-    box.replaceChildren(head, main, ...(foot.length ? [f] : []));
+    box.replaceChildren(head, main, ...(extra ? [extra] : []), ...(foot.length ? [f] : []));
     const r = el.getBoundingClientRect(); btn.style.display = 'none'; box.style.display = 'flex';
     place(box, r.bottom + 4 + box.offsetHeight > innerHeight ? r.top - box.offsetHeight - 4 : r.bottom + 4, r.right, 'flex');
   };
@@ -23992,10 +23997,12 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     help: ['Keep it short and simple.', 'Make it more detailed and practical, with clear steps or points.']
   };
   const prompt = (kind, style, t, fields) => {
-    const text = t.text.trim();
-    if (kind !== 'help') return style + ' Keep names, numbers and stock symbols. Do not answer the text. Reply with the result only.\n\nTEXT:\n' + text;
+    const text = t.text.trim(), ask = (t.ask || '').trim();
+    if (!ask && kind !== 'help') return style + ' Keep names, numbers and stock symbols. Do not answer the text. Reply with the result only.\n\nTEXT:\n' + text;
     return 'Write the content for a personal journal and planner app. Use these details:\n' + context() +
       (text ? '\n' + fields[0].name + ' (what I typed so far): ' + text : '') +
+      (ask ? '\n\nMY REQUEST (follow it exactly, including length and format): ' + ask : '') +
+      (text ? '\n\nBuild on what I typed: turn short notes into complete, meaningful sentences that fit the details above. Do not just repeat my words.' : '') +
       '\n\nWrite in first person, ready to save. ' + style + ' Do not greet, do not ask questions, do not talk about the box or yourself. Do not make up prices, numbers, dates or news.\n' +
       (fields.length > 1 ? 'Reply with exactly these lines, each starting with its label:\n' + fields.map(f => f.name + ': ...').join('\n') : 'Reply with only the text for "' + fields[0].name + '".');
   };
@@ -24067,20 +24074,30 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
       if (working) opts.push(node('div', 'llh-note', 'Writing sample ' + (samples.length + 1) + ' of 2…'));
       if (!working && !samples.length) opts.push(node('div', 'llh-note', error || 'AI gave no useful text. Type a few words or fill more details, then tap Re-generate.'));
       const foot = [['Cancel', hide]];
+      let askRow = null;
+      if (!working) {
+        askRow = node('div', 'llh-ask');
+        const inp = node('input'); inp.type = 'text'; inp.value = j.ask || ''; inp.maxLength = 200;
+        inp.placeholder = 'Tell AI what you want, then Re-generate'; inp.setAttribute('aria-label', 'Tell AI what you want');
+        inp.oninput = () => { j.ask = inp.value; };
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); run(kind, j, round + 1); } };
+        askRow.append(inp);
+        ['Short', 'Detailed', 'Bullet points'].forEach(w => { const b = node('button', '', w); b.type = 'button'; b.onclick = () => { j.ask = w; run(kind, j, round + 1); }; askRow.append(b); });
+      }
       if (!working) foot.push(['🔄 Re-generate', () => run(kind, j, round + 1)]);
       if (samples.length) {
         if (j.text.trim()) foot.push(['Add below', () => apply(j, chosen(), true)]);
         if (!j.rich) foot.push(['OK', () => apply(j, chosen()), true]);
       }
       const title = samples.length ? 'Pick one, then ' + (j.rich ? 'Add below' : 'OK') : 'AI is writing';
-      ui(title, opts, foot);
+      ui(title, opts, foot, askRow);
       if (samples.length && !chosen().length) box.querySelectorAll('.llh-f button').forEach(b => { if (b.textContent === 'OK' || b.textContent === 'Add below') b.disabled = true; });
     };
     paint(true);
     for (let i = 0; i < 2; i++) {
       try {
         const words = j.text.split(/\s+/).length;
-        const out = clean(await window.LLHelp.run('You are a writing assistant. Reply with the requested text only.', prompt(kind, STYLES[kind][i], j, fields), Math.min(1200, Math.max(kind === 'help' ? 400 : 200, words * 3)), Math.min(1, .2 + i * .2 + round * .2)));
+        const out = clean(await window.LLHelp.run('You are a writing assistant. Reply with the requested text only.', prompt(kind, j.ask?.trim() ? ['', 'Use different wording from your first answer.'][i] : STYLES[kind][i], j, fields), Math.min(1200, Math.max(kind === 'help' || j.ask?.trim() ? 500 : 200, words * 3)), Math.min(1, .2 + i * .2 + round * .2)));
         if (!live()) return;
         if (out && !chatter(out)) {
           const items = readFields(out, fields);
@@ -24098,7 +24115,7 @@ input[type=file].form-input:hover::file-selector-button{background:var(--accent)
     }), [['Cancel', hide]]);
   };
   /* keep focus and the selection in the text box when tapping our buttons */
-  [btn, box].forEach(n => { n.addEventListener('mousedown', e => { if (!e.target.closest('.llh-b')) e.preventDefault(); e.stopPropagation(); }); n.addEventListener('click', e => e.stopPropagation()); });
+  [btn, box].forEach(n => { n.addEventListener('mousedown', e => { if (!e.target.closest('.llh-b, .llh-ask input')) e.preventDefault(); e.stopPropagation(); }); n.addEventListener('click', e => e.stopPropagation()); });
   btn.onclick = menu;
   document.addEventListener('focusin', e => {
     const t = e.target.closest?.(SEL); if (!t || skip(t)) return;

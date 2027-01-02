@@ -17462,7 +17462,7 @@ const MCP = (() => {
     for (let round = 0; round < RMAX; round++) {
       sys = sysFor(round === RMAX - 1);
       const sr = card.step('\ud83e\udde0 ' + aiName() + ' · round ' + (round + 1) + (cfg.think ? ' · thinking' : ' · working'));      // live: thinking, plan / tool call and answer stream into this step
-      let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
+      let r = await streamAI(() => llSize() === 'tiny' && !cfg.sysoff ? [{ role: 'user', content: redact(`${llFit(`Page: ${pagePath(ctxTab)}\n` + res.map(x => x.t).join('\n'), 900)}\n\n${cq}\n${LL_TINY[llTinyKind(q)]}`) }] : [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
       if (!r || r.error || !r.out) { sr.fail('Stopped'); card.finish('Stopped'); return; }
       const am = round < RMAX - 1 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
       if (am) { r.d.remove(); sr.ok('The AI needs one detail from you:\n' + am[1].trim()); card.finish('Needs one detail from you'); const qn = am[1].trim().split('\n')[0]; say('❓ ' + qn, 'ai'); pushChat(cq, qn); return; }
@@ -18142,10 +18142,13 @@ async function aiReplyAfter(text, seen, seq) {
   const full = replies.map(n => (n.body || n).innerText || (n.body || n).textContent).join('\n'), result = full.slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
   if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
   const size = llSize(), pk = llPack(full, text, waiting, size);
-  const asBefore = size === 'tiny', raw = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700);
-  const tiny = asBefore ? llTiny(text, raw) : null, sys = tiny && tiny.sys + (waiting ? '\nNothing is saved yet: ask the user to approve the card.' : '');
-  const r = asBefore ? await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' })
+  const asBefore = size === 'tiny', raw = replies.map(n => (n.body || n).innerText || (n.body || n).textContent).join('\n');   // innerText keeps the card's line breaks
+  const tiny = asBefore ? llTiny(text, raw) : null;
+  let r = asBefore ? await streamAI(() => [{ role: 'user', content: redact(tiny.msg + (waiting ? '\nNothing is saved yet.' : '')) }], { tokens: 200, temp: .5, label: 'reply', plain: true })
     : await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
+  if (asBefore && r && !r.error && r.out && llAck(r.out)) {            // ask once more with only the facts and the question; if still not an answer, the card above already has it
+    r.d.remove(); r = await streamAI(() => [{ role: 'user', content: redact(tiny.facts + '\n\n' + String(text).slice(0, 300)) }], { tokens: 200, temp: .7, label: 'reply · retry', plain: true });
+    if (r && r.out && llAck(r.out)) { r.d.remove(); return; } }
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
   const said = asBefore ? r.out.trim() : llTidy(llClean(r.out, pk.task), pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
@@ -18201,27 +18204,33 @@ function llRule(text, size, tab) {
   let about = ''; try { if (tab && SCENE[tab]) about = '\nAbout this page: ' + SCENE[tab]; if (size === 'big' && /mentor|analyse/.test(kind) && APPMAP[tab]?.g) about += '\nGood practice here: ' + APPMAP[tab].g; } catch (e) {}
   return rule + ' ' + LL_SHAPE[llShape(text)] + ' ' + LL_DATA_RULE + about;
 }
-/* 270M: one short instruction for the action + the facts of the right tab under RESULT + the person's words */
+/* 270M: ONE message. The facts of the right tab, then the person's words, then one direct request.
+   No "You are ..." role text: a 270M answers that with "Okay, I'm ready" instead of answering. */
 const LL_TINY = {
-  explain: 'Tell the user what RESULT says about this page and how it helps.',
-  fields: 'Tell the user which details to fill, using RESULT.',
-  guide: 'Tell the user the steps from RESULT, in order.',
-  fact: 'Answer the question from RESULT in one short sentence.',
-  analyse: 'Tell the user the totals in RESULT, what stands out and one thing to improve.',
-  mentor: 'Coach the user: one good point, one mistake seen in RESULT and one next step.',
-  done: 'Tell the user what the app did, from RESULT, in one or two short sentences.',
-  chat: 'Tell the user the RESULT in 1 to 3 short friendly sentences.' };
-const llTinyKind = t => { const k = llRead(t); return k === 'mentor' || k === 'guide' ? k : /\b(fields?|what (?:to|do i) (?:fill|enter))\b/i.test(t) ? 'fields' : /create|edit|copy|delete|tick/.test(llKind(t)) && !/\?|^\s*(what|how|why|tell|show|explain)\b/i.test(t) ? 'done' : llShape(t) === 'fact' ? 'fact' : llShape(t) === 'review' ? 'analyse' : /\b(about|explain|describe|what is|what's)\b/i.test(t) ? 'explain' : 'chat'; };
+  explain: 'In simple words, say what this page is for and how it helps me.',
+  fields: 'Say which details I must fill and which are optional.',
+  guide: 'Give me the steps in order.',
+  fact: 'Answer in one short sentence.',
+  analyse: 'Tell me the totals, what stands out and one thing to improve.',
+  mentor: 'Give me one good point, one mistake and one next step.',
+  done: 'Say in one or two sentences what the app did.',
+  chat: 'Answer in 2 or 3 short sentences.' };
+const llTinyKind = t => { const k = llRead(t); return k === 'mentor' || k === 'guide' ? k : /\b(fields?|what (?:to|do i) (?:fill|enter))\b/i.test(t) ? 'fields' : /create|edit|copy|delete|tick/.test(llKind(t)) && !/\?|^\s*(what|how|why|tell|show|explain|list)\b/i.test(t) ? 'done' : llShape(t) === 'fact' ? 'fact' : llShape(t) === 'review' ? 'analyse' : /\b(about|explain|describe|what is|what's)\b/i.test(t) ? 'explain' : 'chat'; };
+/* whole lines only, so a fact is never cut in half */
+const llFit = (x, max) => { let out = ''; for (const line of String(x).split('\n').map(v => v.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim()).filter(Boolean)) { if (out.length + line.length > max) break; out += line + '\n'; } return out.trim() || String(x).slice(0, max); };
 function llTiny(text, card) {
   const kind = llTinyKind(text); let facts = String(card);
   if (/analyse|mentor|fact/.test(kind)) { try {                      // questions about results: send that tab's saved data, not the page help
     const tab = askTab(text) || activeTab(), d = tabData(tab).lines;
     if (d) facts = 'Page: ' + pagePath(tab) + '\n' + d + (kind === 'mentor' && SCENE[tab] ? '\nAbout this page: ' + SCENE[tab] : ''); } catch (e) {} }
-  return { kind, sys: 'You are Life Ledger Assistant. ' + LL_TINY[kind] + ' Use only names and numbers from RESULT.\nRESULT:\n' + facts.slice(0, 700), facts };
+  facts = llFit(facts, 900);
+  return { kind, facts, msg: facts + '\n\n' + String(text).slice(0, 300) + '\n' + LL_TINY[kind] };
 }
+/* a 270M sometimes only says it is ready: that is not an answer */
+const llAck = x => /\b(i understand|i'?m ready|ready to (?:help|assist)|let'?s get started|(?:please )?(?:tell|give|provide|send|share) (?:with )?me (?:the|your|which|what)|you would like me to)\b/i.test(x);
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {
-  const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' ') + ' ' + Object.values(LL_SHAPE).join(' '));
+  const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' ') + ' ' + Object.values(LL_SHAPE).join(' ') + ' ' + Object.values(LL_TINY).join(' '));
   const kept = String(out).split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry|Also saved)\b[^:]{0,20}:/.test(x))
     .map(x => x.split(/(?<=[.!?])\s+/).filter(p => { const k = key(p); return k.length < 24 || !book.includes(k); }).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return kept || String(out);

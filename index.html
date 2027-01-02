@@ -19756,6 +19756,13 @@ function agProblems(out, data, tiny) {
   return { p, probs };
 }
 function agFallback(data) { const l = String(data || '').split('\n').map(x => x.replace(/^[\s\-–•*]+/, '').trim()).filter(x => x.length > 6 && !/^---/.test(x)); return { finding: (l[0] || 'No saved data for this area yet.').slice(0, 160), evidence: l.slice(1, 3).join(' · ').slice(0, 200), next: l.length ? 'Open the tab and check these numbers.' : 'Add data to its tabs, or share them in 🔧 MCP.', conf: 'low', fallback: true }; }
+function agConflicts(list) {           // lightweight 0-token check for opposing signals across specialists
+  const posRx = /\b(profit|win|won|strong|good|ahead|on track|consistent|improved|positive|saved)\b/i;
+  const negRx = /\b(loss|lost|overdue|behind|leak|risk|unsafe|missed|break|broken|emotion|fear|fomo|revenge|low)\b/i;
+  const pos = [], neg = [];
+  list.forEach(x => { const t = agText(x.p); if (posRx.test(t) && !x.p.fallback) pos.push(x.a.name); if (negRx.test(t)) neg.push(x.a.name); });
+  return pos.length && neg.length && new Set(pos.concat(neg)).size > 1 ? pos.slice(0, 2).join(', ') + ' see positives while ' + neg.slice(0, 2).join(', ') + ' flag risks or gaps' : '';
+}
 function agRender(a, p, low) { return a.icon + ' **' + a.name + '**' + (low ? ' ⚠️ low confidence' : '') + '\n- **Finding:** ' + (p.finding || '-') + (p.evidence ? '\n- **Evidence:** ' + p.evidence : '') + (p.risk ? '\n- **Risk:** ' + p.risk : '') + '\n- **Next:** ' + (p.next || '-'); }
 async function multiRun(q, mode, K) {
   if (!multiOn()) return false; const all = agGet(), master = all.find(a => a.on && a.role === 'master') || AG_DEF[0], pk = agPick(q, K); if (!pk.list.length) return false;
@@ -19785,18 +19792,19 @@ async function multiRun(q, mode, K) {
     let p = ck.p, low = ck.probs.length > 0;
     if (!p.finding) { p = agFallback(data); low = true; }
     if (/low/i.test(p.conf || '')) low = true;
-    const txt = agRender(a, p, low), asec = ((Date.now() - at0) / 1000).toFixed(1) + 's'; res.push({ a, p, low, txt, sec: asec });
-    ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + (low ? ' (low confidence · ' : ' (accepted ✓ · ') + asec + ')').ok(txt.replace(/\*\*/g, ''));
+    const txt = agRender(a, p, low), asec = ((Date.now() - at0) / 1000).toFixed(1) + 's', rel = p.fallback ? 40 : low ? 60 : /high/i.test(p.conf || '') ? 95 : 80; res.push({ a, p, low, txt, sec: asec, rel });
+    ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + (low ? ' (low confidence · ' : ' (accepted ✓ · ') + rel + '% · ' + asec + ')').ok(txt.replace(/\*\*/g, ''));
   }
-  const lowNames = res.filter(x => x.low).map(x => x.a.name);
+  const lowNames = res.filter(x => x.low).map(x => x.a.name), conflict = many ? agConflicts(res) : '';
+  if (conflict) ms('⚖️ Cross-agent tension detected', 'k-chk').ok(conflict);
   let final = '';
   if (!many) final = res[0].txt;
-  else if (tiny) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (lowNames.length ? '\n\n⚠️ **Low confidence:** ' + lowNames.join(', ') : '') + (f ? '\n\n**First step:** ' + f.p.next : ''); ms(master.icon + ' ' + master.name + ' · combined by code (small model: no extra AI call)', 'k-chk').ok(final.replace(/\*\*/g, '')); }
+  else if (tiny) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (conflict ? '\n\n⚖️ **Balance:** ' + conflict : '') + (lowNames.length ? '\n\n⚠️ **Low confidence:** ' + lowNames.join(', ') : '') + (f ? '\n\n**First step:** ' + f.p.next : ''); ms(master.icon + ' ' + master.name + ' · combined by code (small model: no extra AI call)', 'k-chk').ok(final.replace(/\*\*/g, '')); }
   else {
     const notes = res.map(x => '[' + x.a.name + (x.p.fallback ? ' · DATA FALLBACK' : x.low ? ' · LOW CONFIDENCE' : '') + '] ' + agText(x.p).replace(/\s+/g, ' ').slice(0, 600)); ms(master.icon + ' ' + master.name + ' · combining ' + notes.length + ' notes').ok(notes.join('\n'));
     let fb2 = '';
     for (let t = 1; t <= 2 && !final; t++) {
-      const r = await streamAI(() => [{ role: 'system', content: master.icon + ' ' + master.prompt + '\nSPECIALIST NOTES:\n' + notes.join('\n') + '\nUse ONLY facts and numbers from the notes. If specialists disagree, say which one you trust and why in one clause. Mention LOW CONFIDENCE notes as uncertain.\nReply in exactly 3 lines:\n**Key finding:** …\n**Main risk:** …\n**Next step:** …' + fb2 + ' Today is ' + addDays(0) + '.' }, { role: 'user', content: 'Question: ' + cq + '\nGive the final combined answer.' }], { tokens: Math.min(M.tokens, 360), temp: .25, label: master.icon + ' ' + master.name + ' · final', think: cfg.think });
+      const r = await streamAI(() => [{ role: 'system', content: master.icon + ' ' + master.prompt + '\nSPECIALIST NOTES:\n' + notes.join('\n') + (conflict ? '\nCROSS-AGENT TENSION: ' + conflict + '. Address this balance clearly.' : '') + '\nUse ONLY facts and numbers from the notes. If specialists disagree, say which one you trust and why in one clause. Mention LOW CONFIDENCE notes as uncertain.\nReply in exactly 3 lines:\n**Key finding:** …\n**Main risk:** …\n**Next step:** …' + fb2 + ' Today is ' + addDays(0) + '.' }, { role: 'user', content: 'Question: ' + cq + '\nGive the final combined answer.' }], { tokens: Math.min(M.tokens, 360), temp: .25, label: master.icon + ' ' + master.name + ' · final', think: cfg.think });
       if (userStopped) { card.finish('Stopped'); return true; }
       if (!r || r.error || !r.out) { if (r && r.d) try { r.d.remove(); } catch (e) {} break; }
       const pr = agCheck(r.out, notes.join('\n')).filter(x => !/too short/.test(x));
@@ -19818,7 +19826,7 @@ function showAgents() {
   let editing = null, note = '';
   const mkb = (bt, t, fn) => { const m = /^(\S+)\s*([\s\S]*)$/.exec(t), b = el('button', '', '<span>' + esc(m[1]) + '</span><span class="l">' + esc(m[2]) + '</span>'); b.type = 'button'; b.title = t; b.onclick = fn; bt.appendChild(b); return b; };
   const render = () => { root.innerHTML = ''; const a = agGet(), hasM = a.some(x => x.on && x.role === 'master');
-    root.appendChild(el('div', '', '<b>🕸 Multi-agent</b> <small>' + (cfg.multi ? 'ON' : 'OFF') + ' · ' + a.filter(x => x.role === 'sub').length + ' sub agents · the master picks the specialists for data questions, they read only their own tabs, the master combines. Tip: write @finance or @risk in a question to choose one yourself.</small>'));
+    root.appendChild(el('div', '', '<b>🕸 Multi-agent</b> <small>' + (cfg.multi ? 'ON' : 'OFF') + ' · ' + a.filter(x => x.role === 'sub').length + ' sub agents · the master picks the specialists for data questions, they read only their own tabs, the master combines. Tip: write @finance, @risk or @all in a question to choose them yourself.</small>'));
     const top = el('div', 'bt'); mkb(top, cfg.multi ? '⏸ Turn off' : '▶ Turn on', () => { setMulti(!cfg.multi, true); render(); }); mkb(top, cfg.mchat ? '👁 Chat: shown' : '🙈 Chat: hidden', () => { setMChat(!cfg.mchat, true); render(); }); root.appendChild(top);
     if (!hasM) root.appendChild(el('div', 'row', '<small>⚠️ No master agent is on, so the default master is used.</small>')); if (note) root.appendChild(el('div', 'row', '<small>' + esc(note) + '</small>'));
     a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.icon) + ' ' + esc(x.name) + '</b> <small>' + (x.role === 'master' ? '👑 master' : (x.temp ? '⏳ temp sub agent' : '🔒 sub agent')) + (x.role === 'sub' ? ' · tabs: ' + esc(x.tabs.join(', ') || 'none') : '') + '</small><small>' + esc(x.prompt.slice(0, 110)) + '</small>'), bt = el('div', 'bt');

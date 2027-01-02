@@ -19711,23 +19711,24 @@ function paintMulti() { document.body.classList.toggle('ll-mchat-min', !cfg.mcha
 function agPick(q, K) {                // the master chooses sub agents: @mention, trigger words, tab, name, meaning overlap (no model tokens used)
   const ql = String(q).toLowerCase(), subs = agGet().filter(a => a.on && a.role === 'sub'), ment = [...ql.matchAll(/@([\w-]+)/g)].map(m => agSlug(m[1]));
   const forced = subs.filter(a => ment.some(m => m && (agSlug(a.name).startsWith(m) || agSlug(a.id) === m))); if (forced.length) return { list: forced, forced: true, why: forced.map(a => a.name + ' = chosen by @mention') };
+  const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), hasW = w => new RegExp('\\b' + escRx(w) + '\\b', 'i').test(ql);
   const qw = new Set(skWords(q)), tab = K && K.tab, mt = (typeof findTabIn === 'function' && findTabIn(q)) || null;
-  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && ql.includes(w)) s += 3; }); if (ql.includes(a.name.toLowerCase().replace(/ (agent|manager)$/, ''))) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
+  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && hasW(w)) s += 3; }); const base = a.name.toLowerCase().replace(/ (agent|manager)$/, '').trim(); if (base && hasW(base)) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
     const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) s += h; if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) s += 3; return { a, s }; });
   return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s) };
 }
 function agData(a, q, wide) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
-  const out = [], base = (a.tools && a.tools.length ? a.tools : ['summary']).map(n => n === 'get_data' ? 'records' : n), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
-  const run = (n, x) => { try { const r = MCP.run(n, x); return Promise.resolve(r); } catch (e) { return Promise.resolve(''); } };
+  const base = (a.tools && a.tools.length ? a.tools : ['summary']).map(n => n === 'get_data' ? 'records' : n), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
+  const run = (n, x) => { try { return Promise.resolve(MCP.run(n, x)).catch(() => ''); } catch (e) { return Promise.resolve(''); } };
   const jobs = []; tools.forEach(n => { if (n === 'summary') tabs.forEach(t => jobs.push(run(n, { tab: t }))); else if (n === 'records') tabs.forEach(t => { const e = TAB_ENT[t]; if (e) jobs.push(run(n, { entity: e })); }); else if (n === 'search') jobs.push(run(n, { q: skWords(q).slice(0, 2).join(' ') || 'a' })); else if (n === 'recall') jobs.push(run(n, { query: q })); else jobs.push(run(n, {})); });
-  return Promise.all(jobs).then(r => r.map(x => String(x || '').trim()).filter(x => x && !/^BLOCKED|^TOOL OFF/.test(x)).map(x => x.slice(0, lim)).join('\n---\n').slice(0, lim * 2));
+  return Promise.all(jobs).then(r => { const seen = new Set(); return r.map(x => String(x || '').trim()).filter(x => x && !/^BLOCKED|^TOOL OFF/.test(x) && !seen.has(x) && seen.add(x)).map(x => x.slice(0, lim)).join('\n---\n').slice(0, lim * 2); });
 }
 const agTries = () => Math.max(1, Math.min(5, +LS('agtry') || 3));
 function agCheck(out, data) {          // master's rule check of a sub agent answer (0 tokens): returns a list of problems, empty = accepted
   const o = String(out || ''), d = String(data || ''), p = [], num = x => (String(x).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*\.?\d*/g) || []).map(n => n.replace(/,/g, '').replace(/\.$/, '')).filter(n => n.replace('.', '').length >= 2);
   if (!d.trim()) p.push('no data was read for its tabs');
   if (o.trim().length < 25) p.push('answer is too short');
-  if (d.trim() && /\b(no data|not available|missing|cannot|can't|unknown|not enough|don't have|do not have|unclear)\b/i.test(o)) p.push('says data is missing but data was provided');
+  if (d.trim() && /\b(no data|not available|missing|cannot|can't|unknown|not enough|don't have|do not have|unclear)\b/i.test(o) && !/\bnot in data\b/i.test(o)) p.push('says data is missing but data was provided');
   const dn = num(d), on = num(o);
   if (dn.length >= 3 && !on.length) p.push('uses no numbers from the data');
   const dset = new Set(dn.map(n => String(parseFloat(n)))), bad = on.filter(n => !dset.has(String(parseFloat(n))) && !d.replace(/,/g, '').includes(n));
@@ -19768,9 +19769,11 @@ async function multiRun(q, mode, K) {
     for (let t = 1; t <= tries; t++) {
       if (t > 1) ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name + ' · retry ' + t + '/' + tries).ok('Your last answer was not good enough:\n- ' + ck.probs.join('\n- ') + '\nRead your tabs again (wider this time) and fix it.');
       data = await agData(a, cq, t > 1); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '')).ok(data || '(no data shared or saved for its tabs)');
+      if (!data.trim()) { ck = { p: {}, probs: ['no data was read for its tabs'] }; break; }
       fb = t > 1 ? '\nMASTER FEEDBACK, fix this: ' + ck.probs.join('; ') : '';
       r = await streamAI(() => [{ role: 'system', content: agSys(a, data, fb, tiny) }, { role: 'user', content: cq }], { tokens: tiny ? 90 + (t > 1 ? 20 : 0) : Math.min(tk(M.tokens), bigModel() ? 640 : 320), temp: tiny ? .2 : .3, label: a.icon + ' ' + a.name + (t > 1 ? ' · try ' + t : ''), think: cfg.think });
-      if (!r || r.error || !r.out) { card.finish('Stopped'); return true; }
+      if (userStopped) { card.finish('Stopped'); return true; }
+      if (!r || r.error || !r.out) { ck = { p: {}, probs: ['model returned no output'] }; if (r && r.d) try { r.d.remove(); } catch (e) {} ms(a.icon + ' ' + a.name + ' (error / empty)', 'k-chk').fail('Skipping model reply and using saved data fallback.'); break; }
       ck = agProblems(r.out, data, tiny); try { r.d.remove(); } catch (e) {}
       if (!ck.probs.length) break;
       if (t < tries) ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + ' (rejected)', 'k-chk').fail(r.out + '\n\n❌ Master check:\n- ' + ck.probs.join('\n- '));
@@ -19790,7 +19793,8 @@ async function multiRun(q, mode, K) {
     let fb2 = '';
     for (let t = 1; t <= 2 && !final; t++) {
       const r = await streamAI(() => [{ role: 'system', content: master.icon + ' ' + master.prompt + '\nSPECIALIST NOTES:\n' + notes.join('\n') + '\nUse ONLY facts and numbers from the notes. If specialists disagree, say which one you trust and why in one clause. Mention LOW CONFIDENCE notes as uncertain.\nReply in exactly 3 lines:\n**Key finding:** …\n**Main risk:** …\n**Next step:** …' + fb2 + ' Today is ' + addDays(0) + '.' }, { role: 'user', content: 'Question: ' + cq + '\nGive the final combined answer.' }], { tokens: Math.min(M.tokens, 360), temp: .25, label: master.icon + ' ' + master.name + ' · final', think: cfg.think });
-      if (!r || r.error || !r.out) { card.finish('Stopped'); return true; }
+      if (userStopped) { card.finish('Stopped'); return true; }
+      if (!r || r.error || !r.out) { if (r && r.d) try { r.d.remove(); } catch (e) {} break; }
       const pr = agCheck(r.out, notes.join('\n')).filter(x => !/too short/.test(x));
       if (!pr.length) { final = r.out; try { r.d.remove(); } catch (e) {} }
       else { try { r.d.remove(); } catch (e) {} if (t < 2) { ms(master.icon + ' ' + master.name + ' · own answer rejected', 'k-chk').fail(r.out + '\n\n❌ ' + pr.join('\n- ')); fb2 = '\nFIX: ' + pr.join('; ') + '.'; } else { ms(master.icon + ' ' + master.name + ' · combined by code', 'k-chk').fail('Its answer still had problems:\n- ' + pr.join('\n- ') + '\nThe code combines the specialist notes instead.'); } }
@@ -19814,14 +19818,14 @@ function showAgents() {
     a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.icon) + ' ' + esc(x.name) + '</b> <small>' + (x.role === 'master' ? '👑 master' : 'sub agent') + (x.role === 'sub' ? ' · tabs: ' + esc(x.tabs.join(', ') || 'none') : '') + '</small><small>' + esc(x.prompt.slice(0, 110)) + '</small>'), bt = el('div', 'bt');
       mkb(bt, '✏️ Edit', () => { editing = i; render(); root.querySelector('.sk-form')?.scrollIntoView({ block: 'nearest' }); }); mkb(bt, x.on ? '⏸ Off' : '▶ On', () => { a[i].on = !a[i].on; agSet(a); render(); });
       mkb(bt, x.role === 'master' ? '👑 Master' : '👑 Make master', () => { a.forEach(z => { if (z.role === 'master') z.role = 'sub'; }); a[i].role = 'master'; agSet(a); render(); }).classList.toggle('on', x.role === 'master');
-      mkb(bt, '⬆️ Export', () => saveFile('agent-' + agSlug(x.name) + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: [x] }, null, 1))); mkb(bt, '🗑', () => { if (!confirm('Delete agent "' + x.name + '"?')) return; a.splice(i, 1); agSet(a); render(); }); r.appendChild(bt); root.appendChild(r); });
+      mkb(bt, '⬆️ Export', () => saveFile('agent-' + agSlug(x.name) + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: [x] }, null, 1))); mkb(bt, '🗑', () => { if (!confirm('Delete agent "' + x.name + '"?')) return; a.splice(i, 1); if (editing === i) editing = null; else if (editing != null && editing > i) editing--; agSet(a); render(); }); r.appendChild(bt); root.appendChild(r); });
     const cur = editing != null ? a[editing] : null, f = el('div', 'row sk-form', '<b>' + (cur ? '✏️ Edit agent' : '➕ New agent') + '</b>'), inp = (ph, v) => { const i = el('input'); i.placeholder = ph; i.value = v || ''; return i; };
     const n = inp('name (e.g. Tax Agent)', cur && cur.name), ic = inp('icon (emoji)', cur ? cur.icon : '🤖'), wd = inp('trigger words, comma separated', cur && cur.words), pr = el('textarea'); pr.rows = 4; pr.placeholder = 'What this agent does and how it must answer (max 600 characters)'; pr.value = cur ? cur.prompt : '';
     const rl = el('select'); [['sub', 'Sub agent (specialist)'], ['master', '👑 Master agent (combines the answers)']].forEach(([v, l]) => { const o = el('option', '', l); o.value = v; rl.appendChild(o); }); rl.value = cur ? cur.role : 'sub';
     const tabs = Object.keys(TABS).filter(k => !['settings', 'log', 'dashboard', 'calendar', 'analytics', 'market'].includes(k)), tb = el('div', 'agtabs'); tabs.forEach(k => { const l = el('label', '', '<input type="checkbox" value="' + k + '"> ' + esc(cap1(tabLabel(k)))); l.firstChild.checked = !!(cur && cur.tabs.includes(k)); tb.appendChild(l); });
     const rt = MCP.meta().filter(m => m.g === 'read' && !m.custom).map(m => m.n), tl = el('div', 'agtabs'); rt.forEach(k => { const l = el('label', '', '<input type="checkbox" value="' + k + '"> ' + esc(k)); l.firstChild.checked = !!(cur && cur.tools.includes(k)); tl.appendChild(l); });
     const sv = el('button', '', cur ? 'Save changes' : 'Save agent'); sv.type = 'button';
-    sv.onclick = () => { const o = agClean({ id: cur && cur.id, name: n.value, icon: ic.value, role: rl.value, words: wd.value, prompt: pr.value, tabs: [...tb.querySelectorAll('input:checked')].map(x => x.value), tools: [...tl.querySelectorAll('input:checked')].map(x => x.value) }); if (!o || !o.prompt) { note = 'An agent needs a name and instructions.'; render(); return; }
+    sv.onclick = () => { const o = agClean({ id: cur && cur.id, on: cur ? cur.on : true, name: n.value, icon: ic.value, role: rl.value, words: wd.value, prompt: pr.value, tabs: [...tb.querySelectorAll('input:checked')].map(x => x.value), tools: [...tl.querySelectorAll('input:checked')].map(x => x.value) }); if (!o || !o.prompt) { note = 'An agent needs a name and instructions.'; render(); return; }
       const b = agGet(); if (o.role === 'master') b.forEach(z => { if (z.role === 'master' && z.id !== o.id) z.role = 'sub'; }); const k = b.findIndex(z => z.id === o.id); if (k >= 0) b[k] = o; else b.push(o); agSet(b); note = (cur ? 'Updated ' : 'Saved ') + o.name + '.'; editing = null; render(); };
     f.append(n, ic, rl, wd, pr, el('small', '', 'Tabs it may read (your 🔧 MCP sharing switches still apply):'), tb, el('small', '', 'Tools it may use (read only; changes always go through plan cards):'), tl, sv); if (cur) { const cb = el('button', '', 'Cancel'); cb.type = 'button'; cb.onclick = () => { editing = null; render(); }; f.appendChild(cb); } root.appendChild(f);
     const bar = el('div', 'bt'); mkb(bar, '⬇️ Export all', () => saveFile('life-ledger-agents-' + stamp() + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: agGet() }, null, 1)));

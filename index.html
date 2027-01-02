@@ -17513,6 +17513,8 @@ const MCP = (() => {
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
     let rf = {}; if (A === 'add' && !cfg.sysoff) { try { rf = extract(E, text, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(text), ...(rf.mode ? { mode: rf.mode } : {}) }; } catch (e) {} }
     const keysOk = new Set(E.f.map(f => f.k)); Object.keys(rf).forEach(k => { if (!keysOk.has(k) || rf[k] === undefined || rf[k] === '') delete rf[k]; });
+    if (rf[E.ti]) rf[E.ti] = String(rf[E.ti]).replace(new RegExp('^\\s*(?:please\\s+)?(?:add|create|make|new)\\s+(?:(?:a|an|the|new|my)\\s+)*(?:' + E.al + ')\\b[\\s:,-]*', 'i'), '').trim() || undefined;   // "add task gym" → title "gym"
+    if (rf[E.ti] === undefined) delete rf[E.ti];
     const reqK = E.f.filter(f => f.req).map(f => f.k), ruleFull = A === 'add' && reqK.length > 0 && reqK.every(k => rf[k] !== undefined), aiFirst = BRAIN.aiFirst(), src = {}, notes = [];
     let v = null, usedModel = false;
     if (aiFirst || !ruleFull) {

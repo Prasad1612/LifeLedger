@@ -17462,7 +17462,8 @@ const MCP = (() => {
     for (let round = 0; round < RMAX; round++) {
       sys = sysFor(round === RMAX - 1);
       const sr = card.step('\ud83e\udde0 ' + aiName() + ' · round ' + (round + 1) + (cfg.think ? ' · thinking' : ' · working'));      // live: thinking, plan / tool call and answer stream into this step
-      let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
+      const one = isTiny() && llSize() === 'tiny' && !cfg.sysoff, followUp = /\b(it|that|this one|those|them|also|again|more|and)\b/i.test(cq);
+      let r = await streamAI(() => one ? [...(followUp ? hist.slice(-2) : []), { role: 'user', content: redact(`Page: ${pagePath(ctxTab)}\nUsed for: ${MOTIVE[ctxTab] || brief}\n${res.map(x => x.t).join('\n').slice(0, budget)}\n\n${cq}\n${llRule(q, 'tiny', ctxTab)}`) }] : [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
       if (!r || r.error || !r.out) { sr.fail('Stopped'); card.finish('Stopped'); return; }
       const am = round < RMAX - 1 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
       if (am) { r.d.remove(); sr.ok('The AI needs one detail from you:\n' + am[1].trim()); card.finish('Needs one detail from you'); const qn = am[1].trim().split('\n')[0]; say('❓ ' + qn, 'ai'); pushChat(cq, qn); return; }
@@ -18159,6 +18160,7 @@ async function aiReplyAfter(text, seen, seq) {
    page  : title, purpose, the person's DATA, then the form fields. App button help is left out. */
 function llSize() {
   if (useGem()) return 'big';
+  if (/270m/i.test(aiName())) return 'tiny';
   const id = String((window.LLAI && window.LLAI.activeId) || cfg.eng2 || '').toLowerCase();
   return /e2b|e4b|gemma-?4|srv/.test(id) ? 'big' : /qwen|q35/.test(id) ? 'small' : isTiny() ? 'tiny' : 'big';
 }
@@ -18184,14 +18186,14 @@ const LL_DATA_RULE = 'Write the answer itself in your own words. Take names, dat
 const llRead = t => /\b(mentor|coach|advi[cs]e|improve|mistakes?|what should)\b/i.test(t) ? 'mentor' : /\b(how (?:do|to|can)|steps?|guide)\b/i.test(t) ? 'guide' : LL_RULE[llKind(t)] ? llKind(t) : 'chat';
 function llRule(text, size, tab) {
   const kind = llRead(text), rule = LL_RULE[kind][size] || LL_RULE[kind].big;
-  if (size === 'tiny') return rule;
+  if (size === 'tiny') return kind === 'guide' ? rule : (rule + ' Start with one short line, then a bullet list. Write each bullet as **Name:** one simple sentence.').trim();
   let about = ''; try { if (tab && SCENE[tab]) about = '\nAbout this page: ' + SCENE[tab]; if (size === 'big' && /mentor|analyse/.test(kind) && APPMAP[tab]?.g) about += '\nGood practice here: ' + APPMAP[tab].g; } catch (e) {}
-  return rule + ' ' + LL_DATA_RULE + about;
+  return rule + ' Use a short bullet list with **bold labels** when there are several points. ' + LL_DATA_RULE + about;
 }
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {
   const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' '));
-  const kept = String(out).split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry)\b[^:]{0,20}:/.test(x))
+  const kept = String(out).split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry|Also saved)\b[^:]{0,20}:/.test(x))
     .map(x => x.split(/(?<=[.!?])\s+/).filter(p => { const k = key(p); return k.length < 24 || !book.includes(k); }).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return kept || String(out);
 }
@@ -18215,7 +18217,7 @@ function llPack(full, text, waiting, size) {
   const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
   let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
   if (!waiting && /analyse|explain|chat/.test(kind)) {            // a question, nothing to approve: the person's own words are the task, no labels or sentence limit to copy
-    const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), kind === 'explain' && must && 'Needed for a new entry: ' + must].filter(Boolean).join('\n');
+    const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), kind === 'explain' && must && 'Needed for a new entry: ' + must, kind === 'explain' && opt && 'Also saved: ' + opt.slice(0, LL_LIMIT[size].opt)].filter(Boolean).join('\n');
     return { context: info, task: '', free: true, tab: activeTab(), tokens: LL_FREE[size] };
   }
   const out = []; if (page) out.push('PAGE: ' + page); if (purpose) out.push('PURPOSE: ' + purpose.slice(0, 160)); if (data.length) out.push('DATA:\n' + data.join('\n'));

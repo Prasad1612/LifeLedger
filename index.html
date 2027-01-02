@@ -18227,13 +18227,35 @@ const LL_TINY = {
 const llTinyKind = t => { const k = llRead(t); return k === 'mentor' || k === 'guide' ? k : /\b(fields?|what (?:to|do i) (?:fill|enter))\b/i.test(t) ? 'fields' : /create|edit|copy|delete|tick/.test(llKind(t)) && !/\?|^\s*(what|how|why|tell|show|explain|list)\b/i.test(t) ? 'done' : llShape(t) === 'fact' ? 'fact' : llShape(t) === 'review' ? 'analyse' : /\b(about|explain|describe|what is|what's)\b/i.test(t) ? 'explain' : 'chat'; };
 /* whole lines only, so a fact is never cut in half */
 const llFit = (x, max) => { let out = ''; for (const line of String(x).split('\n').map(v => v.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim()).filter(Boolean)) { if (out.length + line.length > max) break; out += line + '\n'; } return out.trim() || String(x).slice(0, max); };
+/* a 270M cannot decode "Goals 1 active (5% avg)": say each fact as a plain sentence */
+const llPlain = d => String(d).replace(/Overview \((\d{4}-\d\d-\d\d)\):\s*/g, 'Today is $1.\n').replace(/\s*\|\s*/g, '\n')
+  .replace(/Tasks (\d+)\/(\d+) today \((\d+) overdue\)/g, (m, a, b, o) => (+b ? a + ' of ' + b + ' tasks for today are done.' : 'No tasks are planned for today.') + ' ' + o + ' old tasks are overdue.')
+  .replace(/Goals (\d+) active \((\d+)% avg\)/g, 'Active goals: $1. Average goal progress is $2 percent.')
+  .replace(/Habits (\d+)\/(\d+)/g, '$1 of $2 habits are done today.')
+  .replace(/Money [\d-]+: \+([\d,.]+) \/ -([\d,.]+)/g, 'This month I earned $1 and spent $2.')
+  .replace(/Trades: (\d+) closed \(PnL (-?[\d,.]+)\)\.?/g, '$1 trades are closed. Total profit or loss is $2.')
+  .replace(/Trades: (\d+) total \((\d+) closed\), Win rate (\d+)%, Net P&L (-?\d[\d,]*(?:\.\d+)?)\.?(?:\s*Strategies: (\d+)\.)?/g, (m, t, c, w, p, s) => 'I made ' + t + ' trades and ' + c + ' are closed. I won ' + w + ' percent. Total profit or loss is ' + p + '.' + (s ? ' I use ' + s + ' strategies.' : ''))
+  .replace(/^(\d{4}-\d\d-\d\d) (\S+) (long|short) (win|loss|be|ongoing) PnL:(-?[\d.]+)(?: \[(.*?)\])?/gm, (m, day, sym, dir, res, p, note) => 'On ' + day + ' my ' + dir + ' trade in ' + sym + ' ' + ({ win: 'won', loss: 'lost', be: 'broke even', ongoing: 'is still open' })[res] + ' (' + p + ').' + (note ? ' My note: ' + note : ''));
+/* the app does the judging (a 270M does it badly), the model only words it */
+function llJudge(d) {
+  const good = [], bad = [], num = rx => { const m = String(d).match(rx); return m ? m.slice(1).map(Number) : null; };
+  let m;
+  if ((m = num(/\((\d+) overdue\)/)) && m[0]) bad.push([m[0] + ' tasks are overdue.', 'Finish the most important overdue task first.']);
+  if ((m = num(/Habits (\d+)\/(\d+)/)) && m[1]) (m[0] ? good : bad).push(m[0] ? m[0] + ' of ' + m[1] + ' habits are done today.' : ['None of the ' + m[1] + ' habits are done yet today.', 'Do one small habit now.']);
+  if ((m = num(/Win rate (\d+)%/))) (m[0] >= 50 ? good : bad).push(m[0] >= 50 ? 'I won ' + m[0] + ' percent of my trades.' : ['I won only ' + m[0] + ' percent of my trades.', 'Review the losing trades before the next one.']);
+  else if ((m = num(/Trades: (\d+) closed \(PnL (-?[\d.]+)\)/)) && m[0]) (m[1] > 0 ? good : bad).push(m[1] > 0 ? m[0] + ' trades are closed with a total profit of ' + m[1] + '.' : ['My closed trades total ' + m[1] + '.', 'Review the losing trades before the next one.']);
+  if (/\b(fear|fomo|revenge|greed|panic)\w*/i.test(d)) bad.push(['My trade notes mention emotions such as fear.', 'Write the entry, stop loss and target before the next trade, and follow them.']);
+  if ((m = num(/\((\d+)% avg\)/)) && m[0] < 25) bad.push(['Goal progress is only ' + m[0] + ' percent.', 'Take one small step on a goal today.']);
+  return good.length || bad.length ? [good[0] && 'Good: ' + good[0], bad[0] && 'Problem: ' + bad[0][0], bad[0] && 'Next step: ' + bad[0][1]].filter(Boolean).join('\n') : '';
+}
 function llTiny(text, card) {
   const kind = llTinyKind(text); let facts = String(card);
   if (/analyse|mentor|fact/.test(kind)) { try {                      // questions about results: send that tab's saved data, not the page help
     const tab = askTab(text) || activeTab(), d = tabData(tab).lines;
-    if (d) facts = 'Page: ' + pagePath(tab) + '\n' + d + (kind === 'mentor' && SCENE[tab] ? '\nAbout this page: ' + SCENE[tab] : ''); } catch (e) {} }
+    if (d) facts = (kind !== 'fact' && llJudge(d)) || 'Page: ' + pagePath(tab) + '\n' + llPlain(d); } catch (e) {} }
   facts = llFit(facts, 900);
-  return { kind, facts, msg: facts + '\n\n' + String(text).slice(0, 300) + '\n' + LL_TINY[kind] };
+  const ask = /^Good:|^Problem:/.test(facts) ? 'Tell me every line above as my friendly coach, in your own words.' : LL_TINY[kind];
+  return { kind, facts, msg: facts + '\n\n' + String(text).slice(0, 300) + '\n' + ask };
 }
 /* a 270M sometimes only says it is ready: that is not an answer */
 const llAck = x => /\b(i understand|i'?m ready|i'?m eager|ask away|i can help you with that|ready to (?:help|assist)|let'?s get started|(?:please )?(?:tell|give|provide|send|share) (?:with )?me (?:the|your|which|what)|you would like me to)\b/i.test(x);

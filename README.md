@@ -511,7 +511,7 @@ Tip: use rules to *change* things (they are exact) and Gemma to *explain, summar
 - **Storage:** browser `localStorage` (plus IndexedDB / private storage for model files and some AI data); optional Google Apps Script + Google Sheet sync.
 - **Encryption:** Web Crypto, AES-256-GCM with PBKDF2-SHA256 (250k iterations).
 - **AI:** `llai-engine.js` exposes one API (`window.LLAI`) over pinned engines: wllama 2.x and 3.x (llama.cpp WASM), MediaPipe LLM (WebGPU), LiteRT-LM JS (WebGPU) and a local phone server. To upgrade a model later, edit `MODELS` in `llai-engine.js` or call `LLAI.register(id, {...})`.
-- **PWA:** `sw.js` (cache version `v75`) and `manifest.webmanifest`.
+- **PWA:** `sw.js` (cache version `v148`) and `manifest.webmanifest`.
 
 ### 🗂️ Project structure
 

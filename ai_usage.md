@@ -143,7 +143,7 @@ Retrieval depends on the **model tier**:
 
 | Tier | Models | Behaviour |
 |---|---|---|
-| **tiny** | Gemma 3 270M | No JSON planning. The router runs and answers with one word (task, analysis or chat) or with the command itself. Your own words win when the rules already found a command. 3 short retrieved chunks, 3 rounds |
+| **tiny** | Gemma 3 270M | Compact 4-line router (`scope`, `need`, `tab`, `entity`) so the model picks all routing details itself. Action field fill follows your **Output format** setting (Lines or JSON). 3 short retrieved chunks, 3 rounds |
 | **mid** | Gemma 4 E2B and similar | Full capability briefing. The model may classify and plan. 6 chunks, 5 rounds |
 
 ---
@@ -781,7 +781,7 @@ What the browser contacts for AI: `cdn.jsdelivr.net` (pinned engine scripts, fir
 
 ## 8. Offline, caching and the service worker
 
-`sw.js` (currently **`CACHE_VERSION = 'v145'`**; bump it on every deploy):
+`sw.js` (currently **`CACHE_VERSION = 'v148'`**; bump it on every deploy):
 
 | Request | Strategy |
 |---|---|

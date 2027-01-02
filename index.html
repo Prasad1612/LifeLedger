@@ -18184,15 +18184,26 @@ const LL_RULE = {
     big: 'Answer the question first, then add the insight or idea from my data that helps most.' } };
 const LL_DATA_RULE = 'Write the answer itself in your own words. Take names, dates and numbers only from the data, and say so when something is not saved.';
 const llRead = t => /\b(mentor|coach|advi[cs]e|improve|mistakes?|what should)\b/i.test(t) ? 'mentor' : /\b(how (?:do|to|can)|steps?|guide)\b/i.test(t) ? 'guide' : LL_RULE[llKind(t)] ? llKind(t) : 'chat';
+/* the shape of the answer follows the question; bullets only where there are several separate things */
+const LL_SHAPE = {
+  steps: 'Answer as short numbered steps.',
+  list: 'Start with one short line, then a bullet list. Write each bullet as **Name:** one simple sentence.',
+  fact: 'Answer directly in one or two sentences.',
+  review: 'Start with one sentence giving the verdict, then at most three short bullets.',
+  prose: 'Answer in one short, natural paragraph.' };
+const llShape = t => /\b(how (?:do|to|can)|steps?)\b/i.test(t) ? 'steps'
+  : /\b(fields?|details?|options?|features?|list|show all|what(?:'s| is| are)? (?:in|on|inside))\b|\b(tell me about|about|explain|describe)\b.*\b(tab|page|section)\b/i.test(t) ? 'list'
+  : /^\s*(how (?:many|much)|when|which|where|who|did|do|does|is|are|am|was|have|has|what(?:'s| is| was) (?:my|the (?:total|last|best|worst)))\b/i.test(t) ? 'fact'
+  : /\b(analy[sz]e|analysis|review|summar\w*|compare|performance|progress|mentor|coach|improve|mistakes?)\b/i.test(t) ? 'review' : 'prose';
 function llRule(text, size, tab) {
   const kind = llRead(text), rule = LL_RULE[kind][size] || LL_RULE[kind].big;
-  if (size === 'tiny') return kind === 'guide' ? rule : (rule + ' Start with one short line, then a bullet list. Write each bullet as **Name:** one simple sentence.').trim();
+  if (size === 'tiny') return (rule + ' ' + LL_SHAPE[llShape(text)]).trim();
   let about = ''; try { if (tab && SCENE[tab]) about = '\nAbout this page: ' + SCENE[tab]; if (size === 'big' && /mentor|analyse/.test(kind) && APPMAP[tab]?.g) about += '\nGood practice here: ' + APPMAP[tab].g; } catch (e) {}
-  return rule + ' Use a short bullet list with **bold labels** when there are several points. ' + LL_DATA_RULE + about;
+  return rule + ' ' + LL_SHAPE[llShape(text)] + ' ' + LL_DATA_RULE + about;
 }
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {
-  const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' '));
+  const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' ') + ' ' + Object.values(LL_SHAPE).join(' '));
   const kept = String(out).split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry|Also saved)\b[^:]{0,20}:/.test(x))
     .map(x => x.split(/(?<=[.!?])\s+/).filter(p => { const k = key(p); return k.length < 24 || !book.includes(k); }).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return kept || String(out);
@@ -18217,7 +18228,7 @@ function llPack(full, text, waiting, size) {
   const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
   let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
   if (!waiting && /analyse|explain|chat/.test(kind)) {            // a question, nothing to approve: the person's own words are the task, no labels or sentence limit to copy
-    const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), kind === 'explain' && must && 'Needed for a new entry: ' + must, kind === 'explain' && opt && 'Also saved: ' + opt.slice(0, LL_LIMIT[size].opt)].filter(Boolean).join('\n');
+    const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), llShape(text) === 'list' && must && 'Needed for a new entry: ' + must, llShape(text) === 'list' && opt && 'Also saved: ' + opt.slice(0, LL_LIMIT[size].opt)].filter(Boolean).join('\n');
     return { context: info, task: '', free: true, tab: activeTab(), tokens: LL_FREE[size] };
   }
   const out = []; if (page) out.push('PAGE: ' + page); if (purpose) out.push('PURPOSE: ' + purpose.slice(0, 160)); if (data.length) out.push('DATA:\n' + data.join('\n'));

@@ -18022,9 +18022,9 @@ const MCP = (() => {
     if (!(force && force.D) && hasModel) {
       const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try {
-        raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
+        raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', isTiny() ? 70 : 320, undefined, s2.live);
         G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
-        if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
+        if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, isTiny() ? 45 : 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
       } catch (e) {}
       if (userStopped) { card.finish('Stopped'); return true; }
       if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a JSON answer)\n' + String(raw || '').slice(0, 300));

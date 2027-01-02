@@ -19720,19 +19720,19 @@ function agPick(q, K) {                // the master chooses sub agents: @mentio
     const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) { s += h; hits.push('prompt:' + h); } if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) { s += 3; hits.push('mentor'); } return { a, s, hits }; });
   return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s + (x.hits.length ? ' (' + x.hits.slice(0, 4).join(', ') + ')' : '')) };
 }
-function agData(a, q, wide) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
+function agData(a, q, wide, cache) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
   const base = (a.tools && a.tools.length ? a.tools : ['summary']).map(n => n === 'get_data' ? 'records' : n), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
-  const run = (n, x) => { try { return Promise.resolve(MCP.run(n, x)).catch(() => ''); } catch (e) { return Promise.resolve(''); } };
+  const run = (n, x) => { const ck = n + '|' + JSON.stringify(x || {}); if (cache && cache.has(ck)) return Promise.resolve(cache.get(ck)); try { return Promise.resolve(MCP.run(n, x)).then(v => { if (cache) cache.set(ck, v); return v; }).catch(() => ''); } catch (e) { return Promise.resolve(''); } };
   const jobs = []; tools.forEach(n => { if (n === 'summary') tabs.forEach(t => jobs.push(run(n, { tab: t }))); else if (n === 'records') tabs.forEach(t => { const e = TAB_ENT[t]; if (e) jobs.push(run(n, { entity: e })); }); else if (n === 'search') jobs.push(run(n, { q: skWords(q).slice(0, 2).join(' ') || 'a' })); else if (n === 'recall') jobs.push(run(n, { query: q })); else jobs.push(run(n, {})); });
   return Promise.all(jobs).then(r => { const seen = new Set(); return r.map(x => String(x || '').trim()).filter(x => x && !/^BLOCKED|^TOOL OFF/.test(x) && !seen.has(x) && seen.add(x)).map(x => x.slice(0, lim)).join('\n---\n').slice(0, lim * 2); });
 }
-const agTries = () => Math.max(1, Math.min(5, +LS('agtry') || 3));
+const agTries = () => { const v = +LS('agtry'); return v ? Math.max(1, Math.min(5, v)) : (isTiny() ? 2 : 3); };
 function agCheck(out, data) {          // master's rule check of a sub agent answer (0 tokens): returns a list of problems, empty = accepted
-  const o = String(out || ''), d = String(data || ''), p = [], num = x => (String(x).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*\.?\d*/g) || []).map(n => n.replace(/,/g, '').replace(/\.$/, '')).filter(n => n.replace('.', '').length >= 2);
+  const o = String(out || ''), d = String(data || ''), p = [];
   if (!d.trim()) p.push('no data was read for its tabs');
   if (o.trim().length < 25) p.push('answer is too short');
   if (d.trim() && /\b(no data|not available|missing|cannot|can't|unknown|not enough|don't have|do not have|unclear)\b/i.test(o) && !/\bnot in data\b/i.test(o)) p.push('says data is missing but data was provided');
-  const dn = num(d), on = num(o);
+  const dn = agNums(d), on = agNums(o);
   if (dn.length >= 3 && !on.length) p.push('uses no numbers from the data');
   const dset = new Set(dn.map(n => String(parseFloat(n)))), bad = on.filter(n => !dset.has(String(parseFloat(n))) && !d.replace(/,/g, '').includes(n));
   if (d.trim() && on.length >= 2 && bad.length / on.length > .5 && bad.length >= 2) p.push('numbers not found in data: ' + bad.slice(0, 4).join(', '));
@@ -19772,16 +19772,16 @@ async function multiRun(q, mode, K) {
   ms('👤 You → ' + master.icon + ' ' + master.name).ok(cq);
   ms(master.icon + ' ' + master.name + ' · choosing specialists').ok((pk.forced ? 'You chose by @mention.\n' : 'Matched by trigger words, tabs and names:\n') + pk.why.join('\n') + '\n→ ' + pk.list.map(a => a.name).join(', '));
   ms(master.icon + ' ' + master.name + ' · model tier', 'k-sys').ok(tiny ? 'SMALL model (Gemma 3 270M class)\n• sub agents: short prompt + 1 example, 3 lines (FINDING / PROBLEM / NEXT), ~90 tokens\n• master checks format and numbers with code\n• if the model cannot answer, code builds the answer from the data\n• master combines with code (no extra model call), max 2 agents' : 'MEDIUM model (Gemma 4 E2B class)\n• sub agents: full instructions, 5 lines (FINDING / EVIDENCE / RISK / NEXT / CONFIDENCE)\n• master verifies every EVIDENCE number against the data\n• master combines with the model and verifies its numbers, max 3 agents');
-  const tries = agTries();
+  const tries = agTries(), cache = new Map();
   for (const a of pk.list) {
     ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name).ok('Task: ' + cq + '\nInstructions: ' + (tiny ? String(a.prompt).split(/(?<=\.)\s/)[0] : a.prompt) + '\nTabs it may read: ' + (a.tabs.join(', ') || 'none') + '\nTools: ' + ((a.tools && a.tools.length ? a.tools : ['summary']).join(', ')) + '\nMaster re-asks up to ' + tries + ' time(s) if the answer is wrong or incomplete.');
     let r = null, ck = { p: {}, probs: [] }, fb = '', data = ''; const at0 = Date.now();
     for (let t = 1; t <= tries; t++) {
       if (t > 1) ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name + ' · retry ' + t + '/' + tries).ok('Your last answer was not good enough:\n- ' + ck.probs.join('\n- ') + '\nRead your tabs again (wider this time) and fix it.');
-      data = await agData(a, cq, t > 1); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '') + (data ? ' · ' + data.length + ' chars' : '')).ok(data || '(no data shared or saved for its tabs)');
+      data = await agData(a, cq, t > 1, cache); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '') + (data ? ' · ' + data.length + ' chars' : '')).ok(data || '(no data shared or saved for its tabs)');
       if (!data.trim()) { ck = { p: {}, probs: ['no data was read for its tabs'] }; break; }
       fb = t > 1 ? '\nMASTER FEEDBACK, fix this: ' + ck.probs.join('; ') : '';
-      r = await streamAI(() => [{ role: 'system', content: agSys(a, data, fb, tiny) }, { role: 'user', content: cq }], { tokens: tiny ? 90 + (t > 1 ? 20 : 0) : Math.min(tk(M.tokens), bigModel() ? 640 : 320), temp: tiny ? .2 : .3, label: a.icon + ' ' + a.name + (t > 1 ? ' · try ' + t : ''), think: cfg.think });
+      r = await streamAI(() => [{ role: 'system', content: agSys(a, data, fb, tiny) }, { role: 'user', content: cq }], { tokens: tiny ? 90 + (t > 1 ? 20 : 0) : Math.min(tk(M.tokens), bigModel() ? 640 : 320), temp: t > 1 ? .1 : (tiny ? .2 : .3), label: a.icon + ' ' + a.name + (t > 1 ? ' · try ' + t : ''), think: cfg.think });
       if (userStopped) { card.finish('Stopped'); return true; }
       if (!r || r.error || !r.out) { ck = { p: {}, probs: ['model returned no output'] }; if (r && r.d) try { r.d.remove(); } catch (e) {} ms(a.icon + ' ' + a.name + ' (error / empty)', 'k-chk').fail('Skipping model reply and using saved data fallback.'); break; }
       ck = agProblems(r.out, data, tiny); try { r.d.remove(); } catch (e) {}

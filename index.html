@@ -17490,7 +17490,7 @@ const MCP = (() => {
     }
     if (!ek || !ENT[ek]) return brainAct(text);
     const E = ENT[ek], A = VERB.add.test(text) ? 'add' : /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick|reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
-    const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[A];
+    const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: UNDO_RX.test(text) ? 'Reopen' : 'Mark done' }[A];
     if (!toolOn(REC[A])) { chips(`🔒 The AI is not allowed to ${vl0.toLowerCase()} items (tool ${REC[A]} is off). Turn it on in 🔧 MCP settings, or type the command yourself, for example "${A} ${E.n} …".`, [{ label: '🔧 Open MCP settings', fn: () => openMcp() }]); return true; }
     const mode = cfg.mode || 'normal', fillAll = mode !== 'quick';
     const PL = { quick: { tk: 110, temp: .1, say: 'MODE QUICK: be minimal and literal. Fill ONLY the fields the user clearly said. Leave every other optional field out. Write nothing extra.' },
@@ -17557,7 +17557,7 @@ const MCP = (() => {
         }
       }
     }
-    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel) { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
+    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && !(body && (A === 'complete' || A === 'delete'))) { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
     if (v.A === 'add' && !cfg.sysoff && v.ek && ENT[v.ek]) { try { smartFill(v.ek, v.fields, text).forEach(o => { src[o.k] = 'sys'; notes.push(o.why); }); const uv = usualVals(v.ek); if (uv) notes.push('Your usual values on this tab (used when you leave a field out): ' + uv); } catch (e) {} }
     const E2 = ENT[v.ek];
     if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
@@ -17595,7 +17595,7 @@ const MCP = (() => {
     const still = v.A === 'add' ? E2.f.filter(f => f.req && v.fields[f.k] === undefined) : []; still.forEach(f => rows.push({ i: '❓', c: 'need', k: f.l, v: 'I will ask you' }));
     card.step('System check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') + (notes.length ? '\n' + notes.join('\n') : '') + '\n✔ you said · 🤖 AI filled (notes / details it wrote) · 🛠 system filled or corrected' || 'Nothing to check: I will ask you the details.');
     card.finish(`Planned in ${Math.round((Date.now() - t0) / 1000)}s`);
-    const vl = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[v.A] || v.A;
+    const vl = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: UNDO_RX.test(text) ? 'Reopen' : 'Mark done' }[v.A] || v.A;
     planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · ${aiUsed ? `AI generated (${aiName()})` : 'read by app rules (no usable AI answer)'}, ${cfg.sysoff ? 'AI only (no system check)' : 'system verified'} · ${rows.filter(r => r.c === 'ok' && r.k !== 'Item').length} detail(s) filled: ${rows.filter(r => r.s === 'you').length} from your words, ${rows.filter(r => r.s === 'ai').length} by the AI, ${rows.filter(r => r.s === 'sys').length} by the system · nothing is saved until you approve`, aiUsed ? 'ai' : 'rule');
     return brainRun(v, text, E2.tab) || true;
   }

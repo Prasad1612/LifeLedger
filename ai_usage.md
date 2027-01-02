@@ -519,9 +519,18 @@ what is India VIX now?          (with the NSE MCP server added and switched on)
 ```text
 /agents                                   (open the manager)
 Review my trading and my habits this week and tell me one thing to fix
+@finance @risk check my money and stop loss
+@all how am I doing this week?            (runs enabled sub agents: up to 4, 2 on tiny)
 /agent show                               (watch master ↔ sub agent messages)
 /agent hide                               (final answer only)
 ```
+
+**Latest multi-agent behaviour:**
+- **Smart picking:** uses word-boundary matching (`\b`) so trigger words never fire inside unrelated words, shows exact match reasons in the card, and supports **`@all`**.
+- **Reliability & timing:** every handoff shows `chars` read, elapsed seconds, and a reliability score (`40%` `DATA FALLBACK`, `60%` low confidence, `80%` medium, `95%` high). The card footer displays `avg XX%`.
+- **Conflict detection:** a 0-token check flags opposing signals across specialists (`⚖️ Cross-agent tension detected`) so the Master balances positives against risks.
+- **Safe fallbacks:** empty/error sub-agent replies fall back to saved data instead of aborting the run; empty tabs skip pointless retries.
+- **Temporary specialists:** if no permanent agent matches a data question, a `⏳ temp sub agent` runs and then asks **Keep** (locked permanently) or **Delete** once finished.
 
 **👁 Agent chat: show/hide** controls whether the agents' messages appear. The final answer is always shown.
 

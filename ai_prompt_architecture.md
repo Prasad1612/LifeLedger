@@ -7,9 +7,11 @@ message → lane (what kind of request) → model size → tab focus → records
 
 Rules of the design:
 1. Instructions and saved data are kept in separate blocks.
-2. Tiny models get a short system line and one `My notes` label, nothing longer.
+2. Tiny models get a short direct instruction with plain-sentence facts (no `My notes:` label prefix to echo).
 3. The question comes last.
 4. Only rules write data. The model proposes, you approve, `undo` reverses.
+5. Every loaded model runs the router itself (`ROUTER_SYS_LINES_TINY()` for Gemma 3 270M; `ROUTER_SYS()` → `ROUTER_SYS_LINES()` for larger models), with whitespace normalized and early Stop guard.
+6. Action field fill (`act()`) strictly respects the **Output format** setting (`Auto`, `Lines`, `JSON`) with concrete few-shot examples per action (`add`, `edit`, `delete`, `copy`, `complete`), plus a `rename <old> to <new>` verification check.
 
 ## By model size
 | | Tiny (Gemma 3 270M) | Small (Qwen 0.6B) | Big (Gemma 4 E2B, Gemini) |
@@ -51,9 +53,21 @@ Fields for create and edit still come from `ENT`, so a new form field needs no p
 
 ## Fixes to "instructions or data come back as the reply"
 - The copy check compared replies with your data too, so a correct answer quoting a record was flagged. It now compares with instructions only.
+- `llNoEcho()` also strips leaked `<records>` / `</records>` tags and `My notes:`, `About this page:`, `Good practice here:` prefixes.
+- `act()`'s `leaked()` check detects `<existing name>`, `Reply with ONE JSON object only`, `^Keys: `, and echoed instruction prose.
+- Tiny action prompts use concrete `EXAMPLE` blocks for both **JSON** and **Lines** modes instead of abstract prose.
 - Any answer under 40 characters had raw data added below it. Now only an empty-style or copied reply does, and the data is collapsed.
 - Identity, task-type and scope blocks are no longer stacked on top of each prompt.
-- Tiny models no longer receive skill text.
+- Tiny models no longer receive skill text, and `llJudge()` runs for `analysis` as well as `data` and `mentor`.
+
+## Big models: extra page context
+- For `data`, `analysis`, and `mentor` lanes, big models receive both `SCENE[tab]` and `APPMAP[tab]?.g` (good practice for that tab).
+
+## Multi-agent synthesis
+- Word-boundary trigger matching (`agPick`), `@all` support, and match reasons shown in the card.
+- Per-agent timing, `chars` read, and reliability score (`40%` data fallback · `60%` low · `80%` medium · `95%` high), with `avg XX%` in the card footer.
+- Zero-token cross-agent conflict detection (`agConflicts()`): opposing signals are passed to the Master and shown as `⚖️ Balance:` in code-combined tiny summaries.
+- Safe fallbacks on empty/error replies and reliability-weighted ordering for tiny-mode summaries.
 
 ## Checking it by hand
 Open "🔍 What the AI saw" on a reply. Try on each model:

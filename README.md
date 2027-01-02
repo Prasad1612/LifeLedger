@@ -312,12 +312,14 @@ Tap the mode button beside 🎤 to switch. Model must be loaded for 🤖 and �
 
 **🧩 Multi-agent (master + sub agents)**
 
-1. Type `/agents` to open and manage agents (create, save, switch on or off).
+1. Type `/agents` to open and manage agents (create, edit, save, switch on or off).
 2. Create a sub agent, for example a *Risk checker* ("check stop-loss, position size and plan breaks") and a *Habit coach* ("look at streaks and missed days").
-3. Ask a question that needs both:
+3. Ask a question that needs both, or pick agents directly with `@finance`, `@risk`, or **`@all`**:
    `Review my trading and my habits this week and tell me one thing to fix`
-4. Each sub agent answers from your data; the **master agent combines** them into one final answer.
-5. Type `/agent show` to see the agents talking (tasks, data used, answers) or hide it again. When hidden you only see the final answer.
+4. Each sub agent reads only its own tabs (word-boundary trigger matching), shows its **match reasons, chars read, timing and reliability score** (`40%` data fallback · `60%` low · `80%` medium · `95%` high), and falls back safely to saved data if a model reply fails or is empty.
+5. When multiple specialists run, the Master detects **cross-agent tensions** (`⚖️ Balance`), ranks results by reliability, and displays the average score (`avg XX%`).
+6. Temporary task specialists (`⏳ temp sub agent`) ask once afterwards to **Keep** (locked permanently) or **Delete**.
+7. Type `/agent show` to see the agents talking (tasks, data used, answers) or hide it again. When hidden you only see the final answer.
 
 **Skills and MCP with the agent**
 

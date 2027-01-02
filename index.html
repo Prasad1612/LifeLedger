@@ -18014,14 +18014,12 @@ const MCP = (() => {
     if (cfg.sysoff) card.step('AI only mode').ok('Rule-based system is OFF: the AI model decides what to read, create, edit, delete or explain. You only give the final approval.'); else card.step('System guess (rules + keywords)').ok(fmtG(S));
     let Dm = null;                                                                          // Decision Maker (EmbeddingGemma, single forward pass, calibrated)
     if (BRAIN.dmReady() && !cfg.sysoff) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
-    const sure = !BRAIN.aiFirst() && Dm && Dm.conf >= .6 && Dm.scope === S.scope && Dm.need === S.need;
-    const plainChat = !cfg.sysoff && !BRAIN.aiFirst() && !Dm && S.scope === 'general' && S.need === 'chat';       // rules already say "just answer" (e.g. "write 3 quotes"): a small router adds only delay
-    // "add goal run fast": the verb and the item are both in your words, so the rules are enough
+    // "add goal run fast": the verb and the item are both in your words, so the rules know the tab
     const named = !cfg.sysoff && S.need === 'task' && !!ENT[S.entity] && new RegExp('\\b(?:' + ENT[S.entity].al + ')\\b', 'i').test(q);
-    if (named) { S.tab = ENT[S.entity].tab; if (isTiny()) Dm = null; }
+    if (named) S.tab = ENT[S.entity].tab;
     const hasModel = !!(window.NativeLLM || window.LLAI?.loaded || loadOK || useGem());
     let M = Dm, raw = '';
-    if (!(force && force.D) && hasModel && !(named && isTiny()) && !sure && !plainChat && (cfg.sysoff || BRAIN.prof().gemmaRouter || (BRAIN.aiFirst() && !isTiny()))) {
+    if (!(force && force.D) && hasModel) {
       const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try {
         raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
@@ -18029,13 +18027,9 @@ const MCP = (() => {
         if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
       } catch (e) {}
       if (userStopped) { card.finish('Stopped'); return true; }
-      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
+      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a JSON answer)\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');
-    else if (plainChat) card.step('AI router skipped').ok('rules read this as a plain writing/chat request → answering directly (no extra model call)');
-    else if (sure) card.step('Gemma router skipped').ok('rules and Decision Maker already agree (' + Math.round(Dm.conf * 100) + '%) → saves a model call');
-    else if (named && isTiny()) card.step('AI router skipped').ok('you named the item (' + S.entity + '), so the rules are enough');
-    else if (!Dm) card.step('Small-model mode (270M)').ok('Gemma is not asked to classify; rules decide' + (BRAIN.embReady() ? '' : ' (load the Decision Maker for better routing)'));
     let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;
     if (D.ask && !VAGUE.test(q)) D.ask = '';   // small models over-ask: keep the question only for truly vague messages ("change it")

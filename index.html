@@ -17453,7 +17453,7 @@ const MCP = (() => {
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const ctxTab = ctx?.D?.tab || K.tab || (ENT[K.ek] || {}).tab || askTab(q) || activeTab(), brief = tabBrief(ctxTab);
     // tiny model: only the tab's instruction and the data. Long tool lists and rules make a 270M model drift.
-    const tinySys = () => `PAGE: ${pagePath(ctxTab)}\n${brief}\n${llRule(q, 'tiny', ctxTab)} Use only the DATA below; if it is not there, say it is not saved yet.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
+    const tinySys = () => `You are Life Ledger Assistant.\n${brief}\nUse only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet. Reply in 2 to 4 short sentences.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
     const sysFor = last => isTiny() && !cfg.sysoff ? tinySys() : `${brief}\n${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. ${llRule(q, llSize(), ctxTab)} If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly two lines and nothing else: line 1  CALL <tool> {json}  line 2  WHY <max 12 words: why this tool answers the question>\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + (cfg.sysoff ? ' = ' + String(t.d || '').slice(0, 90) : '')).join(cfg.sysoff ? '\n' : ' | ')) +
       `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
@@ -17462,8 +17462,7 @@ const MCP = (() => {
     for (let round = 0; round < RMAX; round++) {
       sys = sysFor(round === RMAX - 1);
       const sr = card.step('\ud83e\udde0 ' + aiName() + ' · round ' + (round + 1) + (cfg.think ? ' · thinking' : ' · working'));      // live: thinking, plan / tool call and answer stream into this step
-      const one = isTiny() && llSize() === 'tiny' && !cfg.sysoff, followUp = /\b(it|that|this one|those|them|also|again|more|and)\b/i.test(cq);
-      let r = await streamAI(() => one ? [...(followUp ? hist.slice(-2) : []), { role: 'user', content: redact(`Page: ${pagePath(ctxTab)}\nUsed for: ${MOTIVE[ctxTab] || brief}\n${res.map(x => x.t).join('\n').slice(0, budget)}\n\n${cq}\n${llRule(q, 'tiny', ctxTab)}`) }] : [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
+      let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: tk(M.tokens), temp: THK_T(Math.min(M.temp, .3)), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think, live: sr.live });
       if (!r || r.error || !r.out) { sr.fail('Stopped'); card.finish('Stopped'); return; }
       const am = round < RMAX - 1 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
       if (am) { r.d.remove(); sr.ok('The AI needs one detail from you:\n' + am[1].trim()); card.finish('Needs one detail from you'); const qn = am[1].trim().split('\n')[0]; say('❓ ' + qn, 'ai'); pushChat(cq, qn); return; }
@@ -17535,7 +17534,7 @@ const MCP = (() => {
       : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then one line per field, written as the field name, a colon and the value (for example "Title: buy milk"), using only these field names: ${E.f.map(f => f.l).join(', ')}. Never write the word "Label".`)
       + ` ${aiRules(ek, cfg.sysoff || (() => { try { return BRAIN.tier() === 'mid'; } catch (e) { return false; } })())} Use the user's own words for titles and names. The user's own words are final: copy their values exactly. Never guess required details (amount, date, name) the user did not say: leave them out so the app asks. Optional fields (category, notes, description, details, target, time) are yours: ${mode === 'quick' ? 'leave them out unless the user said them.' : 'fill them with sensible values so the form is complete; write notes as one short helpful line.'}\n${c2Brief(ENT[ek] && ENT[ek].tab, ek)}\n${PL.say}\n${pack}`;
     const small = isTiny() && !js;      // 270M-class: long rules make it repeat the instructions instead of answering
-    const smallSys = () => `PAGE: ${pagePath(E.tab)}\nCopy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nReply with Action: ${A}, Item: ${ek}, Target: <existing name>, then only the changed fields.` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
+    const smallSys = () => `Copy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nReply with Action: ${A}, Item: ${ek}, Target: <existing name>, then only the changed fields.` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
     const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into/.test(String(o));
     const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
@@ -18143,15 +18142,16 @@ async function aiReplyAfter(text, seen, seq) {
   const full = replies.map(n => (n.body || n).innerText || (n.body || n).textContent).join('\n'), result = full.slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
   if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
   const size = llSize(), pk = llPack(full, text, waiting, size);
-  const r = await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
+  const asBefore = size === 'tiny', raw = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700);
+  const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + raw;
+  const r = asBefore ? await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' })
+    : await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const said = llTidy(llClean(r.out, pk.task), pk.list ? '' : pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
+  const said = asBefore ? r.out.trim() : llTidy(llClean(r.out, pk.task), pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
   if (said !== r.out.trim()) { r.out = said; if (r.d.body) rich(r.d.body, said); }           // keep the formatting after removing repeats
   const known = (full + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
-  const words = x => new Set(String(x).toLowerCase().match(/[a-z]{4,}/g) || []), asked = words(text), out = words(r.out);
-  if (size === 'tiny' && [...words(pk.context)].filter(w => !asked.has(w) && out.has(w)).length < 2) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The small model did not use the details. Read the card above.' }));
   pushChat(redact(text).slice(0, 300), r.out);
 }
 /* ===== CONTEXT BUILDER: one place that decides what any model is told =====
@@ -18228,10 +18228,6 @@ function llPack(full, text, waiting, size) {
   const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
   let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
   if (!waiting && /analyse|explain|chat/.test(kind)) {            // a question, nothing to approve: the person's own words are the task, no labels or sentence limit to copy
-    if (size === 'tiny' && llShape(text) === 'list') {
-      const rows = [['What it is for', purpose.slice(0, 160)], ['Must fill', must], ['Optional', opt.slice(0, L.opt)], ['Your results', data[0]]].filter(x => x[1]).map(x => '- **' + x[0] + ':** ' + x[1]);
-      if (rows.length > 1) return { context: (page ? 'Page: ' + page + '\n' : '') + rows.join('\n'), task: '', free: true, list: true, tab: activeTab(), tokens: LL_FREE[size] };
-    }
     const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), llShape(text) === 'list' && must && 'Needed for a new entry: ' + must, llShape(text) === 'list' && opt && 'Also saved: ' + opt.slice(0, LL_LIMIT[size].opt)].filter(Boolean).join('\n');
     return { context: info, task: '', free: true, tab: activeTab(), tokens: LL_FREE[size] };
   }
@@ -18242,7 +18238,7 @@ function llPack(full, text, waiting, size) {
 }
 function llMessages(pk, text, size) {
   if (pk.free) {
-    const hint = llRule(text, size, pk.tab), ask = String(text).slice(0, 300), body = { role: 'user', content: redact(pk.context + '\n\n' + ask + (size === 'tiny' && hint ? '\n' + (pk.list ? 'Explain each point above in your own simple words, as the same bullet list with the same bold names.' : hint) : '')) };
+    const hint = llRule(text, size, pk.tab), ask = String(text).slice(0, 300), body = { role: 'user', content: redact(pk.context + '\n\n' + ask + (size === 'tiny' && hint ? '\n' + hint : '')) };
     return size === 'tiny' ? [body] : [{ role: 'system', content: hint }, body];
   }
   if (size === 'tiny') return [{ role: 'user', content: redact(pk.context + '\n\n' + pk.task) }];      // no system rules: a 270M model repeats them

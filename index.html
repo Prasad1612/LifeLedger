@@ -15020,7 +15020,7 @@ function dateOf(s) {                                   // returns YYYY-MM-DD, or
 }
 
 /* ===== Task complete / untick: the right DATE, the real tick STATE, checked before asking ===== */
-const UNDO_RX = /\b(?:un-?tick(?:ed)?|un-?check(?:ed)?|uncomplete[d]?|incomplete|unfinished|undone|re-?open(?:ed)?|not\s+(?:done|completed?|finished|ticked))\b/i;
+const UNDO_RX = /\b(?:un-?tick(?:ed)?|un-?check(?:ed)?|un-?mark(?:ed)?|uncomplete[d]?|incomplete|unfinished|undone|re-?open(?:ed)?|not\s+(?:done|completed?|finished|ticked))\b/i;
 const STATE_RX = /\b(?:done|complete[sd]?|finish(?:ed)?|tick(?:ed)?|check(?:ed)?\s+off)\b/i;
 /* finds a date in free text: today, yesterday, previous day, day before yesterday, N days ago, tomorrow, 2026-12-17, 17/12/2026, 17 Dec, Dec 17, on/last monday.  Returns { date: 'YYYY-MM-DD' or '', rest: text without the date words } */
 function taskWhen(s) {
@@ -17116,7 +17116,8 @@ function brainValidate(j, text, tab, mode) {
   mode = mode || 'quick'; if (cfg.sysoff) return pureValidate(j, text, tab);
   if (!j) return null; let A = String(j.action || '').toLowerCase().replace('analyze', 'analyse'); if (!B_ACTS.includes(A)) return null;
   const tv = VERB.copy.test(text) ? 'copy' : VERB.del.test(text) ? 'delete' : VERB.edit.test(text) ? 'edit' : VERB.add.test(text) ? 'add' : null;
-  if (tv && A !== tv && (A !== 'complete' || tv === 'add')) A = tv;                                        // the user's own verb always wins over the model's
+  if (tv && A !== tv && (A !== 'complete' || tv === 'add')) A = tv;
+  if (!tv && /^\s*(?:please\s+)?(?:reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\b/i.test(text)) A = 'complete';             // reopen / untick is a tick-box change, whatever the model says                                        // the user's own verb always wins over the model's
   const mention = entOf(text.replace(VERB[tv === 'delete' ? 'del' : tv || 'add'] || /^$/, ''), false), claimed = ENT[String(j.entity || '').toLowerCase()] ? String(j.entity).toLowerCase() : null;
   const ek = mention || (claimed && (claimed === TAB_ENT[tab] || new RegExp('\\b(?:' + ENT[claimed].al + ')\\b', 'i').test(text)) ? claimed : null);
   const v = { A, ek, target: '', fields: {}, dropped: [] }; if (!ek) return v;
@@ -17201,7 +17202,7 @@ function brainRun(v, text, tab) {
       return startEdit(ek, text || tgt || '') || true;
     }
     case 'complete': {
-      let tgt = String(v.target || '').trim() || inferEditTarget(E, text, {});
+      let tgt = (String(v.target || '').trim() || inferEditTarget(E, text, {})).replace(/^(?:reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\s+/i, '');
       const wd = taskWhen(text || ''), un = UNDO_RX.test(text || '');
       return startEdit(ek, (tgt || text || '') + (wd.date && !taskWhen(tgt || '').date ? ' on ' + wd.date : '') + (un ? ' untick' : ' done')) || true;
     }
@@ -17243,7 +17244,7 @@ const MCP_AN = /\b(performance|progress|how am i|how'?s my|how is my|how are my|
 const MCP_ME = /\b(my|mine|me|i|i'm|i've|i was|i did)\b/i;
 const MCP_GENQ = /^(?:how (?:do|can|to|should) (?:i|we|you)|what is|what are|what's|why|who|define|meaning of|explain|tell me about)\b/i;
 const MCP_LIST = /\b(show|list|how many|how much|pending|overdue|done|open|total|latest|recent|do i have|did i)\b/i;
-const MCP_VERB = /\b(create|add|make|new|log|record|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone|mark|complete|finish|tick)\b/i;
+const MCP_VERB = /\b(create|add|make|new|log|record|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone|mark|complete|finish|tick|reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\b/i;
 const MCP_QSTART = /^(?:how|what|why|where|which|when|who|is|are|does|do|should|can i|could i|tell|explain|show)\b/i;
 const MCP_MENTOR = /\b(mentor|coach|advice|guide me|solution|improve|tips?|act as)\b/i;
 function mcpClassify(raw) {
@@ -17488,7 +17489,7 @@ const MCP = (() => {
       }
     }
     if (!ek || !ENT[ek]) return brainAct(text);
-    const E = ENT[ek], A = VERB.add.test(text) ? 'add' : /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
+    const E = ENT[ek], A = VERB.add.test(text) ? 'add' : /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick|reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
     const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[A];
     if (!toolOn(REC[A])) { chips(`🔒 The AI is not allowed to ${vl0.toLowerCase()} items (tool ${REC[A]} is off). Turn it on in 🔧 MCP settings, or type the command yourself, for example "${A} ${E.n} …".`, [{ label: '🔧 Open MCP settings', fn: () => openMcp() }]); return true; }
     const mode = cfg.mode || 'normal', fillAll = mode !== 'quick';
@@ -17943,7 +17944,7 @@ const MCP = (() => {
     return '';
   }
   function askIntent(q, mode, K0, S, M, D, why) {
-    const seen = new Set(), opts = [], add = (d, tools) => { if (!d) return; const o = { scope: d.scope, need: d.need, tab: d.tab || '', entity: d.entity || '', tools: tools || [], ask: '', why: 'you confirmed it' }, k = [o.scope, o.need, o.tab, o.entity].join('|'); if (seen.has(k)) return; seen.add(k); opts.push({ label: descD(o), fn: () => { say('✅ Understood: ' + descD(o) + '. Passing it to the AI now.', 'sys'); agent(q, mode, K0, { D: o }); } }); };
+    const seen = new Set(), labels = new Set(), opts = [], add = (d, tools) => { if (!d) return; const o = { scope: d.scope, need: d.need, tab: d.tab || '', entity: d.entity || '', tools: tools || [], ask: '', why: 'you confirmed it' }, k = [o.scope, o.need, o.tab, o.entity].join('|'); if (seen.has(k) || labels.has(descD(o))) return; seen.add(k); labels.add(descD(o)); opts.push({ label: descD(o), fn: () => { say('✅ Understood: ' + descD(o) + '. Passing it to the AI now.', 'sys'); agent(q, mode, K0, { D: o }); } }); };
     add(D, D.tools); add(S); add(M, M && M.tools); add({ scope: 'general', need: 'chat' });
     opts.push({ label: '✏️ Let me say it again', fn: () => say('OK. Type it again in your own words (name the tab or item to help me).', 'sys') });
     chips('🤔 I want to be sure before the AI works on this, because ' + why + '.\nYou said: "' + String(q).slice(0, 120) + '"\n• Rules read it as: ' + descD(S) + (M ? '\n• The AI read it as: ' + descD(M) : '') + '\nWhich one is right?', opts.slice(0, 5), 'sys');

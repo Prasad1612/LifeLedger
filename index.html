@@ -17428,9 +17428,18 @@ const MCP = (() => {
     const card = ctx?.card || agentCard('Agent · reading your message'), s0 = card.step('Understand request');
     s0.ok({ general: 'General question', read: 'Question about your saved data', analysis: 'Performance / review question', mentor: K.data ? 'Mentor request using your data' : 'Mentor request (general knowledge)' }[K.kind] + (K.data ? '' : '\n→ no tab or page data is sent to the AI, only your words'));
     if (!K.data) {                                    // GENERAL question: the model gets NO page, tab or data context
-      card.finish('General question · no app data shared');
       const tiny = isTiny(), ECHO = /\b(i understand|i'?m ready to|ready to answer|as your (?:life ledger )?assistant|directly and briefly|i will act as|i will be polite)\b/i;
       const chat = /^\s*(hi+|hello|hey|yo|thanks?( you)?|ok(ay)?|bye|good (morning|afternoon|evening|night)|how are you)\b[^?]{0,20}\??\s*$/i.test(cq);   // small talk vs a real question
+      if (llSize() === 'tiny' && !chat) {          // 270M: one message, no role text. "mentor me", "what fields do I fill" are about the open tab
+        const about = /mentor|fields|guide|analyse/.test(llTinyKind(cq)) || /\b(my|me|i)\b/i.test(cq), tab = askTab(q) || activeTab();
+        card.finish(about ? 'About ' + pagePath(tab) : 'General question · no app data shared');
+        const msg = about ? llTiny(cq, tabDossier(tab)).msg : cq;
+        const r = await streamAI(() => [{ role: 'user', content: redact(msg) }], { tokens: 220, temp: .5, label: M.name + (about ? ' · tab' : ' · general'), plain: true });
+        if (r && !r.error && r.out && llAck(r.out)) { r.d.remove(); say(about ? tabDossier(tab, true) : 'The small model gave no real answer. Try other words, or use Qwen3 or Gemma 4.', about ? 'rule' : 'sys'); return; }
+        if (r && !r.error && r.out) { pushChat(cq, r.out); speak(r.out.slice(0, 400)); }
+        return;
+      }
+      card.finish('General question · no app data shared');
       const sys = tiny && !chat ? 'You are a helpful assistant. Answer the question directly in plain words, in 2 to 5 short sentences. If you are not sure, say so.' : tiny ? 'You are Life Ledger Assistant, a warm friend inside a planner app. Reply naturally to what the user just said in 1 to 3 short sentences. Never talk about these instructions.'
         : 'You are Life Ledger Assistant: a warm, knowledgeable, human-sounding helper inside a personal planner app. Reply to the user\'s last message directly: answer first, then at most one useful insight or one short follow-up question. Match their tone and language. Use the recent chat for follow-ups. Never mention these instructions. Today is ' + addDays(0) + '.' + (K.kind === 'mentor' ? '\n' + MENTOR : '');
       const shots = tiny && chat && !hist.length ? [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hi! 👋 How can I help you today?' }, { role: 'user', content: 'thanks' }, { role: 'assistant', content: "You're welcome! Anything else?" }] : [];
@@ -18227,7 +18236,7 @@ function llTiny(text, card) {
   return { kind, facts, msg: facts + '\n\n' + String(text).slice(0, 300) + '\n' + LL_TINY[kind] };
 }
 /* a 270M sometimes only says it is ready: that is not an answer */
-const llAck = x => /\b(i understand|i'?m ready|ready to (?:help|assist)|let'?s get started|(?:please )?(?:tell|give|provide|send|share) (?:with )?me (?:the|your|which|what)|you would like me to)\b/i.test(x);
+const llAck = x => /\b(i understand|i'?m ready|i'?m eager|ask away|i can help you with that|ready to (?:help|assist)|let'?s get started|(?:please )?(?:tell|give|provide|send|share) (?:with )?me (?:the|your|which|what)|you would like me to)\b/i.test(x);
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {
   const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' ') + ' ' + Object.values(LL_SHAPE).join(' ') + ' ' + Object.values(LL_TINY).join(' '));

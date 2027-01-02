@@ -18142,11 +18142,11 @@ async function aiReplyAfter(text, seen, seq) {
   const full = replies.map(n => (n.body || n).innerText || (n.body || n).textContent).join('\n'), result = full.slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
   if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
   const size = llSize(), pk = llPack(full, text, waiting, size);
-  const r = await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: .3, label: 'reply', plain: true });
+  const r = await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const said = llClean(r.out, pk.task); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
-  if (said !== r.out.trim()) { r.out = said; if (r.d.body) r.d.body.textContent = said; }           // a small model often just repeats the message: that is not an answer
+  const said = llTidy(llClean(r.out, pk.task), pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
+  if (said !== r.out.trim()) { r.out = said; if (r.d.body) rich(r.d.body, said); }           // keep the formatting after removing repeats
   const known = (full + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
   const words = x => new Set(String(x).toLowerCase().match(/[a-z]{4,}/g) || []), asked = words(text), out = words(r.out);
@@ -18163,6 +18163,12 @@ function llSize() {
   return /e2b|e4b|gemma-?4|srv/.test(id) ? 'big' : /qwen|q35/.test(id) ? 'small' : isTiny() ? 'tiny' : 'big';
 }
 const LL_LIMIT = { tiny: { data: 5, line: 140, opt: 160, tokens: 160 }, small: { data: 12, line: 180, opt: 300, tokens: 200 }, big: { data: 40, line: 300, opt: 900, tokens: 360 } };
+const LL_FREE = { tiny: 256, small: 450, big: 700 };
+/* drop what a small model says twice, and long lines it only copied from the data already shown on the card */
+function llTidy(out, context) {
+  const seen = new Set(), key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), ctx = key(String(context));
+  return String(out).split('\n').map(line => line.split(/(?<=[.!?])\s+/).filter(p => { const k = key(p); if (k.length < 12) return true; if (seen.has(k) || (k.length > 45 && ctx.includes(k))) return false; seen.add(k); return true; }).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 const llKind = t => /\b(delete|remove|erase)\b/i.test(t) ? 'delete' : /\b(copy|duplicate|clone)\b/i.test(t) ? 'copy' : /\b(reopen|untick|uncheck|complete|finish|tick)\b/i.test(t) ? 'tick' : /\b(edit|change|update|rename|set|move)\b/i.test(t) ? 'edit' : /\b(add|create|new|log|record)\b/i.test(t) ? 'create' : /\b(analy|summar|review|how (?:much|many|am)|progress|pending|overdue|follow ups?|mentor)/i.test(t) ? 'analyse' : /\b(what|how|where|tell me|explain|describe|fields?)\b/i.test(t) ? 'explain' : 'chat';
 const LL_TASK = {
   create: 'Say what will be added, using the values shown.', edit: 'Say what will change, from the old value to the new one.', copy: 'Say which item will be copied.',
@@ -18175,13 +18181,21 @@ function llPack(full, text, waiting, size) {
   const page = one(/^📖/u, /^/) || one(/ form · /, /^/), purpose = one(/Motive:/, /^Motive:\s*/), must = one(/Must fill:/, /^Must fill:\s*/), opt = one(/Optional:/, /^Optional:\s*/);
   const di = at(/Your data now|SUMMARY:/), structured = !!(page || must || di >= 0);
   const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
+  let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
+  if (!waiting && /analyse|explain|chat/.test(kind)) {            // a question, nothing to approve: the person's own words are the task, no labels or sentence limit to copy
+    const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), kind === 'explain' && must && 'Needed for a new entry: ' + must].filter(Boolean).join('\n');
+    return { context: info, task: '', free: true, tokens: LL_FREE[size] };
+  }
   const out = []; if (page) out.push('PAGE: ' + page); if (purpose) out.push('PURPOSE: ' + purpose.slice(0, 160)); if (data.length) out.push('DATA:\n' + data.join('\n'));
   if (must) out.push('REQUIRED FIELDS: ' + must); if (opt && (size !== 'tiny' || !data.length)) out.push('OPTIONAL FIELDS: ' + opt.slice(0, L.opt));
-  let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
   const task = LL_TASK[kind] + (waiting ? ' Nothing is saved yet: ask to approve the card.' : ''), len = size === 'big' ? 'Use as much detail as the DATA supports.' : 'Write 2 or 3 short sentences.';
   return { context: out.join('\n'), task: task + ' ' + len, tokens: L.tokens };
 }
 function llMessages(pk, text, size) {
+  if (pk.free) {
+    const ask = String(text).slice(0, 300), body = { role: 'user', content: redact(pk.context + '\n\n' + ask) };
+    return size === 'tiny' ? [body] : [{ role: 'system', content: 'Answer the question in your own words and in any length or style that helps. The notes are the person\'s own app data: take names and numbers only from them. Add your own insight or advice.' }, body];
+  }
   if (size === 'tiny') return [{ role: 'user', content: redact(pk.context + '\n\n' + pk.task) }];      // no system rules: a 270M model repeats them
   return [{ role: 'system', content: 'You are Life Ledger Assistant. Use only names and numbers found in the context. Never repeat these instructions or the context labels; write the answer itself.\nTASK: ' + pk.task },
     { role: 'user', content: redact(pk.context + '\n\nQUESTION: ' + String(text).slice(0, 300)) }];

@@ -7680,31 +7680,32 @@ function renderDrawdownChart() {
   let cum = 0;
   let peak = 0;
   const points = [{date:'start', val:0}, ...trades.map(t => {
-    cum += (t.pnl||0);
+    cum += (parseFloat(t.pnl)||0);
     if (cum > peak) peak = cum;
-    const dd = peak - cum;
+    const dd = cum - peak;   // 0 at a peak, negative below it
     return {date: t.date, val: dd};
   })];
   const vals = points.map(p=>p.val);
-  const maxV = Math.max(100, ...vals);
-  const pad = {top:20,right:14,bottom:28,left:50};
+  const peakDD = -Math.min(...vals);
+  const maxV = peakDD > 0 ? peakDD : 1;
+  const pad = {top:20,right:14,bottom:28,left:64};
   const cW = W-pad.left-pad.right, cH = H-pad.top-pad.bottom;
-  const toY = v => pad.top + cH*(1-v/maxV);
+  const toY = v => pad.top + cH*(-v/maxV);   // 0 on top, losses hang down
   const toX = i => pad.left + i*(cW/(points.length-1||1));
   const cur = getProfile().currency || '₹';
-  [0, maxV/2, maxV].forEach(v => {
+  [0, -maxV/2, -maxV].forEach(v => {
     const y = toY(v);
     ctx.strokeStyle=gridColor; ctx.lineWidth=1; ctx.setLineDash([3,3]);
     ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle=labelColor; ctx.font='9px monospace';
-    ctx.fillText(cur+Math.round(v), 2, y+3);
+    ctx.fillText((v<0?'-':'')+cur+llAmt(v), 2, y+3, pad.left-4);
   });
   ctx.beginPath();
   points.forEach((p,i) => { i===0?ctx.moveTo(toX(i),toY(p.val)):ctx.lineTo(toX(i),toY(p.val)); });
   ctx.lineTo(toX(points.length-1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
   const grad = ctx.createLinearGradient(0,pad.top,0,H-pad.bottom);
-  grad.addColorStop(0,'rgba(239,68,68,0.2)'); grad.addColorStop(1,'rgba(239,68,68,0)');
+  grad.addColorStop(0,'rgba(239,68,68,0)'); grad.addColorStop(1,'rgba(239,68,68,0.2)');
   ctx.fillStyle = grad; ctx.fill();
   ctx.beginPath();
   points.forEach((p,i) => { i===0?ctx.moveTo(toX(i),toY(p.val)):ctx.lineTo(toX(i),toY(p.val)); });
@@ -7714,7 +7715,7 @@ function renderDrawdownChart() {
     ctx.beginPath(); ctx.arc(toX(i),toY(p.val),3,0,Math.PI*2); ctx.fill();
   });
   canvas.chartType = 'drawdown';
-  canvas.chartData = { pad, cW, cH, minV: 0, maxV, range: maxV, points };
+  canvas.chartData = { pad, cW, cH, minV: -maxV, maxV: 0, range: maxV, points };
 }
 function renderStrategyPerformanceCharts() {
   const container = document.getElementById('strategyChartsContainer');
@@ -10314,11 +10315,11 @@ function renderPnlChart() {
   const labelColor = isDark?'#fff':'#000';
 
   let cum = 0;
-  const points = [{date:'start', val:0}, ...trades.map(t => { cum += (t.pnl||0); return {date: t.date, val: cum}; })];
+  const points = [{date:'start', val:0}, ...trades.map(t => { cum += (parseFloat(t.pnl)||0); return {date: t.date, val: cum}; })];
   const vals = points.map(p=>p.val);
   const minV = Math.min(0, ...vals), maxV = Math.max(0, ...vals);
   const range = maxV - minV || 1;
-  const pad = {top:20,right:14,bottom:28,left:50};
+  const pad = {top:20,right:14,bottom:28,left:64};
   const cW = W-pad.left-pad.right, cH = H-pad.top-pad.bottom;
   const toY = v => pad.top + cH*(1-(v-minV)/range);
   const toX = i => pad.left + i*(cW/(points.length-1||1));
@@ -10331,7 +10332,7 @@ function renderPnlChart() {
     ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle=labelColor; ctx.font='9px monospace';
-    ctx.fillText((v>=0?'+':'')+cur+Math.round(v), 0, y+3);
+    ctx.fillText((v<0?'-':'+')+cur+llAmt(v), 0, y+3, pad.left-4);
   });
 
   // Zero line
@@ -11013,7 +11014,7 @@ function setupChartInteractivity() {
         if (canvas.chartType === 'pnl') {
           tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--green)">Cumulative P&L: <b>${llPnl(pt.val, cur)}</b></div>`;
         } else {
-          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${llPnl(pt.val, cur)}</b></div>`;
+          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${pt.val<0?'-':''}${cur}${llAmt(pt.val)}</b></div>`;
         }
       } else if (canvas.chartType === 'incomeExpense') {
         const { pad, cW, cH, months, incomeData, expenseData, maxVal } = canvas.chartData;

@@ -17958,7 +17958,7 @@ const MCP = (() => {
     '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
   const ROUTER_POLICY = () => '\nPOLICY: first decide scope (page or general) and what is needed (task, analysis, both, chat). Pick tab and entity only when the message clearly names or implies them, else leave them "". List up to 3 read tools that would fetch the data you need (analysis or both). When you are truly unsure, keep tools empty and put ONE short question in "ask". Do not explain, output the JSON only.';
   const ROUTER_SYS_LINES = () => BRIEF() + '\nClassify the user message. Reply with exactly these 4 lines and nothing else:\nscope: page or general\nneed: task or analysis or both or chat or guide or mentor\ntab: <tab name or empty>\nentity: <item kind or empty>';
-  const ROUTER_SYS_LINES_TINY = () => 'Tabs: ' + Object.keys(TABS).join(', ') + '\nEntities: ' + Object.keys(ENT).join(', ') + '\n\nUser: add task buy milk\nscope: page\nneed: task\ntab: daily\nentity: task\n\nUser: how much did I spend on food\nscope: page\nneed: analysis\ntab: money\nentity: money\n\nUser: what is a stop loss\nscope: general\nneed: chat\ntab: none\nentity: none';
+  const ROUTER_SYS_LINES_TINY = () => 'Tabs: ' + Object.keys(TABS).join(', ') + '\nEntities: ' + Object.keys(ENT).join(', ') + '\n\nUser: meet Ravi at 5 pm\nscope: page\nneed: task\ntab: daily\nentity: task\n\nUser: how much did I spend on food\nscope: page\nneed: analysis\ntab: money\nentity: money\n\nUser: what is a stop loss\nscope: general\nneed: chat\ntab: none\nentity: none';
   /* reads whatever a small model writes: 4 lines, JSON, "need: task", one label, or the command / question itself */
   const tinyGuess = raw => {
     const out = String(raw || '').replace(/```[\w-]*|"""|'''/g, '\n').split(/\bUser:/)[0].trim();
@@ -18039,9 +18039,16 @@ const MCP = (() => {
       try {
         const qClean = String(q).replace(/\s+/g, ' ').trim();
         if (isTiny()) {
-          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + qClean.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
+          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + qClean.slice(0, 320) + '\nscope:', false, 28, 0, undefined, true);
           const cleaned = String(raw || '').replace(/```[\w-]*|"""|'''/g, '\n').replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0].trim();
           G = cleanGuess(lineGuess('scope: ' + cleaned)) || tinyGuess(raw);
+          if (G && !cfg.sysoff) {
+            if (G.scope === 'general') { G.tab = ''; G.entity = ''; }
+            else {
+              if (S.tab && G.tab !== S.tab) G.tab = S.tab;
+              if (S.entity && G.entity !== S.entity) G.entity = S.entity;
+            }
+          }
         } else {
           raw = await callModel(ROUTER_SYS(), 'User: ' + qClean.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
           G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
@@ -18049,7 +18056,10 @@ const MCP = (() => {
         }
       } catch (e) {}
       if (userStopped) { card.finish('Stopped'); return true; }
-      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
+      if (G) {
+        if (isTiny() && s2.live) s2.live(partsOf('', 'scope: ' + G.scope + '\nneed: ' + G.need + (G.tab ? '\ntab: ' + G.tab : '') + (G.entity ? '\nentity: ' + G.entity : '')));
+        s2.ok(fmtG(G));
+      } else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');
     let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);

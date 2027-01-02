@@ -17958,7 +17958,20 @@ const MCP = (() => {
     '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
   const ROUTER_POLICY = () => '\nPOLICY: first decide scope (page or general) and what is needed (task, analysis, both, chat). Pick tab and entity only when the message clearly names or implies them, else leave them "". List up to 3 read tools that would fetch the data you need (analysis or both). When you are truly unsure, keep tools empty and put ONE short question in "ask". Do not explain, output the JSON only.';
   const ROUTER_SYS_LINES = () => BRIEF() + '\nClassify the user message. Reply with exactly these 4 lines and nothing else:\nscope: page or general\nneed: task or analysis or both or chat or guide or mentor\ntab: <tab name or empty>\nentity: <item kind or empty>';
-  const ROUTER_SYS_LINES_TINY = () => 'Reply with 4 lines: scope, need, tab, entity.\nTabs: ' + Object.keys(TABS).join(', ') + '\nEntities: ' + Object.keys(ENT).join(', ') + '\n\nUser: add task buy milk\nscope: page\nneed: task\ntab: daily\nentity: task\n\nUser: how much did I spend on food\nscope: page\nneed: analysis\ntab: money\nentity: money\n\nUser: what is a stop loss\nscope: general\nneed: chat\ntab: none\nentity: none';
+  const ROUTER_SYS_TINY = () => 'Label the message with one word: task, analysis or chat.\nadd task buy milk -> task\nspent 250 on lunch -> task\nmeet Ravi 5 pm -> task\nhow much did I spend this week -> analysis\nshow my goals -> analysis\nwhat is a stop loss -> chat\nhello how are you -> chat';
+  /* reads whatever a small model writes: JSON, "need: task", one label (also in a short sentence), or the command / question itself */
+  const tinyGuess = raw => {
+    const out = String(raw || '').split(/\bUser:/)[0].trim(), line = out.split('\n')[0].trim(); if (!line) return null;
+    const make = (need, K) => cleanGuess({ scope: need === 'chat' ? 'general' : 'page', need, tab: (K && (K.tab || (ENT[K.ek] || {}).tab)) || '', entity: (K && K.ek) || '' });
+    const full = cleanGuess(parseJSONLoose(out)) || cleanGuess(lineGuess(out)); if (full) return full;
+    const kv = /\bneed\s*[:=]\s*(task|analysis|chat)\b(?!\s*(?:,|or\b|\|))/i.exec(out); if (kv) return make(kv[1].toLowerCase());
+    const labels = new Set((line.match(/\b(task|analysis|chat)\b/gi) || []).map(x => x.toLowerCase()));
+    if (labels.size > 1) return null;                                    // a copied list ("task, analysis or chat") is not an answer
+    const K = mcpClassify(line);
+    if (K.kind === 'action' && K.ek) return make('task', K);
+    if ((K.kind === 'analysis' || K.kind === 'read') && (K.ek || K.tab)) return make('analysis', K);
+    return labels.size === 1 && line.split(/\s+/).length <= 6 ? make([...labels][0]) : null;
+  };
   function lineGuess(s) { s = String(s || ''); const g = k => { const m = s.match(new RegExp('["\']?' + k + '["\']?\\s*[:=]\\s*["\']?([a-z_ ]*)', 'i')); return m ? m[1].trim().split(/\s+/)[0] : ''; }; const o = { scope: g('scope'), need: g('need'), tab: g('tab'), entity: g('entity') }; return o.scope && o.need ? o : null; }
   const ROUTER_SYS = () => BRIEF() + ROUTER_POLICY() + '\nTASK: classify the user message. Reply with ONE JSON object only, no other text:\n{"scope":"page|general","need":"task|analysis|both|chat","tab":"","entity":"","tools":[["tool",{args}]],"ask":""}\nscope=page: about the user\'s own saved data/pages. scope=general: only world knowledge is needed.\nneed=task: create/edit/copy/delete/complete something. need=analysis: read, total, compare or review saved data. need=both: a task AND an analysis. need=chat: just talking. need=guide: how to use the app (where is X, how do I add Y). need=mentor: coaching or advice about the user\'s own trading, habits, discipline or progress. Weekly / monthly performance reviews are need=analysis.\n' +
     'RULE: "ask" must be EMPTY unless the message has nothing to act on (only "it" or "that"). If the user names a thing (task, goal, habit, expense, note) or gives a title, NEVER ask.\nEXAMPLES\nUser: spent 250 on lunch\n{"scope":"page","need":"task","tab":"money","entity":"money","tools":[],"ask":""}\nUser: how much did I spend on food this month\n{"scope":"page","need":"analysis","tab":"money","entity":"money","tools":[["records",{"entity":"money","query":"food"}],["summary",{"tab":"money"}]],"ask":""}\nUser: what is a stop loss\n{"scope":"general","need":"chat","tab":"","entity":"","tools":[],"ask":""}\nUser: add a task call mom and show my pending tasks\n{"scope":"page","need":"both","tab":"daily","entity":"task","tools":[["records",{"entity":"task","query":"pending"}]],"ask":""}\nUser: how was my week\n{"scope":"page","need":"analysis","tab":"","entity":"","tools":[["week",{}]],"ask":""}\nUser: how do I add a habit\n{"scope":"page","need":"guide","tab":"habits","entity":"habit","tools":[],"ask":""}\nUser: why do I keep losing trades\n{"scope":"page","need":"mentor","tab":"trading","entity":"trade","tools":[],"ask":""}\nUser: how do I stay disciplined\n{"scope":"general","need":"mentor","tab":"","entity":"","tools":[],"ask":""}\nUser: change it\n{"scope":"page","need":"task","tab":"","entity":"","tools":[],"ask":"Which item do you want to change?"}\nUser: create a task Run fast\n{"scope":"page","need":"task","tab":"daily","entity":"task","tools":[],"ask":""}';
@@ -18017,16 +18030,16 @@ const MCP = (() => {
     if (BRAIN.dmReady() && !cfg.sysoff) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
     // "add goal run fast": the verb and the item are both in your words, so the rules know the tab
     const named = !cfg.sysoff && S.need === 'task' && !!ENT[S.entity] && new RegExp('\\b(?:' + ENT[S.entity].al + ')\\b', 'i').test(q);
-    if (named) S.tab = ENT[S.entity].tab;
+    if (named) { S.tab = ENT[S.entity].tab; if (isTiny()) Dm = null; }
     const hasModel = !!(window.NativeLLM || window.LLAI?.loaded || loadOK || useGem());
     let M = Dm, raw = '';
     if (!(force && force.D) && hasModel) {
-      const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
+      const s2 = card.step(aiName() + ' router'); let G = null;
       try {
         const qClean = String(q).replace(/\s+/g, ' ').trim();
         if (isTiny()) {
-          raw = await callModel('', ROUTER_SYS_LINES_TINY() + '\n\nUser: ' + qClean.slice(0, 260) + '\nscope:', false, 64, 0, s2.live, true);
-          G = cleanGuess(lineGuess('scope: ' + String(raw).replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0]));
+          raw = await callModel('', ROUTER_SYS_TINY() + '\n' + qClean.slice(0, 300) + ' ->', false, 8, 0, s2.live, true);
+          G = tinyGuess(raw);
         } else {
           raw = await callModel(ROUTER_SYS(), 'User: ' + qClean.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
           G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
@@ -18034,10 +18047,11 @@ const MCP = (() => {
         }
       } catch (e) {}
       if (userStopped) { card.finish('Stopped'); return true; }
-      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
+      if (G) s2.ok(fmtG(G) + '\nModel wrote: ' + String(raw || '').trim().slice(0, 120)); else s2.fail('The model gave no readable answer, so the rules decide.\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');
-    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);
+    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, (named || (S.need === 'task' && !!S.entity)) && isTiny() ? null : M, q);
+    if (named && isTiny() && M && !cfg.sysoff) D.why = 'you named the item, so your words win over the small model\'s guess';
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;
     if (D.ask && !VAGUE.test(q)) D.ask = '';   // small models over-ask: keep the question only for truly vague messages ("change it")
     if (cfg.sysoff && D.scope === 'page' && D.need !== 'chat') { if (!D.entity && S.entity) D.entity = S.entity; if (!D.tab && S.tab) D.tab = S.tab; if (!D.tab && D.entity && ENT[D.entity]) D.tab = ENT[D.entity].tab; }   // rules only fill blanks the model left empty

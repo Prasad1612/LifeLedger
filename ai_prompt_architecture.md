@@ -10,7 +10,7 @@ Rules of the design:
 2. Tiny models get a short direct instruction with plain-sentence facts (no `My notes:` label prefix to echo).
 3. The question comes last.
 4. Only rules write data. The model proposes, you approve, `undo` reverses.
-5. Every loaded model runs the router itself (`ROUTER_SYS_LINES_TINY()` for Gemma 3 270M; `ROUTER_SYS()` → `ROUTER_SYS_LINES()` for larger models), with whitespace normalized and early Stop guard.
+5. Every loaded model runs the router itself (single-turn `ROUTER_SYS_TINY()` + `tinyGuess()` for Gemma 3 270M; `ROUTER_SYS()` → `ROUTER_SYS_LINES()` for larger models), with whitespace normalized and early Stop guard. For tiny models, a clearly named task command keeps your words over the model's guess.
 6. Action field fill (`act()`) strictly respects the **Output format** setting (`Auto`, `Lines`, `JSON`) with concrete few-shot examples per action (`add`, `edit`, `delete`, `copy`, `complete`), plus a `rename <old> to <new>` verification check.
 
 ## By model size

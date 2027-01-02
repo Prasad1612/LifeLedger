@@ -143,7 +143,7 @@ Retrieval depends on the **model tier**:
 
 | Tier | Models | Behaviour |
 |---|---|---|
-| **tiny** | Gemma 3 270M | Single-turn `ROUTER_SYS_TINY()` + `tinyGuess()` (1-word label `task` / `analysis` / `chat`, or command/question reply). Your named item wins when the rules already found a task command. Action field fill follows your **Output format** setting (Lines or JSON). 3 short retrieved chunks, 3 rounds |
+| **tiny** | Gemma 3 270M | Compact 4-line router (`ROUTER_SYS_LINES_TINY()`: `scope`, `need`, `tab`, `entity` with 3 pure examples and `tinyGuess()` fallback). Action field fill follows your **Output format** setting (Lines or JSON). 3 short retrieved chunks, 3 rounds |
 | **mid** | Gemma 4 E2B and similar | Full capability briefing. The model may classify and plan. 6 chunks, 5 rounds |
 
 ---

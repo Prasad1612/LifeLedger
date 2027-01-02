@@ -17961,7 +17961,8 @@ const MCP = (() => {
   const ROUTER_SYS_LINES_TINY = () => 'Tabs: ' + Object.keys(TABS).join(', ') + '\nEntities: ' + Object.keys(ENT).join(', ') + '\n\nUser: add task buy milk\nscope: page\nneed: task\ntab: daily\nentity: task\n\nUser: how much did I spend on food\nscope: page\nneed: analysis\ntab: money\nentity: money\n\nUser: what is a stop loss\nscope: general\nneed: chat\ntab: none\nentity: none';
   /* reads whatever a small model writes: 4 lines, JSON, "need: task", one label, or the command / question itself */
   const tinyGuess = raw => {
-    const out = String(raw || '').split(/\bUser:/)[0].trim(), line = out.split('\n')[0].trim(); if (!line) return null;
+    const out = String(raw || '').replace(/```[\w-]*|"""|'''/g, '\n').split(/\bUser:/)[0].trim();
+    const lines = out.split('\n').map(x => x.trim()).filter(Boolean), line = lines[0] || ''; if (!line) return null;
     const make = (need, K) => cleanGuess({ scope: need === 'chat' ? 'general' : 'page', need, tab: (K && (K.tab || (ENT[K.ek] || {}).tab)) || '', entity: (K && K.ek) || '' });
     const full = cleanGuess(parseJSONLoose(out)) || cleanGuess(lineGuess(out)); if (full) return full;
     const kv = /\bneed\s*[:=]\s*(task|analysis|chat)\b(?!\s*(?:,|or\b|\|))/i.exec(out); if (kv) return make(kv[1].toLowerCase());
@@ -18039,7 +18040,8 @@ const MCP = (() => {
         const qClean = String(q).replace(/\s+/g, ' ').trim();
         if (isTiny()) {
           raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + qClean.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
-          G = cleanGuess(lineGuess('scope: ' + String(raw).replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0])) || tinyGuess(raw);
+          const cleaned = String(raw || '').replace(/```[\w-]*|"""|'''/g, '\n').replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0].trim();
+          G = cleanGuess(lineGuess('scope: ' + cleaned)) || tinyGuess(raw);
         } else {
           raw = await callModel(ROUTER_SYS(), 'User: ' + qClean.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
           G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));

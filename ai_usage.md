@@ -143,7 +143,7 @@ Retrieval depends on the **model tier**:
 
 | Tier | Models | Behaviour |
 |---|---|---|
-| **tiny** | Gemma 3 270M | No JSON planning by the model. Rules and the Decision Maker decide. 3 short retrieved chunks, 3 rounds |
+| **tiny** | Gemma 3 270M | No JSON planning. The router runs and answers with one word (task, analysis or chat). Your own words win when the rules already found a command. 3 short retrieved chunks, 3 rounds |
 | **mid** | Gemma 4 E2B and similar | Full capability briefing. The model may classify and plan. 6 chunks, 5 rounds |
 
 ---
@@ -361,7 +361,7 @@ open money tab | summarize trade journal | tomorrow plan | overdue
 |---|---|
 | **What** | Plain text typed while you are on a tab is read as a **new entry for that tab**. |
 | **How** | The active tab selects the entity (Daily Plans → task, Goals → goal, Habits, Notes, Learning, Diary, Motivation, Money, Watchlist). Always asks before saving. Questions are never treated as entries. |
-| **When** | You are already on the tab you want to add to. |
+| **When** | You are already on the tab you want to add to. On the Dashboard a phrase without `add` is treated as chat. |
 | **Why** | Shortest possible typing. |
 
 | On tab | You type | Result |
@@ -400,8 +400,8 @@ tell me about this page      (or tap ℹ️ This page)
 | | |
 |---|---|
 | **What** | The model turns a natural sentence into **one command**, then shows it for approval. |
-| **How** | Rewrite step (step 5 of §3). The command is shown as **🧭 Understood as:** and only saved after **Yes**. |
-| **When** | In 🔀 Mixed or 🤖 AI only, with a model loaded. |
+| **How** | Common phrases are rewritten by built-in rules (shown as **✏️ Read as:**). Other action sentences go to the planner. Nothing is saved until you approve. |
+| **When** | Any time for the phrases below. Other sentences need a model. |
 | **Why** | Natural language without letting the model touch your data directly. |
 
 | You type | Rewritten to |
@@ -770,7 +770,7 @@ What the browser contacts for AI: `cdn.jsdelivr.net` (pinned engine scripts, fir
 
 ## 8. Offline, caching and the service worker
 
-`sw.js` (currently **`CACHE_VERSION = 'v76'`**; the README text still says v75, so update it when you edit):
+`sw.js` (currently **`CACHE_VERSION = 'v137'`**; bump it on every deploy):
 
 | Request | Strategy |
 |---|---|

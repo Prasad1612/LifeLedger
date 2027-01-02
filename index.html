@@ -17562,7 +17562,7 @@ const MCP = (() => {
         }
       }
     }
-    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && !(body && A !== 'add')) { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
+    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && body && A === 'add') { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
     if (v.A === 'add' && !cfg.sysoff && v.ek && ENT[v.ek]) { try { smartFill(v.ek, v.fields, text).forEach(o => { src[o.k] = 'sys'; notes.push(o.why); }); const uv = usualVals(v.ek); if (uv) notes.push('Your usual values on this tab (used when you leave a field out): ' + uv); } catch (e) {} }
     const E2 = ENT[v.ek];
     if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
@@ -18178,6 +18178,9 @@ function llNatural(raw) {
     [/^(?:my (?:new )?goal is|i (?:want to|will) set a goal)(?:\s+to)?\s+(.+)$/i, m => 'add goal ' + m[1]],
     [/^i (?:want|would like) to (?:start|build) (?:a |the )?habit (?:of )?(.+)$/i, m => 'add habit ' + m[1]],
     [/^(?:note|write) (?:this )?down[\s:,-]+(.+)$/i, m => 'add note ' + m[1]],
+    [/^(.+?)\s+cost(?:\s+me)?\s+(?:rs\.?\s*|₹\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees)?$/i, m => 'spent ' + m[2] + ' on ' + m[1]],
+    [/^i\s+(?:did|finished|completed)\s+my\s+(.+?)(?:\s+today)?$/i, m => DB.get('habits').some(h => String(h.name || '').toLowerCase() === m[1].toLowerCase()) ? 'tick habit ' + m[1] : null],
+    [/^i\s+(?:want|would like|plan)\s+to\s+(.+?)\s+this\s+year$/i, m => 'add goal ' + m[1] + ' by 31 December'],
     [/^(?:i(?:'ve| have)?\s+)?(?:finished|completed|done with)\s+(?:the |my )?(.+?)(?:\s+task)?$/i, m => 'complete task ' + m[1]],
     [/^make (?:a |another )?copy of\s+(?:the |my )?(.+?)(?:\s+(task|goal|note))?$/i, m => 'copy ' + (m[2] || 'task') + ' ' + m[1]],
     [/^(?:cancel|drop|get rid of|scrap)\s+(?:the |my )?(.+?)\s+(task|goal|habit|note)$/i, m => 'delete ' + m[2] + ' ' + m[1]],
@@ -18205,6 +18208,8 @@ async function handle0(text, opt) {
   { const cm2 = l.match(/^\/?(?:colou?rs?|colou?r mode)(?:\s+(on|off))?$/); if (cm2) { const on = cm2[1] ? cm2[1] === 'on' : !llColorsOn(); setLlColors(on); return say(on ? '🎨 Colour look is ON: coloured step headings (MCP tool · AI chat · sample JSON · system) and coloured field values (you · AI · system).' : '🎨 Colour look is OFF: the old plain look.', 'sys'); } }
   { const dm = text.match(/^\/?dry ?run\b[:,]?\s*([\s\S]+)$/i); if (dm) return MCP.dryRun(dm[1].trim()); }
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  { const gm = l.match(/^what(?:'s| is| are)? (?:not filled|not filled in|missing|empty)(?: in)?(?: my)? ([a-z ]+)$/), gk = gm && entOf(gm[1].replace(/^in (?:my )?/, ''), false); if (gk) return say(MCP.run('gaps', { entity: gk }), 'rule');
+    const um = l.match(/^(?:which|what) (categories|modes|sources) do i use(?: for| in)?(?: my)? ([a-z ]+)$/), uk = um && (entOf(um[2], false) || TAB_ENT[findTabIn(um[2])]); if (uk) return say(MCP.run('values', { entity: uk, field: { categories: 'category', modes: 'mode', sources: 'source' }[um[1]] }), 'rule'); }
   { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }
   if (/^(tools|show tools|tool list)$/.test(l)) return openMcp();
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
@@ -18452,7 +18457,7 @@ async function mcpRun(rest) {
   const qn = body.replace(new RegExp('\\b(?:' + tw + '|page|tab)\\b', 'ig'), ' ').replace(/\s+/g, ' ').trim();
   const q = verb === 'analyse' ? (qn || 'Analyse this page: how am I doing and what should I change?') : qn.length >= 4 ? qn : 'Give me a short briefing of this page: what is here, what stands out, and one next step.';
   const K = mcpClassify(q); K.tab = tab; K.data = true;
-  if (K.kind === 'action') { K.ek = K.ek || TAB_ENT[tab]; if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return handle(q, { rule: true }); }
+  if (K.kind === 'action' && verb !== 'analyse') { K.ek = K.ek || TAB_ENT[tab]; if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return handle(q, { rule: true }); }
     return askLoad(() => MCP.act(q, K, { card, extra: extraOf(res) }), 'The AI will plan this on the ' + tabLabel(tab) + ' page, then you approve.'); }
   if (K.kind === 'general') K.kind = 'read'; if (verb === 'analyse' || qn.length < 4) K.kind = 'analysis';
   if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return say(tabDossier(tab, true) || formatAnalysis(tab)); }

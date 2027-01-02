@@ -18061,7 +18061,13 @@ const MCP = (() => {
       const more = D.need === 'guide' ? [D.tab ? ['tab_info', { tab: D.tab }] : ['how_to', { q }]] : (cfg.sysoff || D.need === 'mentor') ? starters(Ka, q) : [];
       for (const [n, a] of more) { if (!toolOn(n)) continue; const st = card.step('Reading ' + lbl(n, a)); const t = String(await run(n, a)); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } }
     }
-    D.tools.forEach(([n, a]) => { const st = card.step('Reading ' + lbl(n, a)), t = run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } });
+    const preSeen = new Set(pre.map(x => x.n + '|' + JSON.stringify(x.a || {})));
+    for (const [n, a] of D.tools) {
+      if (userStopped) { card.finish('Stopped'); return true; }
+      const pk = n + '|' + JSON.stringify(a || {}); if (preSeen.has(pk)) continue; preSeen.add(pk);
+      const st = card.step('Reading ' + lbl(n, a)), t = String(await run(n, a));
+      if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); }
+    }
     if (D.need === 'task') { const r = await act(q, Kt, { card }); if (r !== false) return r; return ask(q, mode, Ka, { card }); }
     if (D.need === 'both') { await ask(q, mode, Ka, { card, pre }); return act(q, Kt, {}); }
     return ask(q, mode, Ka, { card, pre });

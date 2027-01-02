@@ -16572,7 +16572,13 @@ function mentorReport(focus) {
 const MENTOR_PERSONAL = /\b(mentor|coach)\b|\b(my|me|i)\b.*\b(trad(?:es|ing|er)|losing|lose|losses|win ?rate|mistakes?|overtrad\w*|discipline|journal|risk|improve|performance|stop ?loss|revenge)\b|\b(trad(?:es|ing)|journal)\b.*\b(review|feedback|analy\w+|advice|improve|performance)\b|\bwhy am i losing\b/i;
 
 /* ---------- TAB DOSSIER: the full picture of every tab (purpose, inputs, options, steps, your data, mentor tip). Built first, used by answers AND as Gemma's context ---------- */
+const formCard = ek => { const E = ENT[ek], lab = f => f.l + (f.t === 'enum' ? ' (' + f.o.join(' / ') + ')' : ''), list = a => a.map(lab).join(', ') || 'none';
+  return `📝 ${cap1(E.n)} form · ${pagePath(E.tab)}\nMust fill: ${list(E.f.filter(f => f.req))}\nOptional: ${list(E.f.filter(f => !f.req))}`; };
 const MOTIVE = {
+  mktdash: 'One view of the market work: watchlist, plans, styles, trades and notes, so you see where to act.',
+  mktdetails: 'Which data moves the whole market, who publishes it, when it comes and how to read it.',
+  sectordetails: 'Which data is positive or negative for each sector, who publishes it and how to read it.',
+  stockdetails: 'What is positive or negative for each stock: fundamentals, ratios, promoters and business.',
   dashboard: 'One-glance control of today: tasks, goals, habits, money, trading and alerts, so you start the day with a plan.',
   analytics: 'Judge your trading with numbers (win rate, equity curve, drawdown, strategy and habit charts) so decisions come from data, not feelings.',
   goals: 'Turn wishes into measurable targets with a deadline, progress % and milestones.',
@@ -18238,6 +18244,9 @@ async function handle0(text, opt) {
   { const cm2 = l.match(/^\/?(?:colou?rs?|colou?r mode)(?:\s+(on|off))?$/); if (cm2) { const on = cm2[1] ? cm2[1] === 'on' : !llColorsOn(); setLlColors(on); return say(on ? '🎨 Colour look is ON: coloured step headings (MCP tool · AI chat · sample JSON · system) and coloured field values (you · AI · system).' : '🎨 Colour look is OFF: the old plain look.', 'sys'); } }
   { const dm = text.match(/^\/?dry ?run\b[:,]?\s*([\s\S]+)$/i); if (dm) return MCP.dryRun(dm[1].trim()); }
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  if (/^(?:list|show)(?: me)?(?: all)?(?: the)? (?:tabs|forms|fields)(?: (?:and|&) (?:tabs|forms|fields))?$/.test(l)) return say(Object.keys(ENT).map(formCard).join('\n\n'), 'rule');
+  { const fm = l.match(/^(?:what|which) (?:fields|details|inputs)(?: does| do| are (?:in|needed for)| for| in) (?:a |an |the )?(.+?)(?: form)?(?: need| needs| have| require)?$/), fk = fm && entOf(fm[1], false); if (fk) return say(formCard(fk), 'rule');
+    const pm = l.match(/^(?:tell me about|explain|describe|what is (?:on|in)) (?:the |my )?(.+?) (?:sub ?tab|tab|page)$/), pt = pm && (findTabIn(pm[1]) || tabOf(pm[1])); if (pt) return say(tabDossier(pt), 'rule'); }
   { const md = text.match(/^(?:please\s+)?(?:add|create|new)\s+(?:a\s+|an\s+|new\s+)?(market|sector|stock)\s+(?:detail|data)s?\b\s*[:,-]?\s*(.*)$/i); if (md) return startAdd({ market: 'mkt', sector: 'sector', stock: 'stock' }[md[1].toLowerCase()] + 'detail', '', md[2].trim() ? { name: md[2].trim() } : {}); }
   { const gm = l.match(/^what(?:'s| is| are)? (?:not filled|not filled in|missing|empty)(?: in)?(?: my)? ([a-z ]+)$/), gk = gm && entOf(gm[1].replace(/^in (?:my )?/, ''), false); if (gk) return say(MCP.run('gaps', { entity: gk }), 'rule');
     const um = l.match(/^(?:which|what) (categories|modes|sources) do i use(?: for| in)?(?: my)? ([a-z ]+)$/), uk = um && (entOf(um[2], false) || TAB_ENT[findTabIn(um[2])]); if (uk) return say(MCP.run('values', { entity: uk, field: { categories: 'category', modes: 'mode', sources: 'source' }[um[1]] }), 'rule'); }

@@ -143,7 +143,7 @@ Retrieval depends on the **model tier**:
 
 | Tier | Models | Behaviour |
 |---|---|---|
-| **tiny** | Gemma 3 270M | No JSON planning. The router runs and answers with one word (task, analysis or chat). Your own words win when the rules already found a command. 3 short retrieved chunks, 3 rounds |
+| **tiny** | Gemma 3 270M | No JSON planning. The router runs and answers with one word (task, analysis or chat) or with the command itself. Your own words win when the rules already found a command. 3 short retrieved chunks, 3 rounds |
 | **mid** | Gemma 4 E2B and similar | Full capability briefing. The model may classify and plan. 6 chunks, 5 rounds |
 
 ---
@@ -345,6 +345,14 @@ copy strategy Breakout | delete rule Revenge trading
 open money tab | summarize trade journal | tomorrow plan | overdue
 ```
 
+**Market sub-tabs:**
+
+```text
+open market dashboard | open trading styles | open sector details
+add market detail FII flows | add sector detail credit growth | add stock detail ROCE
+delete sector detail deposit growth | summarize sector details
+```
+
 **Bulk tasks (one approval, one undo):**
 
 ```text
@@ -387,6 +395,9 @@ open money tab | summarize trade journal | tomorrow plan | overdue
 
 ```text
 how do I back up my data?
+list all tabs and forms
+what fields does a sector detail need
+tell me about the trade journal tab
 where do I set my risk?
 what fields does a trade need
 how to edit a goal
@@ -770,7 +781,7 @@ What the browser contacts for AI: `cdn.jsdelivr.net` (pinned engine scripts, fir
 
 ## 8. Offline, caching and the service worker
 
-`sw.js` (currently **`CACHE_VERSION = 'v138'`**; bump it on every deploy):
+`sw.js` (currently **`CACHE_VERSION = 'v143'`**; bump it on every deploy):
 
 | Request | Strategy |
 |---|---|

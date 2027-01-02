@@ -1,0 +1,64 @@
+# AI instruction architecture (v2)
+
+Code: `LLP` block in `index.html`. Switch it off: `localStorage.setItem('ll_ai_pv2','0')`, then reload.
+
+## Pipeline
+message → lane (what kind of request) → model size → tab focus → records → question
+
+Rules of the design:
+1. Instructions and saved data are kept in separate blocks.
+2. Tiny models get a short system line and one `My notes` label, nothing longer.
+3. The question comes last.
+4. Only rules write data. The model proposes, you approve, `undo` reverses.
+
+## By model size
+| | Tiny (Gemma 3 270M) | Small (Qwen 0.6B) | Big (Gemma 4 E2B, Gemini) |
+|---|---|---|---|
+| Messages | system line + last exchange + user | system + history + user | system + history + user |
+| Records limit (characters) | up to 1400 | 1800 | 6000 |
+| Instruction | who, tab focus, length | lane + tab focus + data rule | adds tab description and memory |
+| Skills | none | matching skills | matching skills |
+| Remembered facts and pins | yes | yes | yes |
+
+The limit also shrinks to fit the loaded context window.
+Big models in the tool loop keep the existing tool prompt, with the tab focus added.
+
+270M answer length: Quick stays short. Normal has up to 400 tokens and Deep up to 600, both within 40% of the context window, with no sentence limit.
+
+## By lane
+| Lane | Used for | What the model is told |
+|---|---|---|
+| data | questions about saved entries | answer from the records |
+| mentor | coaching | one good point, one mistake, one next step |
+| guide | "how do I…" | numbered steps with tab and button names |
+| app | other messages on a tab | answer; give the command to change data |
+| chat | general questions | existing prompt, no app data |
+| action | create, edit, copy, delete, tick | existing form prompt plus the line below |
+
+## By action
+| Action | Rule |
+|---|---|
+| add | fill required fields the person gave; never invent them |
+| edit | exact existing name; changed fields only |
+| delete | exact existing name; no fields |
+| copy | exact existing name; only fields that differ |
+| complete | exact existing name; no fields |
+
+## By tab
+Each tab has a one-line focus in `LLP` → `FOCUS`. Edit that line to change how the AI talks about a tab.
+Fields for create and edit still come from `ENT`, so a new form field needs no prompt change.
+
+## Fixes to "instructions or data come back as the reply"
+- The copy check compared replies with your data too, so a correct answer quoting a record was flagged. It now compares with instructions only.
+- Any answer under 40 characters had raw data added below it. Now only an empty-style or copied reply does, and the data is collapsed.
+- Identity, task-type and scope blocks are no longer stacked on top of each prompt.
+- Tiny models no longer receive skill text.
+
+## Checking it by hand
+Open "🔍 What the AI saw" on a reply. Try on each model:
+1. `how much did I spend on food?` on Money: short answer, no data dump.
+2. `/deep how is my win rate?` on Trade Journal.
+3. `add task call mom friday 7 pm`, then edit, copy, tick and delete it.
+
+## Limits
+A 270M model can still give weak or wrong answers. Use rules to change data and verify numbers on the tab.

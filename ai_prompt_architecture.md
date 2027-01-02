@@ -29,16 +29,17 @@ Big models in the tool loop keep the existing tool prompt, with the tab focus ad
 | Lane | Used for | What the model is told |
 |---|---|---|
 | data | questions about saved entries | answer from the records |
+| analysis | totals, comparisons, reviews | key finding, exact numbers/dates, pattern, next action(s) |
 | mentor | coaching | one good point, one mistake, one next step |
 | guide | "how do I…" | numbered steps with tab and button names |
 | app | other messages on a tab | answer; give the command to change data |
-| chat | general questions | existing prompt, no app data |
+| chat | general questions | direct, natural reply (no app data) |
 | action | create, edit, copy, delete, tick | existing form prompt plus the line below |
 
 ## By action
 | Action | Rule |
 |---|---|
-| add | fill required fields the person gave; never invent them |
+| add | fill required fields the person gave; never invent them; suggest sensible optional fields outside Quick mode |
 | edit | exact existing name; changed fields only |
 | delete | exact existing name; no fields |
 | copy | exact existing name; only fields that differ |

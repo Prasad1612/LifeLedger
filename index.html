@@ -17547,10 +17547,14 @@ const MCP = (() => {
       ? `Reply with ONE JSON object only: {"action":"add|edit|delete|copy|complete","entity":"${ek}","target":"existing item name (not for add)","fields":{only the listed keys}}.`
       : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then one line per field, written as the field name, a colon and the value (for example "Title: buy milk"), using only these field names: ${E.f.map(f => f.l).join(', ')}. Never write the word "Label".`)
       + ` ${aiRules(ek, cfg.sysoff || (() => { try { return BRAIN.tier() === 'mid'; } catch (e) { return false; } })())} Use the user's own words for titles and names. The user's own words are final: copy their values exactly. Never guess required details (amount, date, name) the user did not say: leave them out so the app asks. Optional fields (category, notes, description, details, target, time) are yours: ${mode === 'quick' ? 'leave them out unless the user said them.' : 'fill them with sensible values so the form is complete; write notes as one short helpful line.'} ${LLP.action(A, ENT[ek] && ENT[ek].tab)}\n${c2Brief(ENT[ek] && ENT[ek].tab, ek)}\n${PL.say}\n${pack}`;
-    const small = isTiny() && !js;      // 270M-class: long rules make it repeat the instructions instead of answering
-    const smallSys = () => `Copy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nReply with Action: ${A}, Item: ${ek}, Target: <existing name>.${LLP.on() ? ' ' + LLP.OP[A] : ', then only the changed fields.'}` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
-    const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into/.test(String(o));
-    const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
+    const small = isTiny();      // 270M-class: compact prompt with JSON example (like big models, without long rules that echo)
+    const jsAct = js || small;
+    const tKey = E.ti || 'title';
+    const smallExJ = { edit: { action: 'edit', entity: ek, target: 'gym', fields: { [tKey]: 'run' } }, delete: { action: 'delete', entity: ek, target: 'gym', fields: {} }, copy: { action: 'copy', entity: ek, target: 'gym', fields: {} }, complete: { action: 'complete', entity: ek, target: 'gym', fields: {} } };
+    const smallExU = { edit: `rename ${E.n} gym to run`, delete: `delete ${E.n} gym`, copy: `copy ${E.n} gym`, complete: `complete ${E.n} gym` };
+    const smallSys = () => `Reply with ONE JSON object only.\nToday: ${addDays(0)}\nKeys: ${E.f.map(f => f.k).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nEXAMPLE\nUser: ${smallExU[A] || smallExU.edit}\nJSON: ${JSON.stringify(smallExJ[A] || smallExJ.edit)}` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\nJSON: ${JSON.stringify({ action: 'add', entity: ek, fields: SAMPLE[ek].f })}` : '');
+    const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into|<existing name>|exact existing name|Give only the fields that change|Give no fields/.test(String(o));
+    const parse = o => jsAct ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
     let rf = {}; if (A === 'add' && !cfg.sysoff) { try { rf = extract(E, text, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(text), ...(rf.mode ? { mode: rf.mode } : {}) }; } catch (e) {} }
     const keysOk = new Set(E.f.map(f => f.k)); Object.keys(rf).forEach(k => { if (!keysOk.has(k) || rf[k] === undefined || rf[k] === '') delete rf[k]; });
@@ -17560,7 +17564,7 @@ const MCP = (() => {
     let v = null, usedModel = false, aiUsed = false;
     if (aiFirst || !ruleFull) {
       usedModel = true; const hint = Object.keys(rf).length ? `\nSYSTEM HINTS (words/numbers the app found in the user message; use them when they fit): ` + Object.entries(rf).map(([k, x]) => k + '=' + x).join(', ') : '';
-      const s3 = card.step('Ask the AI to fill the fields' + (hint && !small ? ' (with system hints)' : '')), out = await callModel(small ? smallSys() : sys + hint, 'User: ' + text + (js ? '\nJSON:' : '\nAction:'), js, js ? PL.tk + 60 : PL.tk, small ? .1 : PL.temp, s3.live, small), bad = leaked(out); s3.ok(bad ? 'The model repeated its instructions instead of answering, so this reply is ignored.' : String(out).trim() || '(no answer)');
+      const s3 = card.step('Ask the AI to fill the fields' + (hint && !small ? ' (with system hints)' : '')), out = await callModel(small ? smallSys() : sys + hint, 'User: ' + text + (jsAct ? '\nJSON:' : '\nAction:'), jsAct, jsAct ? PL.tk + 60 : PL.tk, small ? .1 : PL.temp, s3.live, small), bad = leaked(out); s3.ok(bad ? 'The model repeated its instructions instead of answering, so this reply is ignored.' : String(out).trim() || '(no answer)');
       let pj = bad ? null : parse(out);
       const said = String(out || '').trim().split('\n')[0];
       if (!bad && A === 'add' && VERB.add.test(said) && !(pj && Object.keys(pj.fields || {}).length) && mcpClassify(said).ek === ek) { let f = {}; try { f = extract(E, said, {}); } catch (e) {} if (f[E.ti]) f[E.ti] = String(f[E.ti]).replace(new RegExp('^\\s*(?:add|create|make|new)\\s+(?:(?:a|an|the|new|my)\\s+)*(?:' + E.al + ')\\b[\\s:,-]*', 'i'), '').trim(); if (Object.keys(f).some(k => f[k])) { pj = { action: A, entity: ek, fields: f }; s3.ok('Model wrote: ' + said + '\nRead as: ' + Object.entries(f).filter(x => x[1]).map(([k, x]) => k + '=' + x).join(', ')); } } if (pj) { pj.action = pj.action || A; pj.entity = ek; }                               // the item kind comes from the router, never from the model's guess
@@ -17600,6 +17604,21 @@ const MCP = (() => {
     if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && body && A === 'add') { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
     if (v.A === 'add' && !cfg.sysoff && v.ek && ENT[v.ek]) { try { smartFill(v.ek, v.fields, text).forEach(o => { src[o.k] = 'sys'; notes.push(o.why); }); const uv = usualVals(v.ek); if (uv) notes.push('Your usual values on this tab (used when you leave a field out): ' + uv); } catch (e) {} }
     const E2 = ENT[v.ek];
+    if (v.A === 'edit' && !cfg.sysoff && E2 && E2.ti) {
+      const rm = text.match(new RegExp('\\brename\\s+(?:(?:a|an|the|my)\\s+)?(?:' + E2.al + '\\s+)?(.+?)\\s+(?:to|as|into)\\s+(.+)$', 'i'));
+      if (rm) {
+        const oldT = rm[1].trim(), newT = rm[2].trim();
+        if (oldT && newT) {
+          if (!v.target || v.target.toLowerCase() === newT.toLowerCase()) { v.target = oldT; notes.push(`target: read from your message ("${oldT}")`); }
+          const curT = v.fields[E2.ti];
+          if (curT === undefined || String(curT).trim().toLowerCase() !== newT.toLowerCase()) {
+            const tl = E2.f.find(f => f.k === E2.ti)?.l || E2.ti;
+            notes.push(`${tl}: the AI wrote "${curT || ''}", your message says "${newT}" → corrected`);
+            v.fields[E2.ti] = newT; src[E2.ti] = 'fix';
+          }
+        }
+      }
+    }
     if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
       const miss = E2.f.filter(f => f.req && v.fields[f.k] === undefined);
       if (miss.length && BRAIN.prof().gemmaRouter) {
@@ -17937,20 +17956,7 @@ const MCP = (() => {
     '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
   const ROUTER_POLICY = () => '\nPOLICY: first decide scope (page or general) and what is needed (task, analysis, both, chat). Pick tab and entity only when the message clearly names or implies them, else leave them "". List up to 3 read tools that would fetch the data you need (analysis or both). When you are truly unsure, keep tools empty and put ONE short question in "ask". Do not explain, output the JSON only.';
   const ROUTER_SYS_LINES = () => BRIEF() + '\nClassify the user message. Reply with exactly these 4 lines and nothing else:\nscope: page or general\nneed: task or analysis or both or chat or guide or mentor\ntab: <tab name or empty>\nentity: <item kind or empty>';
-  const ROUTER_SYS_TINY = () => 'Label the message with one word: task, analysis or chat.\nadd task buy milk -> task\nspent 250 on lunch -> task\nmeet Ravi 5 pm -> task\nhow much did I spend this week -> analysis\nshow my goals -> analysis\nwhat is a stop loss -> chat\nhello how are you -> chat';
-  /* reads whatever a small model writes: JSON, "need: task", one label (also in a short sentence), or the command / question itself */
-  const tinyGuess = raw => {
-    const out = String(raw || '').split(/\bUser:/)[0].trim(), line = out.split('\n')[0].trim(); if (!line) return null;
-    const make = (need, K) => cleanGuess({ scope: need === 'chat' ? 'general' : 'page', need, tab: (K && (K.tab || (ENT[K.ek] || {}).tab)) || '', entity: (K && K.ek) || '' });
-    const full = cleanGuess(parseJSONLoose(out)) || cleanGuess(lineGuess(out)); if (full) return full;
-    const kv = /\bneed\s*[:=]\s*(task|analysis|chat)\b(?!\s*(?:,|or\b|\|))/i.exec(out); if (kv) return make(kv[1].toLowerCase());
-    const labels = new Set((line.match(/\b(task|analysis|chat)\b/gi) || []).map(x => x.toLowerCase()));
-    if (labels.size > 1) return null;                                    // a copied list ("task, analysis or chat") is not an answer
-    const K = mcpClassify(line);
-    if (K.kind === 'action' && K.ek) return make('task', K);
-    if ((K.kind === 'analysis' || K.kind === 'read') && (K.ek || K.tab)) return make('analysis', K);
-    return labels.size === 1 && line.split(/\s+/).length <= 6 ? make([...labels][0]) : null;
-  };
+  const ROUTER_SYS_LINES_TINY = () => 'Classify the message. Reply with ONLY these 4 lines:\nscope: page or general\nneed: task or analysis or both or chat or guide or mentor\ntab: ' + Object.keys(TABS).join('|') + ' or empty\nentity: ' + Object.keys(ENT).join('|') + ' or empty\n\nUser: add task buy milk\nscope: page\nneed: task\ntab: daily\nentity: task\n\nUser: what is a stop loss\nscope: general\nneed: chat\ntab: \nentity: ';
   function lineGuess(s) { s = String(s || ''); const g = k => { const m = s.match(new RegExp('["\']?' + k + '["\']?\\s*[:=]\\s*["\']?([a-z_ ]*)', 'i')); return m ? m[1].trim().split(/\s+/)[0] : ''; }; const o = { scope: g('scope'), need: g('need'), tab: g('tab'), entity: g('entity') }; return o.scope && o.need ? o : null; }
   const ROUTER_SYS = () => BRIEF() + ROUTER_POLICY() + '\nTASK: classify the user message. Reply with ONE JSON object only, no other text:\n{"scope":"page|general","need":"task|analysis|both|chat","tab":"","entity":"","tools":[["tool",{args}]],"ask":""}\nscope=page: about the user\'s own saved data/pages. scope=general: only world knowledge is needed.\nneed=task: create/edit/copy/delete/complete something. need=analysis: read, total, compare or review saved data. need=both: a task AND an analysis. need=chat: just talking. need=guide: how to use the app (where is X, how do I add Y). need=mentor: coaching or advice about the user\'s own trading, habits, discipline or progress. Weekly / monthly performance reviews are need=analysis.\n' +
     'RULE: "ask" must be EMPTY unless the message has nothing to act on (only "it" or "that"). If the user names a thing (task, goal, habit, expense, note) or gives a title, NEVER ask.\nEXAMPLES\nUser: spent 250 on lunch\n{"scope":"page","need":"task","tab":"money","entity":"money","tools":[],"ask":""}\nUser: how much did I spend on food this month\n{"scope":"page","need":"analysis","tab":"money","entity":"money","tools":[["records",{"entity":"money","query":"food"}],["summary",{"tab":"money"}]],"ask":""}\nUser: what is a stop loss\n{"scope":"general","need":"chat","tab":"","entity":"","tools":[],"ask":""}\nUser: add a task call mom and show my pending tasks\n{"scope":"page","need":"both","tab":"daily","entity":"task","tools":[["records",{"entity":"task","query":"pending"}]],"ask":""}\nUser: how was my week\n{"scope":"page","need":"analysis","tab":"","entity":"","tools":[["week",{}]],"ask":""}\nUser: how do I add a habit\n{"scope":"page","need":"guide","tab":"habits","entity":"habit","tools":[],"ask":""}\nUser: why do I keep losing trades\n{"scope":"page","need":"mentor","tab":"trading","entity":"trade","tools":[],"ask":""}\nUser: how do I stay disciplined\n{"scope":"general","need":"mentor","tab":"","entity":"","tools":[],"ask":""}\nUser: change it\n{"scope":"page","need":"task","tab":"","entity":"","tools":[],"ask":"Which item do you want to change?"}\nUser: create a task Run fast\n{"scope":"page","need":"task","tab":"daily","entity":"task","tools":[],"ask":""}';
@@ -18007,23 +18013,27 @@ const MCP = (() => {
     if (cfg.sysoff) card.step('AI only mode').ok('Rule-based system is OFF: the AI model decides what to read, create, edit, delete or explain. You only give the final approval.'); else card.step('System guess (rules + keywords)').ok(fmtG(S));
     let Dm = null;                                                                          // Decision Maker (EmbeddingGemma, single forward pass, calibrated)
     if (BRAIN.dmReady() && !cfg.sysoff) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
-    // "add goal run fast": the verb and the item are both in your words, so the rules are enough
+    // "add goal run fast": the verb and the item are both in your words, so the rules know the tab
     const named = !cfg.sysoff && S.need === 'task' && !!ENT[S.entity] && new RegExp('\\b(?:' + ENT[S.entity].al + ')\\b', 'i').test(q);
-    if (named) { S.tab = ENT[S.entity].tab; if (isTiny()) Dm = null; }
+    if (named) S.tab = ENT[S.entity].tab;
     const hasModel = !!(window.NativeLLM || window.LLAI?.loaded || loadOK || useGem());
     let M = Dm, raw = '';
     if (!(force && force.D) && hasModel) {
-      const s2 = card.step(aiName() + ' router'); let G = null;
+      const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try {
-        if (isTiny()) { raw = await callModel(ROUTER_SYS_TINY(), q.slice(0, 300) + ' ->', false, 8, 0, s2.live, true); G = tinyGuess(raw); }
-        else { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live); G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
-          if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); } }
+        if (isTiny()) {
+          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + q.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
+          G = cleanGuess(lineGuess('scope: ' + String(raw).replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0]));
+        } else {
+          raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
+          G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
+          if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
+        }
       } catch (e) {}
-      if (G) s2.ok(fmtG(G) + '\nModel wrote: ' + String(raw || '').trim().slice(0, 120)); else s2.fail('The model gave no readable answer, so the rules decide.\n' + String(raw || '').slice(0, 300));
+      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');
-    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, (named || (S.need === 'task' && !!S.entity)) && isTiny() ? null : M, q);
-    if (named && isTiny() && M && !cfg.sysoff) D.why = 'you named the item, so your words win over the small model\'s guess';
+    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;
     if (D.ask && !VAGUE.test(q)) D.ask = '';   // small models over-ask: keep the question only for truly vague messages ("change it")
     if (cfg.sysoff && D.scope === 'page' && D.need !== 'chat') { if (!D.entity && S.entity) D.entity = S.entity; if (!D.tab && S.tab) D.tab = S.tab; if (!D.tab && D.entity && ENT[D.entity]) D.tab = ENT[D.entity].tab; }   // rules only fill blanks the model left empty
@@ -18267,7 +18277,7 @@ const llAck = x => /\b(i understand|i'?m ready|i'?m eager|ask away|i can help yo
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {
   const key = x => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), book = key(Object.values(LL_RULE).flatMap(Object.values).join(' ') + LL_DATA_RULE + Object.values(LL_TASK).join(' ') + ' ' + Object.values(LL_SHAPE).join(' ') + ' ' + Object.values(LL_TINY).join(' '));
-  const kept = String(out).split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry|Also saved)\b[^:]{0,20}:/.test(x))
+  const kept = String(out).replace(/<\/?records>/gi, '').split('\n').filter(x => !/^\s*[*#>-]*\s*(PAGE|PURPOSE|DATA|TASK(?: TYPE| INSTRUCTION)?|TOOL RESULTS|QUESTION(?: TYPE)?|REQUIRED FIELDS|OPTIONAL FIELDS|SYSTEM GUESS|SCOPE|WHO YOU ARE|Used for|Needed for a new entry|Also saved|My notes|About this page|Good practice here)\b[^:]{0,20}:/.test(x))
     .map(x => x.split(/(?<=[.!?])\s+/).filter(p => { const k = key(p); return k.length < 24 || !book.includes(k); }).join(' ')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return kept || String(out);
 }
@@ -18335,12 +18345,14 @@ const LLP = (() => {
              deep: 'Cover the result, the evidence, the risk and the next step in as much detail as the records support. Leave out anything the question did not ask about.' } };
   const CHARS = { tiny: 700, small: 1800, big: 6000 };
   const LANE = {
-    data:   { small: 'Answer the question from the saved records.', big: 'Answer the question from the saved records. Start with the result, then support it with exact numbers and dates.' },
-    mentor: { small: 'Be a calm mentor: one thing done well, one mistake seen in the records, one next step.', big: 'Be a calm, honest mentor: what is going well, the repeating mistake with evidence from the records, a rule for next time, and one question to think about.' },
-    guide:  { small: 'Explain how to do it in the app with short numbered steps and the exact tab and button names.', big: 'Explain how to do it in the app with numbered steps, exact tab, button and field names, and one common mistake to avoid.' },
-    app:    { small: 'Answer the question. To change saved data, give the exact command shown in the page notes.', big: 'Answer the question, then add one useful idea. To change saved data, give the exact command shown in the page notes.' } };
+    chat:     { small: 'Answer the question directly and naturally.', big: 'Answer directly and clearly; add one helpful related tip when it fits.' },
+    data:     { small: 'Answer from the saved records only.', big: 'Answer from the saved records. Start with the result, then cite exact numbers and dates.' },
+    analysis: { small: 'Give the main total or result, the clearest pattern, and one next action.', big: 'Start with the key finding, support it with exact numbers and dates, compare wins/done vs losses/pending, name the likely cause, and give 1–3 concrete actions.' },
+    mentor:   { small: 'Be a calm mentor: one thing done well, one mistake seen in the records, one next step.', big: 'Be a calm, honest mentor: what is going well, the repeating mistake with evidence from the records, a rule for next time, and one question to think about.' },
+    guide:    { small: 'Explain how to do it in the app with short numbered steps and the exact tab and button names.', big: 'Explain how to do it in the app with numbered steps, exact tab, button and field names, and one common mistake to avoid.' },
+    app:      { small: 'Answer the question. To change saved data, give the exact command shown in the page notes.', big: 'Answer the question, then add one useful idea. To change saved data, give the exact command shown in the page notes.' } };
   const OP = {             /* one line per action, so copy / delete / tick are never told to "write changed fields" */
-    add: 'Fill every required field the person gave. Leave a required value out if they did not say it.',
+    add: 'Fill every required field the person gave. Never invent missing required values. For optional fields (category, notes), add sensible values unless Quick mode is active.',
     edit: 'Target is the exact existing name. Give only the fields that change.',
     delete: 'Target is the exact existing name. Give no fields.',
     copy: 'Target is the exact existing name. Give only fields that must differ in the copy.',
@@ -18359,17 +18371,18 @@ const LLP = (() => {
     if (z === 'tiny') {                           /* short system line (merged into the first turn for Gemma) + richer facts + last exchange + question */
       const tcap = Math.max(500, Math.min(1400, Math.floor((ctx - 800) * 2.5)));
       let facts = '';
-      if (data) { let found = ''; try { if (lane === 'data' || lane === 'mentor') found = llJudge(data); } catch (e) {} facts = llFit((found ? found + '\n' : '') + llPlain(data), tcap); }
-      const how = lane === 'mentor' ? 'Give one good point, one mistake and one next step.' : lane === 'guide' ? 'Give the steps in order.' : LEN.tiny[mode] || LEN.tiny.normal;
-      const guide = 'You are my friendly helper for my ' + tabLabel(tab) + ' page. ' + focus(tab) + (facts ? ' Take names and numbers from my notes.' : '') + ' ' + how;
+      if (data) { let found = ''; try { if (lane === 'data' || lane === 'analysis' || lane === 'mentor') found = llJudge(data); } catch (e) {} facts = llFit((found ? found + '\n' : '') + llPlain(data), tcap); }
+      const how = lane === 'mentor' ? 'Give one good point, one mistake and one next step.' : lane === 'guide' ? 'Give the steps in order.' : lane === 'analysis' ? 'Give the main result and one next step.' : LEN.tiny[mode] || LEN.tiny.normal;
+      const guide = 'Answer naturally in your own words about my ' + tabLabel(tab) + ' page. ' + focus(tab) + (facts ? ' Use only names and numbers from the notes.' : '') + ' ' + how;
       const last = ctx >= 2048 ? hist.slice(-2).filter(m => m.content !== 'OK.' && !String(m.content).startsWith('(Earlier')).map(m => ({ role: m.role, content: String(m.content).slice(0, 200) })) : [];
-      const user = [mine().slice(0, 240), facts && 'My notes:\n' + facts, ask].filter(Boolean).join('\n\n');
+      const user = [mine().slice(0, 240), facts, ask].filter(Boolean).join('\n\n');
       return { msgs: [{ role: 'system', content: redact(guide) }, ...(last.length === 2 ? last : []), { role: 'user', content: redact(user) }], rules: guide };
     }
     let rules = 'You are the assistant inside Life Ledger, on the ' + tabLabel(tab) + ' page. ' + (LANE[lane] || LANE.data)[z] + ' ' + focus(tab)
-      + ' Use only names, numbers and dates found in the records, and say when something is not saved. Write the answer itself, in your own words. '
+      + ' Use only names, numbers and dates found in the records, and say when something is not saved. Reply directly in your own words; never repeat these instructions or XML tags. '
       + (LEN.other[mode] || LEN.other.normal) + ' Today is ' + addDays(0) + '.';
     if (z === 'big' && SCENE[tab]) rules += ' About this page: ' + SCENE[tab];
+    if (z === 'big' && /mentor|analysis|data/.test(lane) && APPMAP[tab]?.g) rules += ' Good practice here: ' + APPMAP[tab].g;
     let extra = mine() ? '\n' + mine() : '';
     try { if (!cfg.talk) extra += (skillsBlock(ask) || '') + (z === 'big' ? (memBlock(ask, taskType(ask), 2) || '') : ''); } catch (e) {}
     const user = (data ? '<records>\n' + fit(data, cap) + '\n</records>\n\n' : '') + ask;
@@ -19967,12 +19980,6 @@ function showHistory() {
   clr.addEventListener('click', archiveCur, true);
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(snapLog, 1500); }).observe(log, { childList: true, subtree: true, characterData: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) snapLog(); }); window.addEventListener('pagehide', snapLog);
-  /* ---------- B) long-press (touch or mouse) on YOUR message copies the whole message ---------- */
-  let tm = null, sx = 0, sy = 0, node = null; const stop = () => { clearTimeout(tm); tm = null; node = null; };
-  log.addEventListener('pointerdown', e => { const m = e.target.closest && e.target.closest('.llai-m.__old'); if (!m || (e.pointerType === 'mouse' && e.button !== 0)) return; node = m; sx = e.clientX; sy = e.clientY;
-    tm = setTimeout(async () => { if (!node) return; const nd = node, txt = String((nd.body || nd).innerText || '').trim(); try { getSelection().removeAllRanges(); } catch (x) {} const ok = await copyText(txt); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
-      nd.style.transition = 'outline-color .3s'; nd.style.outline = '2px solid var(--accent)'; setTimeout(() => { nd.style.outline = ''; }, 500); try { showToast(ok ? 'Message copied' : 'Copy blocked by the browser', ok ? 'success' : 'error'); } catch (x) {} node = null; }, 550); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => log.addEventListener(ev, stop)); log.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop(); }); log.addEventListener('scroll', stop, true);
   log.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.llai-m.me') && matchMedia('(pointer:coarse)').matches) e.preventDefault(); });
   const st = document.createElement('style'); st.textContent = '#llAi .llai-m.me{-webkit-touch-callout:none}'; document.head.appendChild(st); }
   else if (++n > 60) clearInterval(iv); }, 300); })();

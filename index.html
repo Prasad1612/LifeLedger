@@ -17504,7 +17504,7 @@ const MCP = (() => {
   async function callModel(sys, user, js, tokens, temp, live, plain) {
     let out = ''; setBusyUI(true); setSt('Understanding your request…');
     let th = '', ans = ''; const paint = () => { if (live) live(partsOf(th, ans)); };      // agent step box: the model's thinking first, then its answer under it
-    try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }], { tokens, temp: temp == null ? .1 : temp, json: js, plain, think: live ? !!cfg.think : undefined, onChunk: live ? (full => { const sp = splitThinkTags(String(full || '')); if (sp.tagged) { if (sp.think) th = sp.think; ans = sp.answer; } else ans = String(full || ''); paint(); }) : undefined, onThought: live ? ((t, l) => { th = String(t || ''); paint(); }) : undefined }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setReady(); return out;
+    try { out = await gen(() => sys ? [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }] : [{ role: 'user', content: redact(user).slice(0, 1200) }], { tokens, temp: temp == null ? .1 : temp, json: js, plain, think: live ? !!cfg.think : undefined, onChunk: live ? (full => { const sp = splitThinkTags(String(full || '')); if (sp.tagged) { if (sp.think) th = sp.think; ans = sp.answer; } else ans = String(full || ''); paint(); }) : undefined, onThought: live ? ((t, l) => { th = String(t || ''); paint(); }) : undefined }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setReady(); return out;
   }
   function planCard(title, rows, foot, src) {
     const d = bubble('', 'ai', src || 'ai'); d.classList.add('llai-plan');
@@ -18025,7 +18025,7 @@ const MCP = (() => {
       try {
         const qClean = String(q).replace(/\s+/g, ' ').trim();
         if (isTiny()) {
-          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + qClean.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
+          raw = await callModel('', ROUTER_SYS_LINES_TINY() + '\n\nUser: ' + qClean.slice(0, 260) + '\nscope:', false, 64, 0, s2.live, true);
           G = cleanGuess(lineGuess('scope: ' + String(raw).replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0]));
         } else {
           raw = await callModel(ROUTER_SYS(), 'User: ' + qClean.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);

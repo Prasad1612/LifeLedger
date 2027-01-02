@@ -17453,7 +17453,7 @@ const MCP = (() => {
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const ctxTab = ctx?.D?.tab || K.tab || (ENT[K.ek] || {}).tab || askTab(q) || activeTab(), brief = tabBrief(ctxTab);
     // tiny model: only the tab's instruction and the data. Long tool lists and rules make a 270M model drift.
-    const tinySys = () => `You are Life Ledger Assistant.\n${brief}\nUse only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet. Reply in 2 to 4 short sentences.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
+    const tinySys = () => `PAGE: ${pagePath(ctxTab)}\n${brief}\nUse only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet. Reply in 2 to 4 short sentences.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
     const sysFor = last => isTiny() && !cfg.sysoff ? tinySys() : `${brief}\n${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly two lines and nothing else: line 1  CALL <tool> {json}  line 2  WHY <max 12 words: why this tool answers the question>\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + (cfg.sysoff ? ' = ' + String(t.d || '').slice(0, 90) : '')).join(cfg.sysoff ? '\n' : ' | ')) +
       `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
@@ -17534,7 +17534,7 @@ const MCP = (() => {
       : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then one line per field, written as the field name, a colon and the value (for example "Title: buy milk"), using only these field names: ${E.f.map(f => f.l).join(', ')}. Never write the word "Label".`)
       + ` ${aiRules(ek, cfg.sysoff || (() => { try { return BRAIN.tier() === 'mid'; } catch (e) { return false; } })())} Use the user's own words for titles and names. The user's own words are final: copy their values exactly. Never guess required details (amount, date, name) the user did not say: leave them out so the app asks. Optional fields (category, notes, description, details, target, time) are yours: ${mode === 'quick' ? 'leave them out unless the user said them.' : 'fill them with sensible values so the form is complete; write notes as one short helpful line.'}\n${c2Brief(ENT[ek] && ENT[ek].tab, ek)}\n${PL.say}\n${pack}`;
     const small = isTiny() && !js;      // 270M-class: long rules make it repeat the instructions instead of answering
-    const smallSys = () => `Copy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nReply with Action: ${A}, Item: ${ek}, Target: <existing name>, then only the changed fields.` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
+    const smallSys = () => `PAGE: ${pagePath(E.tab)}\nCopy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nReply with Action: ${A}, Item: ${ek}, Target: <existing name>, then only the changed fields.` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
     const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into/.test(String(o));
     const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
@@ -18141,32 +18141,53 @@ async function aiReplyAfter(text, seen, seq) {
   if (!replies.length || replies.some(n => n.querySelector('.llai-tag.ai'))) return;   // the AI already answered
   const full = replies.map(n => (n.body || n).innerText || (n.body || n).textContent).join('\n'), result = full.slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
   if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
-  const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + result;
-  const small = isTiny();      // 270M-class: rules in a system prompt are ignored, so it gets only the details and one short request
-  const r = await streamAI(() => small ? [{ role: 'user', content: redact(tinyContext(full)) }] : [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: small ? 160 : 120, temp: .3, label: 'reply', plain: small });
+  const size = llSize(), pk = llPack(full, text, waiting, size);
+  const r = await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: .3, label: 'reply', plain: true });
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
-  if (flat(r.out) === flat(text)) { r.d.remove(); return; }           // a small model often just repeats the message: that is not an answer
-  const known = (result + ' ' + text).replace(/,/g, '');
+  const said = llClean(r.out, pk.task); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
+  if (said !== r.out.trim()) { r.out = said; if (r.d.body) r.d.body.textContent = said; }           // a small model often just repeats the message: that is not an answer
+  const known = (full + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
   const words = x => new Set(String(x).toLowerCase().match(/[a-z]{4,}/g) || []), asked = words(text), out = words(r.out);
-  if (small && [...words(tinyContext(full))].filter(w => !asked.has(w) && out.has(w)).length < 2) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The small model did not use the details. Read the card above.' }));
+  if (size === 'tiny' && [...words(pk.context)].filter(w => !asked.has(w) && out.has(w)).length < 2) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The small model did not use the details. Read the card above.' }));
   pushChat(redact(text).slice(0, 300), r.out);
 }
-/* Small model context, built per page: page, purpose, YOUR DATA first, fields, then one clear task.
-   Button help, chat commands and mentor text are left out, because a 270M model just repeats them. */
-function tinyContext(full) {
-  const lines = String(full).split('\n').map(x => x.trim()).filter(Boolean), clean = x => x.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/^[\s•*-]+/, '').trim();
-  const at = rx => lines.findIndex(x => rx.test(x)), one = (rx, n) => { const i = at(rx); return i < 0 ? '' : clean(lines[i]).replace(n, '').trim(); };
-  const page = one(/^📖/u, /^/) || one(/ form · /, /^/), purpose = one(/Motive:/, /^Motive:\s*/), di = at(/Your data now|SUMMARY:/);
-  const data = di < 0 ? [] : lines.slice(di).map(clean).filter(x => x && !/^(Your data now:?|How I help|Mentor tip|In chat)/i.test(x)).slice(0, 5).map(x => x.slice(0, 140));
-  const must = one(/Must fill:/, /^Must fill:\s*/), opt = one(/Optional:/, /^Optional:\s*/);
-  if (!page && !data.length && !must) return 'TEXT:\n' + lines.map(clean).join('\n').slice(0, 600) + '\n\nSay what the TEXT says in 2 short sentences.';
-  const out = []; if (page) out.push('PAGE: ' + page); if (purpose) out.push('PURPOSE: ' + purpose.slice(0, 160)); if (data.length) out.push('DATA:\n' + data.join('\n'));
-  if (must) out.push('REQUIRED FIELDS: ' + must); if (opt && !data.length) out.push('OPTIONAL FIELDS: ' + opt.slice(0, 200));
-  const task = data.length ? 'Using only the DATA, write 3 short sentences: the totals, what stands out, and one next step.' : must ? 'Write 2 short sentences: what this form is for and which fields are required.' : 'Write 2 short sentences about what this page is for.';
-  return out.join('\n') + '\n\n' + task;
+/* ===== CONTEXT BUILDER: one place that decides what any model is told =====
+   size  : tiny (270M) one short message, task last | small (0.6B-0.8B) short rules + context | big (E4B, Gemini) full data
+   kind  : picked from the person's words (create, edit, copy, delete, tick, analyse, explain, chat)
+   page  : title, purpose, the person's DATA, then the form fields. App button help is left out. */
+function llSize() {
+  if (useGem()) return 'big';
+  const id = String((window.LLAI && window.LLAI.activeId) || cfg.eng2 || '').toLowerCase();
+  return /e2b|e4b|gemma-?4|srv/.test(id) ? 'big' : /qwen|q35/.test(id) ? 'small' : isTiny() ? 'tiny' : 'big';
 }
+const LL_LIMIT = { tiny: { data: 5, line: 140, opt: 160, tokens: 160 }, small: { data: 12, line: 180, opt: 300, tokens: 200 }, big: { data: 40, line: 300, opt: 900, tokens: 360 } };
+const llKind = t => /\b(delete|remove|erase)\b/i.test(t) ? 'delete' : /\b(copy|duplicate|clone)\b/i.test(t) ? 'copy' : /\b(reopen|untick|uncheck|complete|finish|tick)\b/i.test(t) ? 'tick' : /\b(edit|change|update|rename|set|move)\b/i.test(t) ? 'edit' : /\b(add|create|new|log|record)\b/i.test(t) ? 'create' : /\b(analy|summar|review|how (?:much|many|am)|progress|pending|overdue|follow ups?|mentor)/i.test(t) ? 'analyse' : /\b(what|how|where|tell me|explain|describe|fields?)\b/i.test(t) ? 'explain' : 'chat';
+const LL_TASK = {
+  create: 'Say what will be added, using the values shown.', edit: 'Say what will change, from the old value to the new one.', copy: 'Say which item will be copied.',
+  delete: 'Say which item will be deleted.', tick: 'Say which item will be ticked or unticked.',
+  analyse: 'Give the totals, what stands out, and one next step.', explain: 'Say what this is for, what is needed, and what the DATA shows if there is any.', chat: 'Answer the question in a friendly way.' };
+function llPack(full, text, waiting, size) {
+  const L = LL_LIMIT[size], lines = String(full).split('\n').map(x => x.trim()).filter(Boolean), clean = x => x.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/^[\s•*-]+/, '').trim();
+  const at = rx => lines.findIndex(x => rx.test(x)), one = (rx, n) => { const i = at(rx); return i < 0 ? '' : clean(lines[i]).replace(n, '').trim(); };
+  const noise = /^(Your data now:?|How I help|Mentor tip|In chat|In the app|Edit:|Copy:|Delete:|Try saying|I ask |Tip:|Say )/i;
+  const page = one(/^📖/u, /^/) || one(/ form · /, /^/), purpose = one(/Motive:/, /^Motive:\s*/), must = one(/Must fill:/, /^Must fill:\s*/), opt = one(/Optional:/, /^Optional:\s*/);
+  const di = at(/Your data now|SUMMARY:/), structured = !!(page || must || di >= 0);
+  const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
+  const out = []; if (page) out.push('PAGE: ' + page); if (purpose) out.push('PURPOSE: ' + purpose.slice(0, 160)); if (data.length) out.push('DATA:\n' + data.join('\n'));
+  if (must) out.push('REQUIRED FIELDS: ' + must); if (opt && (size !== 'tiny' || !data.length)) out.push('OPTIONAL FIELDS: ' + opt.slice(0, L.opt));
+  let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
+  const task = LL_TASK[kind] + (waiting ? ' Nothing is saved yet: ask to approve the card.' : ''), len = size === 'big' ? 'Use as much detail as the DATA supports.' : 'Write 2 or 3 short sentences.';
+  return { context: out.join('\n'), task: task + ' ' + len, tokens: L.tokens };
+}
+function llMessages(pk, text, size) {
+  if (size === 'tiny') return [{ role: 'user', content: redact(pk.context + '\n\n' + pk.task) }];      // no system rules: a 270M model repeats them
+  return [{ role: 'system', content: 'You are Life Ledger Assistant. Use only names and numbers found in the context. Never repeat these instructions or the context labels; write the answer itself.\nTASK: ' + pk.task },
+    { role: 'user', content: redact(pk.context + '\n\nQUESTION: ' + String(text).slice(0, 300)) }];
+}
+/* drop instruction lines a model copied into its answer */
+const llClean = (out, task) => String(out).split('\n').filter(x => !/^\s*\**(PAGE|PURPOSE|DATA|TASK|QUESTION|REQUIRED FIELDS|OPTIONAL FIELDS)\**\s*:/i.test(x) && !(x.trim().length > 15 && task.includes(x.trim()))).join('\n').trim();
 /* ---------- several requests in ONE sentence: "complete task run, add habit eat well, evening task list" ---------- */
 const MV_RX = /\b(?:add|create|make|write|generate|complete|finish|tick|untick|mark|delete|remove|edit|update|change|rename|show|list|tell|give|open|reopen|copy|plan|summari[sz]e|analy[sz]e)\b/i;
 let multiReqId = 0;

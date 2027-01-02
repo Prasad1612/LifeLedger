@@ -17952,9 +17952,9 @@ const MCP = (() => {
     const plainChat = !cfg.sysoff && !BRAIN.aiFirst() && !Dm && S.scope === 'general' && S.need === 'chat';       // rules already say "just answer" (e.g. "write 3 quotes"): a 0.6B router adds only delay and junk text       // rules and Decision Maker agree with high confidence → no need to spend a Gemma generation
     // "add goal run fast": the verb and the item are both in your words, so the rules are enough
     const named = !cfg.sysoff && S.need === 'task' && !!ENT[S.entity] && new RegExp('\\b(?:' + ENT[S.entity].al + ')\\b', 'i').test(q);
-    if (named) { S.tab = ENT[S.entity].tab; Dm = null; }
+    if (named) { S.tab = ENT[S.entity].tab; if (isTiny()) Dm = null; }
     let M = Dm, raw = '';
-    if (!named && !sure && !plainChat && (cfg.sysoff || BRAIN.prof().gemmaRouter || (BRAIN.aiFirst() && !isTiny()))) {
+    if (!(named && isTiny()) && !sure && !plainChat && (cfg.sysoff || BRAIN.prof().gemmaRouter || (BRAIN.aiFirst() && !isTiny()))) {
       const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live); G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
         if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); } } catch (e) {}
@@ -17962,7 +17962,7 @@ const MCP = (() => {
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (plainChat) card.step('AI router skipped').ok('rules read this as a plain writing/chat request → answering directly (no extra model call)');
     else if (sure) card.step('Gemma router skipped').ok('rules and Decision Maker already agree (' + Math.round(Dm.conf * 100) + '%) → saves a model call');
-    else if (named) card.step('AI router skipped').ok('you named the item (' + S.entity + '), so the rules are enough');
+    else if (named && isTiny()) card.step('AI router skipped').ok('you named the item (' + S.entity + '), so the rules are enough');
     else if (!Dm) card.step('Small-model mode (270M)').ok('Gemma is not asked to classify; rules decide' + (BRAIN.embReady() ? '' : ' (load the Decision Maker for better routing)'));
     let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;
@@ -17973,7 +17973,7 @@ const MCP = (() => {
     if (force && force.D) { D = { ...force.D, ask: '' }; }
     if (userStopped) { card.finish('Stopped'); return true; }
     card.step('Compare + decide').ok(`${D.why}\n→ scope=${D.scope} · need=${D.need}` + (D.tab ? ' · tab=' + D.tab : '') + (D.entity ? ' · item=' + D.entity : ''));
-    if (!force && !multiKeep) { const dbt = doubtOf(S, M, D, q); if (dbt) { card.finish('Not sure what you mean → asking you'); askIntent(q, mode, K0, S, M, D, dbt); return true; } }
+    if (!force && !multiKeep && !named) { const dbt = doubtOf(S, M, D, q); if (dbt) { card.finish('Not sure what you mean → asking you'); askIntent(q, mode, K0, S, M, D, dbt); return true; } }
     if (D.ask && D.scope === 'page' && !D.tab && !D.entity && S.need !== 'chat') {            // Gemma is unsure and nothing concrete was found: ask, then the chat continues
       card.finish('Needs one detail from you'); say('❓ ' + D.ask, 'ai'); pushChat(redact(q).slice(0, 300), D.ask); return true; }
     if (D.scope === 'general') { return ask(q, mode, { kind: (S.kind === 'mentor' || D.need === 'mentor') ? 'mentor' : 'general', data: false, ek: null, tab: null }, { card }); }
@@ -18093,7 +18093,7 @@ async function aiReplyAfter(text, seen, seq) {
   }
   if (form || !ready()) return;                                   // a follow-up question is open, or no model is loaded
   const replies = added().filter(n => n.matches('.llai-m.ai'));
-  if (!replies.length || replies.some(n => !n.classList.contains('llai-plan') && n.querySelector('.llai-tag.ai'))) return;   // the AI already answered
+  if (!replies.length || replies.some(n => n.querySelector('.llai-tag.ai'))) return;   // the AI already answered
   const result = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
   const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + result;
   const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' });
@@ -18212,7 +18212,8 @@ async function handle0(text, opt) {
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
-  else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }   // AI only: every message goes to Gemma first (greetings, create, chat)
+  else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }
+  else if (cfg.route !== 'rules' && !opt?.rule && !form && (window.NativeLLM || window.LLAI?.loaded || loadOK) && mcpClassify(text).kind === 'action') { ask = text; aiOnlyAsk = true; }   // AI only: every message goes to Gemma first (greetings, create, chat)
   if (ask !== null) {
     forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }

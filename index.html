@@ -14881,19 +14881,24 @@ function guideFor(q, max = 2) {                           // keyword scoring (no
     .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, max).map(x => x.g);
 }
 const GUIDE_Q = /\b(how|where|what is|what does|which tab|open|add|create|set ?up|setting|settings|button|feature|mode|tab|use|enable|find|change|delete|export|import|backup)\b/i;
+/* 🔧 MCP sharing switches for snapshots built without a tool call (some pages show data from other tabs) */
+function aiShared(tab) {
+  const from = { analytics: ['journal'], trading: ['trading', 'journal'], calendar: ['daily'], dashboard: ['dashboard', 'daily', 'money', 'journal', 'habits', 'goals'] }[tab] || [tab];
+  try { return from.every(t => MCP.tabOk(t)); } catch (e) { return true; }
+}
 function buildContext(tab, ctxTokens, mode) {   // what the small model may know; stable prefix first so the engine can reuse its cache
   const M = MODES[mode] || MODES.normal, now = new Date();
   const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - tk(M.tokens) - 150) * 3.2)));
-  const d = tabData(tab), fl = d.lines.split('\n');
+  const shared = aiShared(tab), d = shared ? tabData(tab) : { lines: '(this tab is not shared with the AI)', pos: [], neg: [] }, fl = d.lines.split('\n');
   // Prefer agent card + live data; keep instructions short so 270M stays on-task
   const agentMax = Math.min(1000, Math.floor(budget * 0.45));
   const parts = [
     `You are Life Ledger Assistant on the user's device. Answer from PAGE/DATA only for planner facts; never invent numbers or names. For create/edit/delete, give the exact chat command from PAGE. Be brief.` + (mode === 'deep' ? ' Deep mode: add practical next steps.' : ''),
     `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Open: "${tabLabel(activeTab())}".`,
     `PAGE (create/edit/delete/copy + fields):\n` + pageAgentCtx(tab, agentMax),
-    `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 280) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
+    `DATA "${tabLabel(tab)}":\n` + d.lines + (shared && fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 280) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
   ];
-  if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation') continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
+  if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation' || !aiShared(k)) continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
   let out = ''; for (const part of parts) { const room = budget - out.length - 2; if (room < 80) break; out += part.slice(0, room) + '\n\n'; }
   return redact(out.trim());
 }
@@ -15308,7 +15313,7 @@ function chatBudget() {
 /* Extractive keyword summary: no paraphrasing, just the most telling words the text already contains (numbers, names, rare words), in original order. */
 const KW_STOP = new Set('a an the and or but if then so of to in on at by for with from as is are was were be been am do does did done have has had will would can could should may might must i me my mine we us our you your he she it its they them their this that these those there here what which who whom whose when where why how not no yes ok okay please just also very really about into out up down over under again more most some any all each other than too only own same such both few can t s don im ive id ill thanks thank hi hello hey tell show give let get got make want need like know think say said use using one two'.split(' '));
 function keyWords(text, n) {
-  const toks = String(text || '').replace(/https?:\/\/\S+/g, ' ').match(/[A-Za-z][A-Za-z'-]*|\d[\d.,:/%-]*/g) || [], freq = new Map(), first = new Map();
+  const toks = String(text || '').replace(/https?:\/\/\S+/g, ' ').match(/\p{L}[\p{L}\p{M}'-]*|\d[\d.,:/%-]*/gu) || [], freq = new Map(), first = new Map();
   toks.forEach((w, i) => { const k = w.toLowerCase(); if (KW_STOP.has(k) || (k.length < 3 && !/\d/.test(k))) return; freq.set(k, (freq.get(k) || 0) + 1); if (!first.has(k)) first.set(k, { i, w }); });
   const score = (k, f) => f * 2 + Math.min(k.length, 9) / 3 + (/\d/.test(k) ? 3 : 0) + (/^[A-Z]/.test(first.get(k).w) && first.get(k).i > 0 ? 1.5 : 0);
   return [...freq].map(([k, f]) => [k, score(k, f)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]).sort((a, b) => first.get(a).i - first.get(b).i).join(' ');
@@ -15869,7 +15874,7 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // MCP-lite gate: actions go to the checked plan flow; general questions get NO app context; data questions get tool results
   { let K = mcpClassify(q); { const ra = roleApply(K, q); K = ra.K; q = ra.q; }
-    if (cfg.multi && !cfg.talk && K.data && K.kind !== 'action' && !howto) { if (await multiRun(q, mode, K)) return; }
+    if (cfg.multi && !cfg.talk && (K.data || (/(^|\s)@\w/.test(q) && roleNow() !== 'chatbot')) && K.kind !== 'action' && !howto) { if (await multiRun(q, mode, K)) return; }
     // a plain knowledge question ("what is a stop loss?") needs no model router: skipping it saves two slow passes on a small model
     if (cfg.route !== 'rules' && !cfg.sysoff && !howto && !K.data && (K.kind === 'general' || K.kind === 'mentor') && MCP_GENQ.test(q) && !/\b(my|mine|me|i|today|tab|page|app|task|tasks)\b/i.test(q)) return MCP.ask(q, mode, K);
     if (cfg.route !== 'rules' && cfg.agent2 !== false && (cfg.sysoff || K.kind === 'action' || (!howto && (mode !== 'deep' || K.kind === 'general')))) { if ((await MCP.agent(q, mode, K)) !== false) return; }
@@ -15885,7 +15890,7 @@ PAGE:
 ${tabCtx(tab)}
 Examples of commands on this app: ${ex}. If unsure, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
-  if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
+  if (mentor) { sys += '\n' + MENTOR; if (!plan && aiShared('trading')) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   if (!howto) sys += c2Brief(tab);
   const hist = histForAI(mode, howto);
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
@@ -17255,9 +17260,9 @@ const MCP = (() => {
   const T = {
     tabs: mk('read', '🗂', 'List every tab of the app', '{}', 'tab names only', 'what tabs do you have?', {}, () => Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ')),
     gaps: mk('read', '🩺', 'Which fields are empty (and which always hold one value) in each kind of item, with counts, so you can ask the user to fill them', '{"entity":"trade"}', 'counts of empty fields only', 'what is not filled in my trades?', { entity: 'trade' },
-      ({ entity }) => { const e = String(entity || '').toLowerCase(), ks = ENT[e] ? [e] : Object.keys(ENT); return ks.map(k => { const st = healthStats(k), bad = st.cols.filter(c => c.miss.length || c.same).map(c => c.l + (c.req ? '*' : '') + ' ' + (c.miss.length ? c.miss.length + '/' + st.n + ' empty' : 'always ' + c.same)); return k + ' (' + st.n + ' items): ' + (st.n ? bad.join(', ') || 'all filled' : 'none saved'); }).join('\n').slice(0, 1600) + '\nThe user can open the 🩺 Data panel to fill gaps.'; }),
+      ({ entity }) => { const e = String(entity || '').toLowerCase(), ks = (ENT[e] ? [e] : Object.keys(ENT)).filter(k => tabOk(ENT[k].tab)); if (!ks.length) return 'BLOCKED: that tab is not shared with the AI (🔧 MCP settings).'; return ks.map(k => { const st = healthStats(k), bad = st.cols.filter(c => c.miss.length || c.same).map(c => c.l + (c.req ? '*' : '') + ' ' + (c.miss.length ? c.miss.length + '/' + st.n + ' empty' : 'always ' + c.same)); return k + ' (' + st.n + ' items): ' + (st.n ? bad.join(', ') || 'all filled' : 'none saved'); }).join('\n').slice(0, 1600) + '\nThe user can open the 🩺 Data panel to fill gaps.'; }),
     values: mk('read', '🏷️', 'Names the user already uses in a field (category, mode, source, strategy…) with counts, so new items reuse the same names', '{"entity":"money","field":"category"}', 'value counts only', 'which categories do I use for money?', { entity: 'money', field: 'category' },
-      ({ entity, field }) => { const e = String(entity || '').toLowerCase(); if (!ENT[e]) return 'Tell me the kind of item (task, money, trade, habit…).'; const f = String(field || '').toLowerCase(); return (usualVals(e, f && ENT[e].f.some(x => x.k.toLowerCase() === f) ? ENT[e].f.find(x => x.k.toLowerCase() === f).k : '') || 'No saved values yet for this item.'); }),
+      ({ entity, field }) => { const e = String(entity || '').toLowerCase(); if (!ENT[e]) return 'Tell me the kind of item (task, money, trade, habit…).'; const f = String(field || '').toLowerCase(); gate(ENT[e].tab); return (usualVals(e, f && ENT[e].f.some(x => x.k.toLowerCase() === f) ? ENT[e].f.find(x => x.k.toLowerCase() === f).k : '') || 'No saved values yet for this item.'); }),
     tab_info: mk('read', '📖', 'What a tab is, its fields, and how to create / edit / copy / delete there', '{"tab":"money"}', 'the built-in app guide (no personal data)', 'explain the Money tab', { tab: 'money' },
       ({ tab }) => { const t = nTab(tab), m = APPMAP[t]; return `${tabLabel(t)} tab (${pagePath(t)})` + (m ? `. ${m.w} Create: ${m.c} Edit: ${m.e || '-'} Copy: ${m.x || '-'} Delete: ${m.d || '-'}` : '. ' + aboutTab(t)); }),
     entities: mk('read', '🧩', 'Kinds of items (task, goal, trade…), their tab and how many are saved', '{}', 'item counts only', 'what kinds of items can I save?', {},
@@ -17266,9 +17271,10 @@ const MCP = (() => {
       ({ entity }) => { const ek = nEnt(entity), S = SAMPLE[ek]; return schemaLine(ek) + (S ? `\nExample: "${S.say}" -> ${JSON.stringify(S.f)}` : ''); }),
     records: mk('read', '📃', 'Your saved items of one kind, newest first (optional text filter)', '{"entity":"task","query":"pending"}', 'the items you saved in that tab', 'show my pending tasks', { entity: 'task', query: 'pending' },
       ({ entity, query }) => { const ek = nEnt(entity), E = ENT[ek]; gate(E.tab); let rows = eGet(E); const q = String(query || '').trim(), tot = rows.length;
-        if (q) { const c = cands(E, q.replace(/\b(pending|open|all|recent|latest|show|list)\b/gi, ' ')); if (c.length) rows = c; }
+        const term = q.replace(/\b(pending|open|all|recent|latest|show|list|not done)\b/gi, ' ').trim(); let miss = false;
+        if (term) { const c = cands(E, term); if (c.length) rows = c; else miss = true; }
         if (/pending|open|not done/i.test(q) && rows.some(r => 'done' in r)) rows = rows.filter(r => !r.done);
-        return `${tot} ${E.n}(s) saved${q ? `, ${rows.length} match "${q}"` : ''}:\n` + (rows.slice(-8).reverse().map(r => '- ' + eLab(E, r).slice(0, 70)).join('\n') || '(none)'); }),
+        return `${tot} ${E.n}(s) saved${miss ? `, none matched "${term}" (latest items shown instead)` : q ? `, ${rows.length} match "${q}"` : ''}:\n` + (rows.slice(-8).reverse().map(r => '- ' + eLab(E, r).slice(0, 70)).join('\n') || '(none)'); }),
     recall: mk('read', '🧠', 'Find saved items by MEANING across all tabs (best for fuzzy questions like "notes about risk")', '{"query":"food spending","entity":"money"}', 'the most relevant saved items', 'what did I write about stop loss', { query: 'a' },
       ({ query, entity, tab, k }) => { query = String(query || '').trim(); if (!query) return 'Give a short description of what to find.'; const r = BRAIN.recallSync(query, { entity: entity ? nEnt(entity) : '', tab: tab ? nTab(tab) : '', k: Math.min(+k || BRAIN.prof().k, 8) }); return r || 'No matching saved item.'; }),
     search: mk('read', '🔎', 'Find a word across all shared tabs', '{"q":"TCS"}', 'titles of items in shared tabs', 'find anything about TCS', { q: 'a' },
@@ -17371,8 +17377,9 @@ const MCP = (() => {
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const sysFor = last => `${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly two lines and nothing else: line 1  CALL <tool> {json}  line 2  WHY <max 12 words: why this tool answers the question>\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + (cfg.sysoff ? ' = ' + String(t.d || '').slice(0, 90) : '')).join(cfg.sysoff ? '\n' : ' | ')) +
-      `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
-    const extra = []; let out = '', sys = '';
+      `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + fit(res.slice(0, base), budget);
+    const extra = [], base = res.length; let out = '', sys = '';
+    const fit = (list, left) => list.map((x, i) => { const line = `[${x.n}] ${x.t}`.slice(0, Math.max(0, Math.floor(left / (list.length - i)))); left -= line.length + 1; return line; }).join('\n');
     const RMAX = BRAIN.prof().rounds;
     for (let round = 0; round < RMAX; round++) {
       sys = sysFor(round === RMAX - 1);
@@ -17397,7 +17404,7 @@ const MCP = (() => {
         const w = document.createElement('div'); w.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;color:var(--text2)';
         w.innerHTML = '<b style="color:var(--yellow)">📊 From your data:</b><br>' + esc(res.map(x => x.t).join('\n').slice(0, 800)).replace(/\n/g, '<br>'); r.d.appendChild(w);
       }
-      if (!cfg.sysoff && !cfg.talk) { try { const rv = await c2Review(q, { d: r.d, out, error: false }, { sys, ask: `${cq}\n(${M.hint})`, M, mode, hist, data: true }); if (rv && rv.out && rv.out !== out) { out = rv.out; r = rv; } else if (!rv || !rv.out) { /* keep the first answer */ } } catch (e) {} }      // AI + system: the system checks the AI answer (numbers must exist in your data); AI only: no check
+      if (!cfg.sysoff && !cfg.talk) { try { const rv = await c2Review(q, { d: r.d, out, error: false }, { sys: [sys, ...extra.map(e => e.content)].join('\n'), ask: `${cq}\n(${M.hint})`, M, mode, hist, data: true }); if (rv && rv.out && rv.out !== out) { out = rv.out; r = rv; } else if (!rv || !rv.out) { /* keep the first answer */ } } catch (e) {} }      // AI + system: the system checks the AI answer (numbers must exist in your data); AI only: no check
       pushChat(cq, out); speak(out.slice(0, 400)); if (out.length > 200) attachActions(r.d, out, { q, tab: K.tab || activeTab(), mode, src: 'ai' }); return;
     }
   }
@@ -17921,7 +17928,7 @@ const MCP = (() => {
       const more = D.need === 'guide' ? [D.tab ? ['tab_info', { tab: D.tab }] : ['how_to', { q }]] : (cfg.sysoff || D.need === 'mentor') ? starters(Ka, q) : [];
       for (const [n, a] of more) { if (!toolOn(n)) continue; const st = card.step('Reading ' + lbl(n, a)); const t = String(await run(n, a)); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } }
     }
-    D.tools.forEach(([n, a]) => { const st = card.step('Reading ' + lbl(n, a)), t = run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } });
+    for (const [n, a] of D.tools) { const st = card.step('Reading ' + lbl(n, a)), t = String(await run(n, a)); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } }
     if (D.need === 'task') { const r = await act(q, Kt, { card }); if (r !== false) return r; return ask(q, mode, Ka, { card }); }
     if (D.need === 'both') { await ask(q, mode, Ka, { card, pre }); return act(q, Kt, {}); }
     return ask(q, mode, Ka, { card, pre });
@@ -19261,17 +19268,19 @@ const multiOn = () => !!cfg.multi && !cfg.talk;
 function setMulti(v, quiet) { cfg.multi = !!v; SS('multi', v ? '1' : '0'); paintMulti(); if (!quiet) say(v ? '🕸 Multi-agent is ON: for questions about your data the Master Coordinator picks the right specialists (Finance, Trading, Mentor, Risk… or your own), each reads its own tabs, then the Master combines them. Changes still need your approval. Manage them with /agents.' : '🕸 Multi-agent is OFF: one AI answers as before.', 'sys'); }
 function paintMulti() { document.body.classList.toggle('ll-mchat-min', !cfg.mchat); { const mb = $('llAiMChatBtn'); if (mb) { mb.textContent = cfg.mchat ? '👁 Agent chat: show' : '🙈 Agent chat: hide'; mb.classList.toggle('llq-on', !cfg.mchat); mb.title = 'Show or hide the master ↔ sub agent messages (final answer is always shown)'; mb.onclick = () => setMChat(!cfg.mchat); } }
   const b = $('llAiMultiBtn'); if (!b) return; b.textContent = cfg.multi ? '🕸 Multi-agent: ON' : '🕸 Multi-agent: OFF'; b.classList.toggle('llq-on', !!cfg.multi); b.title = 'Tap to switch. Long press or /agents to manage master and sub agents'; b.onclick = () => setMulti(!cfg.multi); b.oncontextmenu = e => { e.preventDefault(); showAgents(); }; }
+const agHas = (text, w) => /^[\x20-\x7e]+$/.test(w)     // whole words for English ("cash" does not match "cashew"); other scripts keep substring match
+  ? new RegExp('(?<![a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|d|ed|ing|al)?(?![a-z0-9])').test(text) : text.includes(w);
 function agPick(q, K) {                // the master chooses sub agents: @mention, trigger words, tab, name, meaning overlap (no model tokens used)
   const ql = String(q).toLowerCase(), subs = agGet().filter(a => a.on && a.role === 'sub'), ment = [...ql.matchAll(/@([\w-]+)/g)].map(m => agSlug(m[1]));
   const forced = subs.filter(a => ment.some(m => m && (agSlug(a.name).startsWith(m) || agSlug(a.id) === m))); if (forced.length) return { list: forced, forced: true, why: forced.map(a => a.name + ' = chosen by @mention') };
   const qw = new Set(skWords(q)), tab = K && K.tab, mt = (typeof findTabIn === 'function' && findTabIn(q)) || null;
-  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && ql.includes(w)) s += 3; }); if (ql.includes(a.name.toLowerCase().replace(/ (agent|manager)$/, ''))) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
+  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && agHas(ql, w)) s += 3; }); if (ql.includes(a.name.toLowerCase().replace(/ (agent|manager)$/, ''))) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
     const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) s += h; if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) s += 3; return { a, s }; });
   return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s) };
 }
 function agData(a, q, wide) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
   const out = [], base = (a.tools && a.tools.length ? a.tools : ['summary']).map(n => n === 'get_data' ? 'records' : n), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
-  const run = (n, x) => { try { const r = MCP.run(n, x); return Promise.resolve(r); } catch (e) { return Promise.resolve(''); } };
+  const run = (n, x) => { try { const r = MCP.run(n, x); return Promise.resolve(r).catch(() => ''); } catch (e) { return Promise.resolve(''); } };
   const jobs = []; tools.forEach(n => { if (n === 'summary') tabs.forEach(t => jobs.push(run(n, { tab: t }))); else if (n === 'records') tabs.forEach(t => { const e = TAB_ENT[t]; if (e) jobs.push(run(n, { entity: e })); }); else if (n === 'search') jobs.push(run(n, { q: skWords(q).slice(0, 2).join(' ') || 'a' })); else if (n === 'recall') jobs.push(run(n, { query: q })); else jobs.push(run(n, {})); });
   return Promise.all(jobs).then(r => r.map(x => String(x || '').trim()).filter(x => x && !/^BLOCKED|^TOOL OFF/.test(x)).map(x => x.slice(0, lim)).join('\n---\n').slice(0, lim * 2));
 }
@@ -19307,7 +19316,7 @@ function agProblems(out, data, tiny) {
 function agFallback(data) { const l = String(data || '').split('\n').map(x => x.replace(/^[\s\-–•*]+/, '').trim()).filter(x => x.length > 6 && !/^---/.test(x)); return { finding: (l[0] || 'No saved data for this area yet.').slice(0, 160), evidence: l.slice(1, 3).join(' · ').slice(0, 200), next: l.length ? 'Open the tab and check these numbers.' : 'Add data to its tabs, or share them in 🔧 MCP.', conf: 'low', fallback: true }; }
 function agRender(a, p, low) { return a.icon + ' **' + a.name + '**' + (low ? ' ⚠️ low confidence' : '') + '\n- **Finding:** ' + (p.finding || '-') + (p.evidence ? '\n- **Evidence:** ' + p.evidence : '') + (p.risk ? '\n- **Risk:** ' + p.risk : '') + '\n- **Next:** ' + (p.next || '-'); }
 async function multiRun(q, mode, K) {
-  if (!multiOn()) return false; const all = agGet(), master = all.find(a => a.on && a.role === 'master') || AG_DEF[0], pk = agPick(q, K); if (!pk.list.length) return false;
+  if (!multiOn()) return false; q = q.replace(/ \(look at my recent [^)]*\)$/, ''); const all = agGet(), master = all.find(a => a.on && a.role === 'master') || AG_DEF[0], pk = agPick(q, K); if (!pk.list.length) return false;
   const tiny = isTiny(), cq = redact(q.replace(/@[\w-]+/g, '')).trim().slice(0, 500) || redact(q).slice(0, 500), M = MODES[mode] || MODES.normal, res = [], t0 = Date.now(), many = pk.list.length > 1;
   const card = agentCard('🕸 Multi-agent · ' + master.name + ' ↔ sub agents'); card.el.classList.add('llai-mchat');
   const ms = (label, kind) => { const st = card.step(label), row = card.el.lastElementChild; if (row) { row.classList.remove('k-sys', 'k-ai', 'k-mcp'); row.classList.add(kind || 'k-agent'); } return st; };
@@ -19412,13 +19421,14 @@ function roleApply(K, q) {                    // returns the classification to u
   const tab = K.tab || (K.data ? activeTab() : null);
   if (r === 'chatbot') return { K: { kind: 'general', data: false, ek: null, tab: null }, q };
   if (r === 'assistant') return { K: { kind: K.kind === 'analysis' ? 'analysis' : 'read', data: true, ek: K.ek, tab: K.tab || activeTab() }, q };
-  if (r === 'agent') return { K: { kind: 'action', data: true, ek: K.ek || TAB_ENT[activeTab()] || null, tab: K.tab || activeTab() }, q };
+  if (r === 'agent') return { K, q };      // Agent may act, but a question stays a question
   const hint = /\b(trade|trades|trading|money|spend|spent|expense|journal|habit|task)\b/i.test(q) ? '' : ' (look at my recent trades, journal and spending decisions)';
   return { K: { kind: 'mentor', data: true, ek: K.ek, tab: K.tab || null }, q: q + hint };
 }
 function roleBlocks(text, l) {                // read-only roles never change data
-  const r = roleNow(); if (r === 'auto' || r === 'agent' || cfg.talk || /^\//.test(text) || YES.test(l) || NO.test(l)) return false;
-  if (mcpClassify(text).kind !== 'action') return false;
+  const r = roleNow(); if (r === 'auto' || r === 'agent' || cfg.talk || YES.test(l) || NO.test(l)) return false;
+  const t = text.replace(/^\/(?:gemma|quick|normal|deep)\s+/i, ''), bulk = /^\/tasks?\s+(?:add|delete|remove|edit|update)\b/i.test(t);
+  if (!bulk && (/^\//.test(t) || mcpClassify(t).kind !== 'action')) return false;
   say('🛡 ' + ROLES[r][1] + ' cannot create, edit or delete. Switch the role to 🛠 Agent (or Auto) to do that.', 'sys'); return true;
 }
 
@@ -19566,7 +19576,7 @@ let memTagged = false;
 const memGet = () => { const a = lsJ(MEM_K, []); if (!Array.isArray(a)) return []; if (!memTagged) { try { let ch = false; a.forEach(e => { if (e && e.type !== 'note' && e.tab === undefined) { Object.assign(e, memTag(e.q)); ch = true; } }); memTagged = true; if (ch) lsW(MEM_K, a); } catch (e) {} } return a; };
 const memScore = e => e.ok * 2 - e.cancel - e.fail * 2;
 const memSet = a => { a.sort((x, y) => (memScore(y) + y.t / 1e13) - (memScore(x) + x.t / 1e13)); lsW(MEM_K, a.slice(0, 150)); };
-const wset = s => new Set(String(s).toLowerCase().replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').split(/\s+/).filter(w => w.length > 2 && !MEM_STOPW.has(w)));
+const wset = s => new Set(String(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !MEM_STOPW.has(w)));
 /* one-time cleanup: earlier versions also counted every approved action as a success. Keep only rated answers (act 'answer') and your own notes. */
 try { if (localStorage.getItem('ll_ai_memfix1') !== '1') { const a0 = lsJ(MEM_K, []); if (Array.isArray(a0)) lsW(MEM_K, a0.filter(e => e && (e.type === 'note' || e.act === 'answer'))); localStorage.setItem('ll_ai_memfix1', '1'); } } catch (e) {}
 let memLast = { k: '', o: '', t: 0 };
@@ -19579,13 +19589,13 @@ function memNote(out, i) {
   if (i.tag) Object.assign(e, i.tag); e[out] = (e[out] || 0) + 1; e.t = Date.now(); if (out === 'ok' && i.ex) e.ex = redact(String(i.ex)).replace(/\s+/g, ' ').trim().slice(0, 260); if (out === 'cancel' && i.bx) e.bx = redact(String(i.bx)).replace(/\s+/g, ' ').trim().slice(0, 260); memSet(a);
 }
 function memChoice(text, opts, i) { if (!opts || opts.length < 2 || !/^✅/.test(opts[0].label)) return; const t = String(text || '').split('\n'); memNote(i === 0 ? 'ok' : 'cancel', { act: t[0].replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '), ex: t.slice(0, 3).join(' · ').replace(/^[⚠️📋\s]+/, '') }); }
-function memAns(good, q, text) { const nz = x => String(x || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40), R = window.__llaiRoute, same = !!(R && nz(R.q) === nz(q));
+function memAns(good, q, text) { const nz = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40), R = window.__llaiRoute, same = !!(R && nz(R.q) === nz(q));
   let type = taskType(q); if (same && R.tab && type === 'general') { try { type = grpOf(R.tab + ' ' + q); } catch (e) {} }
   const tag = same ? { tab: R.tab, ek: R.ek, kind: R.kind, mode: R.mode, ai: R.ai } : { ...memTag(q), mode: '', ai: String(aiName() || '').slice(0, 24) };
   memNote(good ? 'ok' : 'cancel', { rated: true, q, type, tag, act: 'answer', ex: good ? String(text || '').replace(/\s+/g, ' ').slice(0, 260) : '', bx: good ? '' : String(text || '').replace(/\s+/g, ' ').slice(0, 260) }); try { showToast(good ? '👍 Saved to Helpful memory' : '👎 Saved to Not helpful memory (the AI will avoid it)', good ? 'success' : 'info'); } catch (e) {} }
 window.__llaiRate = function (good, q, text) { if (!cfg.mem) { try { showToast('Agent memory is OFF. Type /memory on so your 👍/👎 can teach the agent.', 'info'); } catch (e) {} return false; } memAns(good, q, text); return true; };
-const memNorm = x => String(x || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f ]+/g, ' ').replace(/\s+/g, ' ').trim();
-function memBest(q, type, n) { const qw = wset(q); if (!qw.size) return memGet().filter(e => e.type !== 'note' && e.ex && memScore(e) > 0 && memNorm(e.q) === memNorm(q)).slice(0, n);   // greetings ("hi", "hai") are too short for word matching: use exact text
+const memNorm = x => String(x || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+function memBest(q, type, n) { const qw = wset(q); if (!qw.size) return memGet().filter(e => e.type !== 'note' && e.ex && memScore(e) > 0 && memNorm(q) && memNorm(e.q) === memNorm(q)).slice(0, n);   // greetings ("hi", "hai") are too short for word matching: use exact text
   let C = { tab: '', ek: '' }; try { C = skCtx(q); } catch (e) {}
   return memGet().filter(e => e.type !== 'note').map(e => { const ew = wset(e.q); let inter = 0; qw.forEach(w => { if (ew.has(w)) inter++; });
     const tabHit = !!(C.tab && e.tab === C.tab), tabMiss = !!(C.tab && e.tab && e.tab !== C.tab), ekHit = !!(C.ek && e.ek === C.ek);   // same tab / item = much better reference
@@ -19660,7 +19670,8 @@ function lastAnswer() { const a = Array.from($('llAiLog').querySelectorAll('.lla
 let bsT = null, hiddenAt = 0, battLow = false;
 const batDelay = () => { const s = Math.max(5, +cfg.batsec || 30); return (battLow && cfg.batlow ? Math.min(s, 10) : s) * 1000; };
 function setSysOff(v, quiet) {
-  cfg.sysoff = !!v; SS('sysoff', v ? '1' : '0'); if (v && cfg.route !== 'ai') setRoute('ai'); paintQ();
+  const was = !!cfg.sysoff; if (v && !was) SS('preroute', cfg.route);
+  cfg.sysoff = !!v; SS('sysoff', v ? '1' : '0'); if (v && cfg.route !== 'ai') setRoute('ai', true); else if (!v && was) setRoute(LS('preroute') || 'mixed', true); paintQ();
   if (v) { try { if (!MCP.master()) { const x = MCP.perm(); x.master = true; MCP.savePerm(x); updMcpBadge(); if (!quiet) say('🔧 MCP tools were OFF, so I switched them ON: in AI only mode the model reads your app data through them. Tap 🔧 MCP to choose which tools it may use.', 'sys'); } } catch (e) {} }
   if (!quiet) say(v ? '🧠 AI only is ON: the rule-based system is OFF. The AI decides and does everything (read, create, edit, delete, analyse, explain) and fills the details itself. You only give ONE final approval before anything is saved or changed.' : '⚙️ Rule system is back ON (AI + system checks, as before).', 'sys');
 }
@@ -19829,7 +19840,7 @@ const c2OpNow = () => cfg.talk ? 'talk' : cfg.route === 'rules' ? 'rules' : (cfg
 function c2SetOp(k) {
   if (k === 'talk') { setTalk(true, true); return; }
   if (cfg.talk) setTalk(false, true);
-  if (k === 'aionly') { setRoute('ai', true); setSysOff(true, true); }
+  if (k === 'aionly') setSysOff(true, true);
   else if (k === 'agent') { setSysOff(false, true); setRoute('mixed', true); }
   else { setSysOff(false, true); setRoute('rules', true); }
 }

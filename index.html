@@ -14510,7 +14510,7 @@ if (!MODES[cfg.mode]) cfg.mode = 'normal';
 /* answer length per model: 270M keeps the base size, Qwen3 0.6B gets ~1.4x, Gemma 4 E2B ~2x (never more than 40% of its context), so Deep answers are not cut off */
 const tk = n => { try { const big = window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'e2bg' || window.LLAI?.activeId === 'srv' || /E2B|E4B/i.test(window.LLAI?.active?.label || ''), tiny = window.LLAI?.active?.tier ? window.LLAI.active.tier === 'tiny' : !big && (window.LLAI?.ctx || 0) < 4096, m = big ? 2 : tiny ? 1 : 1.4; return Math.max(n, Math.min(Math.round(n * m), Math.floor((window.LLAI?.ctx || 2048) * .4))); } catch (e) { return n; } };
 const THK_T = t => cfg.think ? Math.max(t, .6) : t;   // thinking models (Qwen3, Gemma 4) loop at low temperature: official minimum 0.6
-const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats', goals: 'goals|goal', habits: 'habits|habit', daily: 'daily plans|daily|tasks|task|plans|todo',
+const TABS = { mktdash: 'market dashboard|market dash', mktdetails: 'market details|market detail', sectordetails: 'sector details|sector detail', stockdetails: 'stock details|stock detail', dashboard: 'dashboard|home', analytics: 'analytics|charts|stats', goals: 'goals|goal', habits: 'habits|habit', daily: 'daily plans|daily|tasks|task|plans|todo',
   diary: 'diary|journal book', psychology: 'psychology|mindset', marketplan: 'market plan', checklists: 'checklists|checklist', watchlist: 'watchlist',
   styles: 'trading styles|styles', knowledge: 'market knowledge|knowledge', trading: 'trading|risk', journal: 'trade journal|trades', money: 'money|expenses|finance',
   learning: 'learning', calendar: 'calendar', strengths: 'strengths', stickynotes: 'notes|sticky notes', log: 'log|activity', settings: 'settings', motivation: 'motivation|quotes', market: 'market hub|market tab|market page' };
@@ -14948,6 +14948,9 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
   return redact(out.trim());
 }
 function formatAnalysis(tab) {
+  const mk = { mktdetails: 'market', sectordetails: 'sector', stockdetails: 'stock' }[tab];
+  if (mk) { const l = DB.get('mktDetails').filter(x => x.kind === mk), n = i => l.filter(x => x.impact === i).length;
+    return `📊 ${mk.toUpperCase()} DETAILS SUMMARY:\n` + (l.length ? `${l.length} saved: ${n('positive')} positive, ${n('negative')} negative, ${l.length - n('positive') - n('negative')} neutral\n• ` + l.slice(0, 12).map(x => (x.subject ? x.subject + ' · ' : '') + x.name + ' (' + (x.impact || 'neutral') + ')').join('\n• ') : 'Nothing saved yet.'); }
   const d = tabData(tab);
   let out = `📊 ${tab.toUpperCase()} SUMMARY:\n${d.lines}`;
   if (d.pos.length) out += `\n\n✅ Positive:\n• ${d.pos.join('\n• ')}`;
@@ -15069,7 +15072,7 @@ const findTask = (a, openOnly) => { const r = taskTarget(a.query); a.item = r.it
 const findHabit = a => { a.item = pick(DB.get('habits'), a.query, 'name'); return a.item ? '' : `I couldn't find a habit like "${a.query}".`; };
 
 const TOOLS = {
-  open_tab: { run: a => { switchTab(a.tab); return 'Opening ' + a.tab + '.'; } },
+  open_tab: { run: a => { switchTab(a.tab); return 'Opening ' + tabLabel(a.tab) + '.'; } },
   summary: { run: a => formatAnalysis(a.tab || activeTab()) },
   plan: { run: a => { const t = DB.get('tasks').filter(x => x.date === a.date).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
     if (!t.length) return `No tasks planned for ${a.label} (${a.date}).`;
@@ -16055,8 +16058,17 @@ const ENT = {
     f: [FT('text', 'text', { req: 1, ask: 'What do you want to write in your diary?', al: 'text' }), FT('part', 'enum', { o: ['morning', 'afternoon', 'evening', 'night'], def: () => periodNow(new Date().getHours()), l: 'part of day' })],
     create: v => TOOLS.add_diary.run({ text: v.text }), noEdit: ['text', 'part'], editFields: [FT('title', 'text', { al: 'title' }), FT('mood', 'text', { al: 'mood' })] }
 };
-const ENT_ORDER = ['checklist', 'plan', 'knowledge', 'style', 'strategy', 'trade', 'rule', 'strength', 'watch', 'quote', 'learning', 'goal', 'habit', 'money', 'diary', 'note', 'task'];
-const TAB_ENT = { daily: 'task', goals: 'goal', habits: 'habit', money: 'money', learning: 'learning', motivation: 'quote', psychology: 'rule', marketplan: 'plan', watchlist: 'watch', checklists: 'checklist', styles: 'style', knowledge: 'knowledge', trading: 'strategy', journal: 'trade', strengths: 'strength', stickynotes: 'note', diary: 'diary' };
+const mktEnt = (tab, kind, n, al, subj) => ({ tab, db: 'mktDetails', n, al, ti: 'name', mk: r => (r.subject ? r.subject + ' · ' : '') + r.name,
+  f: [FT('name', 'text', { req: 1, ask: 'Which data or point? (for example "FII flows")' }), FT('subject', 'text', { l: 'subject', al: 'subject' }), FT('impact', 'enum', { o: ['positive', 'negative', 'neutral'], def: 'neutral', l: 'effect', al: 'effect|impact' }),
+    FT('why', 'text', { al: 'why' }), FT('source', 'text', { al: 'source|from' }), FT('when', 'text', { al: 'when' }), FT('pos', 'text', { l: 'positive when', al: 'positive when' }), FT('neg', 'text', { l: 'negative when', al: 'negative when' }), FT('notes', 'text', { al: 'notes?' })],
+  get: () => DB.get('mktDetails').filter(x => x.kind === kind),
+  set: a => DB.set('mktDetails', DB.get('mktDetails').filter(x => x.kind !== kind).concat(a)),
+  build: v => ({ kind, impact: 'neutral', importance: 3, category: '', link: '', how: '', date: addDays(0), createdAt: new Date().toISOString(), ...v }) });
+ENT.mktdetail = mktEnt('mktdetails', 'market', 'market detail', 'market details?|market data', 'Market');
+ENT.sectordetail = mktEnt('sectordetails', 'sector', 'sector detail', 'sector details?|sector data', 'Sector');
+ENT.stockdetail = mktEnt('stockdetails', 'stock', 'stock detail', 'stock details?|stock data', 'Stock');
+const ENT_ORDER = ['mktdetail', 'sectordetail', 'stockdetail', 'checklist', 'plan', 'knowledge', 'style', 'strategy', 'trade', 'rule', 'strength', 'watch', 'quote', 'learning', 'goal', 'habit', 'money', 'diary', 'note', 'task'];
+const TAB_ENT = { mktdetails: 'mktdetail', sectordetails: 'sectordetail', stockdetails: 'stockdetail', daily: 'task', goals: 'goal', habits: 'habit', money: 'money', learning: 'learning', motivation: 'quote', psychology: 'rule', marketplan: 'plan', watchlist: 'watch', checklists: 'checklist', styles: 'style', knowledge: 'knowledge', trading: 'strategy', journal: 'trade', strengths: 'strength', stickynotes: 'note', diary: 'diary' };
 const entHas = (E, k) => E.f.some(f => f.k === k);
 const eGet = E => E.get ? E.get() : DB.get(E.db), eSet = (E, a) => E.set ? E.set(a) : DB.set(E.db, a);
 const eLab = (E, r) => { try { return E.mk(r); } catch (e) { return String(r[E.ti] || r.id); } };
@@ -16188,7 +16200,7 @@ function smartFill(ek, vals, text) {
   if (has('priority') && /\b(whenever|someday|optional|if time|no rush|later)\b/.test(lw)) put('priority', 'low', 'your words sound relaxed');
   if (has('time')) { const pm = /\b(morning|afternoon|evening|night)\b/.exec(lw); if (pm) put('time', { morning: '09:00', afternoon: '15:00', evening: '18:00', night: '21:00' }[pm[1]], `you said "${pm[1]}"`); }
   if (title) { const c = cands(E3, title), norm = x => String(x || '').toLowerCase().replace(/\W+/g, ''), sim = c.find(r => r && norm(r[E3.ti]) === norm(title)) || c[0];
-    if (sim) E3.f.forEach(f => { if (f.k === E3.ti || f.req || f.t === 'date' || /^(notes?|desc|details?|why|reason|review)$/.test(f.k) || sim[f.k] === undefined || sim[f.k] === '' || sim[f.k] === null || typeof sim[f.k] === 'object') return; put(f.k, sim[f.k], `copied from your earlier "${String(eLab(E3, sim)).slice(0, 34)}"${sim.date ? ' (' + sim.date + ')' : ''}`); }); }
+    if (sim && E3.db !== 'mktDetails') E3.f.forEach(f => { if (f.k === E3.ti || f.req || f.t === 'date' || /^(notes?|desc|details?|why|reason|review)$/.test(f.k) || sim[f.k] === undefined || sim[f.k] === '' || sim[f.k] === null || typeof sim[f.k] === 'object') return; put(f.k, sim[f.k], `copied from your earlier "${String(eLab(E3, sim)).slice(0, 34)}"${sim.date ? ' (' + sim.date + ')' : ''}`); }); }
   return out;
 }
 function startAdd(ek, text, preset) {
@@ -18172,7 +18184,7 @@ function llNaturalItem(core) {
     let m = c.match(new RegExp(v + '(?<noun>' + nouns + ')\\b\\s*(?:[:,-]\\s*)?(?:(?:called|named|titled)\\s+)?(?<rest>.*)$', 'i'));        // "create a new habit called reading"
     if (m) {
       if (verb === 'add' && /^diary/i.test(m.groups.noun)) return ('write a diary entry ' + m.groups.rest.replace(/^(?:entry|page)\b[\s:,-]*/i, '')).trim();      // the wording the diary form understands
-      if (verb === 'add' && /^(?:stocks?|watch ?list)/i.test(m.groups.noun)) { const sym = m.groups.rest.replace(/^stocks?\b\s*/i, '').replace(/\s*\b(?:to|in|into|on)\s+(?:my\s+|the\s+)?watch ?list$/i, ''); return sym ? 'add ' + sym + ' to watchlist' : null; }
+      if (verb === 'add' && /^(?:stocks?|watch ?list)/i.test(m.groups.noun) && !/^(?:detail|data)s?\b/i.test(m.groups.rest)) { const sym = m.groups.rest.replace(/^stocks?\b\s*/i, '').replace(/\s*\b(?:to|in|into|on)\s+(?:my\s+|the\s+)?watch ?list$/i, ''); return sym ? 'add ' + sym + ' to watchlist' : null; }
       return (keep(c) + ' ' + m.groups.noun + ' ' + m.groups.rest).trim();
     }
     if (verb === 'add') continue;
@@ -18226,6 +18238,7 @@ async function handle0(text, opt) {
   { const cm2 = l.match(/^\/?(?:colou?rs?|colou?r mode)(?:\s+(on|off))?$/); if (cm2) { const on = cm2[1] ? cm2[1] === 'on' : !llColorsOn(); setLlColors(on); return say(on ? '🎨 Colour look is ON: coloured step headings (MCP tool · AI chat · sample JSON · system) and coloured field values (you · AI · system).' : '🎨 Colour look is OFF: the old plain look.', 'sys'); } }
   { const dm = text.match(/^\/?dry ?run\b[:,]?\s*([\s\S]+)$/i); if (dm) return MCP.dryRun(dm[1].trim()); }
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  { const md = text.match(/^(?:please\s+)?(?:add|create|new)\s+(?:a\s+|an\s+|new\s+)?(market|sector|stock)\s+(?:detail|data)s?\b\s*[:,-]?\s*(.*)$/i); if (md) return startAdd({ market: 'mkt', sector: 'sector', stock: 'stock' }[md[1].toLowerCase()] + 'detail', '', md[2].trim() ? { name: md[2].trim() } : {}); }
   { const gm = l.match(/^what(?:'s| is| are)? (?:not filled|not filled in|missing|empty)(?: in)?(?: my)? ([a-z ]+)$/), gk = gm && entOf(gm[1].replace(/^in (?:my )?/, ''), false); if (gk) return say(MCP.run('gaps', { entity: gk }), 'rule');
     const um = l.match(/^(?:which|what) (categories|modes|sources) do i use(?: for| in)?(?: my)? ([a-z ]+)$/), uk = um && (entOf(um[2], false) || TAB_ENT[findTabIn(um[2])]); if (uk) return say(MCP.run('values', { entity: uk, field: { categories: 'category', modes: 'mode', sources: 'source' }[um[1]] }), 'rule'); }
   { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }

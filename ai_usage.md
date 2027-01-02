@@ -770,7 +770,7 @@ What the browser contacts for AI: `cdn.jsdelivr.net` (pinned engine scripts, fir
 
 ## 8. Offline, caching and the service worker
 
-`sw.js` (currently **`CACHE_VERSION = 'v137'`**; bump it on every deploy):
+`sw.js` (currently **`CACHE_VERSION = 'v138'`**; bump it on every deploy):
 
 | Request | Strategy |
 |---|---|

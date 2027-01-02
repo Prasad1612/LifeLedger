@@ -18179,7 +18179,10 @@ function llNatural(raw) {
     [/^i (?:want|would like) to (?:start|build) (?:a |the )?habit (?:of )?(.+)$/i, m => 'add habit ' + m[1]],
     [/^(?:note|write) (?:this )?down[\s:,-]+(.+)$/i, m => 'add note ' + m[1]],
     [/^(.+?)\s+cost(?:\s+me)?\s+(?:rs\.?\s*|₹\s*)?(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees)?$/i, m => 'spent ' + m[2] + ' on ' + m[1]],
-    [/^i\s+(?:did|finished|completed)\s+my\s+(.+?)(?:\s+today)?$/i, m => DB.get('habits').some(h => String(h.name || '').toLowerCase() === m[1].toLowerCase()) ? 'tick habit ' + m[1] : null],
+    [/^i\s+(?:did|finished|completed)\s+my\s+(.+?)(\s+today)?$/i, m => { const x = m[1].toLowerCase(), has = n => (' ' + String(n || '').toLowerCase() + ' ').includes(' ' + x + ' ');
+      if (DB.get('habits').some(h => has(h.name))) return 'tick habit ' + m[1];
+      if (DB.get('tasks').some(t => has(t.title))) return 'complete task ' + m[1];
+      return m[2] ? 'tick habit ' + m[1] : null; }],
     [/^i\s+(?:want|would like|plan)\s+to\s+(.+?)\s+this\s+year$/i, m => 'add goal ' + m[1] + ' by 31 December'],
     [/^(?:i(?:'ve| have)?\s+)?(?:finished|completed|done with)\s+(?:the |my )?(.+?)(?:\s+task)?$/i, m => 'complete task ' + m[1]],
     [/^make (?:a |another )?copy of\s+(?:the |my )?(.+?)(?:\s+(task|goal|note))?$/i, m => 'copy ' + (m[2] || 'task') + ' ' + m[1]],
@@ -18191,7 +18194,7 @@ function llNatural(raw) {
 async function handle0(text, opt) {
   text = String(text == null ? '' : text).trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
   if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
-  if (!opt?.again) bubble(text, 'me'); { let fx = (cfg.sysoff || cfg.talk) ? text : fuzzyFix(text); if (!cfg.talk && !form && !pending) fx = llNatural(fx); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (!opt?.again) bubble(text, 'me'); { let fx = (cfg.sysoff || cfg.talk) ? text : fuzzyFix(text); if (!cfg.talk && !form) fx = llNatural(fx); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy || reqDepth > 0) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
   if (cfg.talk && !/^\/\w/.test(text)) return talkChat(text);   // plain text = model; any /command (e.g. /help) still runs as a command
   if (pending && !opt?.multi) { if (YES.test(l)) { const i = pending.opts.findIndex(o => !NEGLAB(o)); if (i >= 0) return pending.settle(i); } else if (NO.test(l)) { const i = pending.opts.findIndex(NEGLAB); if (i >= 0) return pending.settle(i); } expire(); }   /* yes = first button that is not a "no"; no = the button that says no/cancel (never just the last one) */

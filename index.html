@@ -14929,7 +14929,7 @@ const TAB_TIPS = {
   market: 'Explain the saved market information. No predictions.' };
 function tabBrief(tab) {
   const m = APPMAP[tab] || {}, fields = Object.values(ENT).filter(e => e.tab === tab).map(e => e.n + ' (' + e.f.map(f => f.l || f.k).join(', ') + ')').join('; ');
-  return 'TAB: ' + tabLabel(tab) + (m.w ? ' - ' + String(m.w).slice(0, 160) : '') + (fields ? '\nFIELDS: ' + fields.slice(0, 220) : '') + (TAB_TIPS[tab] ? '\nHOW TO ANSWER: ' + TAB_TIPS[tab] : '');
+  return 'TAB: ' + tabLabel(tab) + (m.w ? ' - ' + String(m.w).slice(0, 160) : '') + (fields ? '\nFIELDS: ' + fields.slice(0, 220) : '') + (TAB_TIPS[tab] ? '\nHOW TO ANSWER: ' + TAB_TIPS[tab] : '') + Object.entries(ENT).filter(([, e]) => e.tab === tab).map(([k, e]) => '\nTO CHANGE DATA the user types: add / edit / copy / delete ' + (k === 'money' ? 'expense' : e.n) + ' <name> (they approve it first). Never say it is already saved.').join('');
 }
 function buildContext(tab, ctxTokens, mode) {   // what the small model may know; stable prefix first so the engine can reuse its cache
   const M = MODES[mode] || MODES.normal, now = new Date();
@@ -18129,6 +18129,28 @@ async function runMulti(parts) {
 /* Everyday sentences → the clear command the rules and small models understand ("please remind me to pay rent on 5 jan" → "add task pay rent on 5 jan").
    Questions and plain chat are returned unchanged. Every change still goes through the approval card. */
 const NAT_DATE = '(?:today|tonight|tomorrow|(?:next\\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|next week|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\\d{4}-\\d{2}-\\d{2})';
+/* Every item type with a form: common verbs for add / edit / copy / delete + the item word from ENT. */
+const NAT_VERB = [['add', 'add|create|make|write|new|log|record|put|insert|save|register|enter|include|set up|start|track'],
+  ['edit', 'edit|update|change|modify|rename|fix|correct|revise|adjust'],
+  ['copy', 'copy|duplicate|clone|make (?:a |another )?copy of'],
+  ['delete', 'delete|remove|erase|trash|cancel|drop|discard|wipe|get rid of|throw away']];
+function llNaturalItem(core) {
+  const c = core.replace(/^(?:i\s+(?:want|need|would like|wanna)\s+(?:to\s+)?|i'd like to\s+|let'?s\s+|just\s+)/i, ''), nouns = Object.values(ENT).map(e => e.al).join('|');
+  const fill = '(?:(?:a|an|the|my|this|that|new|another|one)\\s+)*';
+  for (const [verb, words] of NAT_VERB) {
+    const v = '^(?:' + words + ')\\s+' + fill, keep = w => (verb === 'edit' && /^rename/i.test(w)) ? 'rename' : verb;
+    let m = c.match(new RegExp(v + '(?<noun>' + nouns + ')\\b\\s*(?:[:,-]\\s*)?(?:(?:called|named|titled)\\s+)?(?<rest>.*)$', 'i'));        // "create a new habit called reading"
+    if (m) {
+      if (verb === 'add' && /^diary/i.test(m.groups.noun)) return ('write a diary entry ' + m.groups.rest.replace(/^(?:entry|page)\b[\s:,-]*/i, '')).trim();      // the wording the diary form understands
+      if (verb === 'add' && /^(?:stocks?|watch ?list)/i.test(m.groups.noun)) { const sym = m.groups.rest.replace(/^stocks?\b\s*/i, '').replace(/\s*\b(?:to|in|into|on)\s+(?:my\s+|the\s+)?watch ?list$/i, ''); return sym ? 'add ' + sym + ' to watchlist' : null; }
+      return (keep(c) + ' ' + m.groups.noun + ' ' + m.groups.rest).trim();
+    }
+    if (verb === 'add') continue;
+    m = c.match(new RegExp(v + '(?<name>.+?)\\s+(?<noun>' + nouns + ')$', 'i'));                                                          // "delete the gym habit"
+    if (m) return keep(c) + ' ' + m.groups.noun + ' ' + m.groups.name;
+  }
+  return null;
+}
 function llNatural(raw) {
   let t = String(raw || '').trim();
   if (!t || /^[\/]/.test(t) || /^(?:how|what|why|when|where|which|who|is|are|am|do|does|did|should)\b/i.test(t)) return t;
@@ -18146,7 +18168,7 @@ function llNatural(raw) {
     [/^(?:cancel|drop|get rid of|scrap)\s+(?:the |my )?(.+?)\s+(task|goal|habit|note)$/i, m => 'delete ' + m[2] + ' ' + m[1]],
     [new RegExp('^(?:move|postpone|push|reschedule|shift)\\s+(?:the |my )?(.+?)(?:\\s+task)?\\s+(?:to|till|until)\\s+(' + NAT_DATE + ')$', 'i'), m => 'edit task ' + m[1] + ' date ' + m[2]]];
   for (const [rx, f] of R) { const m = core.match(rx); if (m) { const out = f(m); if (out) return out.replace(/\s+/g, ' '); } }
-  return t;
+  return llNaturalItem(core) || t;
 }
 async function handle0(text, opt) {
   text = String(text == null ? '' : text).trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');

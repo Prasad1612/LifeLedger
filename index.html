@@ -17453,7 +17453,7 @@ const MCP = (() => {
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const ctxTab = ctx?.D?.tab || K.tab || (ENT[K.ek] || {}).tab || askTab(q) || activeTab(), brief = tabBrief(ctxTab);
     // tiny model: only the tab's instruction and the data. Long tool lists and rules make a 270M model drift.
-    const tinySys = () => `You are Life Ledger Assistant.\n${brief}\nUse only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet. Reply in 2 to 4 short sentences.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
+    const tinySys = () => `You are Life Ledger Assistant.\n${brief}\n${LL_TINY[llTinyKind(q)].replace(/RESULT/g, 'DATA')} Use only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
     const sysFor = last => isTiny() && !cfg.sysoff ? tinySys() : `${brief}\n${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. ${llRule(q, llSize(), ctxTab)} If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly two lines and nothing else: line 1  CALL <tool> {json}  line 2  WHY <max 12 words: why this tool answers the question>\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + (cfg.sysoff ? ' = ' + String(t.d || '').slice(0, 90) : '')).join(cfg.sysoff ? '\n' : ' | ')) +
       `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
@@ -18143,14 +18143,14 @@ async function aiReplyAfter(text, seen, seq) {
   if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
   const size = llSize(), pk = llPack(full, text, waiting, size);
   const asBefore = size === 'tiny', raw = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700);
-  const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + raw;
+  const tiny = asBefore ? llTiny(text, raw) : null, sys = tiny && tiny.sys + (waiting ? '\nNothing is saved yet: ask the user to approve the card.' : '');
   const r = asBefore ? await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' })
     : await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
   const said = asBefore ? r.out.trim() : llTidy(llClean(r.out, pk.task), pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
   if (said !== r.out.trim()) { r.out = said; if (r.d.body) rich(r.d.body, said); }           // keep the formatting after removing repeats
-  const known = (full + ' ' + text).replace(/,/g, '');
+  const known = (full + ' ' + (tiny ? tiny.facts : '') + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
   pushChat(redact(text).slice(0, 300), r.out);
 }
@@ -18200,6 +18200,24 @@ function llRule(text, size, tab) {
   if (size === 'tiny') return (rule + ' ' + LL_SHAPE[llShape(text)]).trim();
   let about = ''; try { if (tab && SCENE[tab]) about = '\nAbout this page: ' + SCENE[tab]; if (size === 'big' && /mentor|analyse/.test(kind) && APPMAP[tab]?.g) about += '\nGood practice here: ' + APPMAP[tab].g; } catch (e) {}
   return rule + ' ' + LL_SHAPE[llShape(text)] + ' ' + LL_DATA_RULE + about;
+}
+/* 270M: one short instruction for the action + the facts of the right tab under RESULT + the person's words */
+const LL_TINY = {
+  explain: 'Tell the user what RESULT says about this page and how it helps.',
+  fields: 'Tell the user which details to fill, using RESULT.',
+  guide: 'Tell the user the steps from RESULT, in order.',
+  fact: 'Answer the question from RESULT in one short sentence.',
+  analyse: 'Tell the user the totals in RESULT, what stands out and one thing to improve.',
+  mentor: 'Coach the user: one good point, one mistake seen in RESULT and one next step.',
+  done: 'Tell the user what the app did, from RESULT, in one or two short sentences.',
+  chat: 'Tell the user the RESULT in 1 to 3 short friendly sentences.' };
+const llTinyKind = t => { const k = llRead(t); return k === 'mentor' || k === 'guide' ? k : /\b(fields?|what (?:to|do i) (?:fill|enter))\b/i.test(t) ? 'fields' : /create|edit|copy|delete|tick/.test(llKind(t)) && !/\?|^\s*(what|how|why|tell|show|explain)\b/i.test(t) ? 'done' : llShape(t) === 'fact' ? 'fact' : llShape(t) === 'review' ? 'analyse' : /\b(about|explain|describe|what is|what's)\b/i.test(t) ? 'explain' : 'chat'; };
+function llTiny(text, card) {
+  const kind = llTinyKind(text); let facts = String(card);
+  if (/analyse|mentor|fact/.test(kind)) { try {                      // questions about results: send that tab's saved data, not the page help
+    const tab = askTab(text) || activeTab(), d = tabData(tab).lines;
+    if (d) facts = 'Page: ' + pagePath(tab) + '\n' + d + (kind === 'mentor' && SCENE[tab] ? '\nAbout this page: ' + SCENE[tab] : ''); } catch (e) {} }
+  return { kind, sys: 'You are Life Ledger Assistant. ' + LL_TINY[kind] + ' Use only names and numbers from RESULT.\nRESULT:\n' + facts.slice(0, 700), facts };
 }
 /* remove instructions or context labels a model copied into its reply (never empties the reply) */
 function llNoEcho(out) {

@@ -18329,7 +18329,7 @@ function llMessages(pk, text, size) {
     { role: 'user', content: redact(pk.context + '\n\nQUESTION: ' + String(text).slice(0, 300)) }];
 }
 /* drop instruction lines a model copied into its answer */
-const llClean = (out, task) => String(out).split('\n').filter(x => !/^\s*\**(PAGE|PURPOSE|DATA|TASK|QUESTION|REQUIRED FIELDS|OPTIONAL FIELDS)\**\s*:/i.test(x) && !(x.trim().length > 15 && task.includes(x.trim()))).join('\n').trim();
+const llClean = (out, task) => String(out).replace(/<\/?records>/gi, '').split('\n').filter(x => !/^\s*\**(PAGE|PURPOSE|DATA|TASK|QUESTION|REQUIRED FIELDS|OPTIONAL FIELDS)\**\s*:/i.test(x) && !(x.trim().length > 15 && task.includes(x.trim()))).join('\n').trim();
 /* ===================== PROMPT ARCHITECTURE v2: one builder, sized by model, aware of tab + lane + action =====================
    Rules of the design: instructions and data never share a block · tiny gets no role text and no labels · the question comes last
    · the copy check looks at instructions only, never at the person's data. Switch off: localStorage.setItem('ll_ai_pv2','0') */
@@ -18369,8 +18369,13 @@ const LLP = (() => {
     complete: 'Target is the exact existing name. Give no fields. The app ticks or unticks from the person\'s words.' };
   const size = () => { try { return llSize(); } catch (e) { return 'small'; } };
   const focus = tab => FOCUS[tab] || '';
-  function fit(text, max) {                       /* whole lines only, so no record is cut in half */
-    let out = ''; for (const l of String(text || '').split('\n')) { if (!l.trim()) continue; if (out.length + l.length + 1 > max) break; out += l + '\n'; }
+  function fit(text, max) {                       /* whole unique lines only, so no record is cut in half or repeated */
+    let out = ''; const seen = new Set();
+    for (const raw of String(text || '').split('\n')) {
+      const l = raw.trim(); if (!l) continue;
+      const k = l.toLowerCase().replace(/\s+/g, ' '); if (seen.has(k)) continue; seen.add(k);
+      if (out.length + l.length + 1 > max) break; out += l + '\n';
+    }
     return out.trim() || String(text || '').slice(0, max);
   }
   /* returns { msgs, rules }: msgs go to the model, rules is the instruction text alone (used by the copy check) */
@@ -18383,12 +18388,14 @@ const LLP = (() => {
       let facts = '';
       if (data) { let found = ''; try { if (lane === 'data' || lane === 'analysis' || lane === 'mentor') found = llJudge(data); } catch (e) {} facts = llFit((found ? found + '\n' : '') + llPlain(data), tcap); }
       const how = lane === 'mentor' ? 'Give one good point, one mistake and one next step.' : lane === 'guide' ? 'Give the steps in order.' : lane === 'analysis' ? 'Give the main result and one next step.' : LEN.tiny[mode] || LEN.tiny.normal;
-      const guide = 'Answer naturally in your own words about my ' + tabLabel(tab) + ' page. ' + focus(tab) + (facts ? ' Use only names and numbers from the notes.' : '') + ' ' + how;
+      const guide = 'Answer naturally in your own words about my ' + tabLabel(tab) + ' page. ' + focus(tab) + (facts ? ' Use only names and numbers from the notes. Today is ' + addDays(0) + '.' : '') + ' ' + how;
       const last = ctx >= 2048 ? hist.slice(-2).filter(m => m.content !== 'OK.' && !String(m.content).startsWith('(Earlier')).map(m => ({ role: m.role, content: String(m.content).slice(0, 200) })) : [];
       const user = [mine().slice(0, 240), facts, ask].filter(Boolean).join('\n\n');
       return { msgs: [{ role: 'system', content: redact(guide) }, ...(last.length === 2 ? last : []), { role: 'user', content: redact(user) }], rules: guide };
     }
+    const shapeHint = LL_SHAPE[llShape(ask)] || '';
     let rules = 'You are the assistant inside Life Ledger, on the ' + tabLabel(tab) + ' page. ' + (LANE[lane] || LANE.data)[z] + ' ' + focus(tab)
+      + (shapeHint ? ' ' + shapeHint : '')
       + ' Use only names, numbers and dates found in the records, and say when something is not saved. Reply directly in your own words; never repeat these instructions or XML tags. '
       + (LEN.other[mode] || LEN.other.normal) + ' Today is ' + addDays(0) + '.';
     if (z === 'big' && SCENE[tab]) rules += ' About this page: ' + SCENE[tab];

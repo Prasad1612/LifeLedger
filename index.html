@@ -14526,7 +14526,9 @@ const CAT = [[/food|lunch|dinner|breakfast|tea|coffee|snack|grocer|restaurant/, 
   [/salary/, 'salary'], [/trading|profit/, 'trading'], [/freelance|client/, 'freelance'], [/invest|sip|mutual|stock/, 'investment']];
 const catOf = s => (CAT.find(([r]) => r.test(s.toLowerCase())) || [0, 'other'])[1];
 /* ---------- tab data snapshot & pros/cons analyzer ---------- */
-function tabData(tab) {
+function tabData(tab, ai) {            // ai = true: the result goes to the model, so the 🔧 MCP sharing switches apply
+  const ok = t => { if (!ai) return true; try { return MCP.tabOk(t); } catch (e) { return true; } };
+  if (ai && tab !== 'dashboard' && tab !== 'market' && !aiShared(tab)) return { tab, lines: '(this tab is not shared with the AI)', pos: [], neg: [] };
   const td = addDays(0), mt = td.slice(0, 7), pos = [], neg = [], lines = [];
   const tasks = DB.get('tasks'), goals = DB.get('goals'), habits = DB.get('habits'), money = DB.get('money'),
     trades = DB.get('trades'), strats = DB.get('strategies'), diary = DB.get('diary'), wl = DB.get('watchlist'),
@@ -14576,7 +14578,7 @@ function tabData(tab) {
     const net = closed.reduce((s, t) => s + (+t.pnl || 0), 0), wr = closed.length ? Math.round((wins.length / closed.length) * 100) : 0;
     const noEm = trades.filter(t => !t.review && !t.emotion).length;
     lines.push(`Trades: ${trades.length} total (${closed.length} closed), Win rate ${wr}%, Net P&L ${net.toFixed(2)}. Strategies: ${strats.length}.`);
-    trades.slice(-6).forEach(t => lines.push(`- ${t.date} ${t.symbol} ${t.direction} ${t.result} PnL:${t.pnl}${t.emotion ? ' [' + t.emotion + ']' : ''}`));
+    trades.slice(-6).forEach(t => lines.push(`- ${t.date} ${t.symbol} ${t.direction || ''} ${t.result} PnL:${t.pnl}${t.emotion ? ' [' + t.emotion + ']' : ''}`));
     if (net > 0) pos.push(`Net profitable (+${net.toFixed(2)})`); else if (net < 0) neg.push(`Net drawdown (${net.toFixed(2)})`);
     if (wr >= 50) pos.push(`Healthy win rate (${wr}%)`); else if (closed.length) neg.push(`Win rate below 50% (${wr}%)`);
     if (noEm > 0) neg.push(`${noEm} trades missing review/emotion notes`);
@@ -14636,9 +14638,15 @@ function tabData(tab) {
     const actG = goals.filter(g => g.status === 'active'), avgG = actG.length ? Math.round(actG.reduce((s, g) => s + (+g.progress || 0), 0) / actG.length) : 0;
     const m = money.filter(x => (x.date || '').startsWith(mt)), inc = m.filter(x => x.type === 'income').reduce((s, x) => s + (+x.amount || 0), 0), exp = m.filter(x => x.type === 'expense').reduce((s, x) => s + (+x.amount || 0), 0);
     const closed = trades.filter(t => t.result !== 'ongoing'), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0);
-    lines.push(`Overview (${td}): Tasks ${dn}/${tt.length} today (${od} overdue) | Goals ${actG.length} active (${avgG}% avg) | Habits ${habits.filter(h => h.completions?.[td]).length}/${habits.length} | Money ${mt}: +${inc} / -${exp} | Trades: ${closed.length} closed (PnL ${net.toFixed(2)}).`);
-    if (dn > 0) pos.push(`${dn} tasks done today`); if (inc > exp) pos.push(`Monthly cashflow positive (+${inc - exp})`); if (net > 0) pos.push(`Trading net positive (+${net.toFixed(2)})`);
-    if (od > 0) neg.push(`${od} overdue tasks`); if (exp > inc) neg.push(`Monthly spend exceeds income`); if (net < 0) neg.push(`Trading net negative (${net.toFixed(2)})`);
+    const parts = [], D = ok('daily'), G = ok('goals'), H = ok('habits'), M = ok('money'), J = ok('journal');
+    if (D) parts.push(`Tasks ${dn}/${tt.length} today (${od} overdue)`);
+    if (G) parts.push(`Goals ${actG.length} active (${avgG}% avg)`);
+    if (H) parts.push(`Habits ${habits.filter(h => h.completions?.[td]).length}/${habits.length}`);
+    if (M) parts.push(`Money ${mt}: +${inc} / -${exp}`);
+    if (J) parts.push(`Trades: ${closed.length} closed (PnL ${net.toFixed(2)})`);
+    lines.push(`Overview (${td}): ` + (parts.join(' | ') || 'nothing is shared with the AI') + '.');
+    if (D && dn > 0) pos.push(`${dn} tasks done today`); if (M && inc > exp) pos.push(`Monthly cashflow positive (+${inc - exp})`); if (J && net > 0) pos.push(`Trading net positive (+${net.toFixed(2)})`);
+    if (D && od > 0) neg.push(`${od} overdue tasks`); if (M && exp > inc) neg.push(`Monthly spend exceeds income`); if (J && net < 0) neg.push(`Trading net negative (${net.toFixed(2)})`);
   }
   return { tab, lines: lines.join('\n'), pos, neg };
 }
@@ -14883,13 +14891,13 @@ function guideFor(q, max = 2) {                           // keyword scoring (no
 const GUIDE_Q = /\b(how|where|what is|what does|which tab|open|add|create|set ?up|setting|settings|button|feature|mode|tab|use|enable|find|change|delete|export|import|backup)\b/i;
 /* 🔧 MCP sharing switches for snapshots built without a tool call (some pages show data from other tabs) */
 function aiShared(tab) {
-  const from = { analytics: ['journal'], trading: ['trading', 'journal'], calendar: ['daily'], dashboard: ['dashboard', 'daily', 'money', 'journal', 'habits', 'goals'] }[tab] || [tab];
+  const from = { analytics: ['journal'], trading: ['trading', 'journal'], calendar: ['daily'], market: ['dashboard'] }[tab] || [tab];
   try { return from.every(t => MCP.tabOk(t)); } catch (e) { return true; }
 }
 function buildContext(tab, ctxTokens, mode) {   // what the small model may know; stable prefix first so the engine can reuse its cache
   const M = MODES[mode] || MODES.normal, now = new Date();
   const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - tk(M.tokens) - 150) * 3.2)));
-  const shared = aiShared(tab), d = shared ? tabData(tab) : { lines: '(this tab is not shared with the AI)', pos: [], neg: [] }, fl = d.lines.split('\n');
+  const shared = aiShared(tab) && tab !== 'dashboard' && tab !== 'market', d = tabData(tab, true), fl = d.lines.split('\n');
   // Prefer agent card + live data; keep instructions short so 270M stays on-task
   const agentMax = Math.min(1000, Math.floor(budget * 0.45));
   const parts = [
@@ -14898,7 +14906,7 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
     `PAGE (create/edit/delete/copy + fields):\n` + pageAgentCtx(tab, agentMax),
     `DATA "${tabLabel(tab)}":\n` + d.lines + (shared && fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 280) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
   ];
-  if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation' || !aiShared(k)) continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
+  if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation' || !aiShared(k)) continue; const ln = tabData(k, true).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
   let out = ''; for (const part of parts) { const room = budget - out.length - 2; if (room < 80) break; out += part.slice(0, room) + '\n\n'; }
   return redact(out.trim());
 }
@@ -16487,7 +16495,7 @@ function mentorReport(focus) {
   const tr = DB.get('trades'), closed = tr.filter(t => t.result !== 'ongoing'), plans = DB.get('marketPlans'), rules = DB.get('reminders'), out = ['🎓 Trading mentor (based on your own journal):'];
   if (!tr.length) return out.concat(['You have no trades logged yet. Start by logging every trade: "log trade <symbol> long entry <price> qty <n> sl <price>". A journal is the base of improvement.', rules.length ? `You have ${rules.length} psychology rule(s). Read them before each session.` : 'Write 3 rules first: "add rule never trade without stop loss type risk".', '⚠️ Educational guidance only, not financial advice.']).join('\n');
   const w = closed.filter(t => t.pnl > 0), l = closed.filter(t => t.pnl < 0), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0), wr = closed.length ? Math.round(w.length / closed.length * 100) : 0;
-  const aw = w.length ? w.reduce((s, t) => s + t.pnl, 0) / w.length : 0, al = l.length ? Math.abs(l.reduce((s, t) => s + t.pnl, 0) / l.length) : 0, rr = al ? aw / al : 0, exp = closed.length ? net / closed.length : 0;
+  const aw = w.length ? w.reduce((s, t) => s + (+t.pnl || 0), 0) / w.length : 0, al = l.length ? Math.abs(l.reduce((s, t) => s + (+t.pnl || 0), 0) / l.length) : 0, rr = al ? aw / al : 0, exp = closed.length ? net / closed.length : 0;
   out.push(`Trades: ${tr.length} (${closed.length} closed, ${tr.length - closed.length} open). Win rate ${wr}%. Net P&L ${net.toFixed(2)}. Avg win ${aw.toFixed(2)}, avg loss ${al.toFixed(2)}${rr ? ', reward:risk ' + rr.toFixed(2) : ''}. Expectancy per trade ${exp.toFixed(2)}.`);
   const good = [], bad = [], todo = [];
   if (closed.length >= 5) { if (exp > 0) good.push('Positive expectancy: your average trade makes money.'); else bad.push('Negative expectancy: on average each trade loses money. Reduce size until this turns.'); }
@@ -16591,12 +16599,12 @@ const pageAgentCtx = (tab, max = 900) => {
   }
   lines.push('AGENT: parse user words → fill form → validate → ask Yes/No before save. undo reverts last change. Never invent numbers/names not in the message or DATA.');
   try {
-    const rows = E ? eGet(E) : [];
+    const rows = E && aiShared(tab) ? eGet(E) : [];     // saved rows only from a shared tab
     if (E && rows.length) {
       const recent = rows.slice(-5).reverse().map(r => eLab(E, r).slice(0, 48));
       lines.push('DATA n=' + rows.length + ': ' + recent.join(' · '));
     } else {
-      const d = tabData(tab);
+      const d = tabData(tab, true);
       const snap = (d.lines || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       if (snap) lines.push('DATA: ' + snap);
       else lines.push('DATA: (empty on this tab)');
@@ -17272,7 +17280,7 @@ const MCP = (() => {
     records: mk('read', '📃', 'Your saved items of one kind, newest first (optional text filter)', '{"entity":"task","query":"pending"}', 'the items you saved in that tab', 'show my pending tasks', { entity: 'task', query: 'pending' },
       ({ entity, query }) => { const ek = nEnt(entity), E = ENT[ek]; gate(E.tab); let rows = eGet(E); const q = String(query || '').trim(), tot = rows.length;
         const term = q.replace(/\b(pending|open|all|recent|latest|show|list|not done)\b/gi, ' ').trim(); let miss = false;
-        if (term) { const c = cands(E, term); if (c.length) rows = c; else miss = true; }
+        if (term) { const w = taskWhen(term); if (w.date && !w.rest.trim()) rows = rows.filter(r => r.date === w.date); else { const c = cands(E, term); if (c.length) rows = c; else miss = true; } }
         if (/pending|open|not done/i.test(q) && rows.some(r => 'done' in r)) rows = rows.filter(r => !r.done);
         return `${tot} ${E.n}(s) saved${miss ? `, none matched "${term}" (latest items shown instead)` : q ? `, ${rows.length} match "${q}"` : ''}:\n` + (rows.slice(-8).reverse().map(r => '- ' + eLab(E, r).slice(0, 70)).join('\n') || '(none)'); }),
     recall: mk('read', '🧠', 'Find saved items by MEANING across all tabs (best for fuzzy questions like "notes about risk")', '{"query":"food spending","entity":"money"}', 'the most relevant saved items', 'what did I write about stop loss', { query: 'a' },
@@ -17282,7 +17290,7 @@ const MCP = (() => {
         Object.keys(ENT).forEach(k => { const E = ENT[k]; if (!tabOk(E.tab)) return; let rows = []; try { rows = eGet(E); } catch (e) { return; } rows.forEach(r => { if ((eLab(E, r) + ' ' + (r[E.ti] || '')).toLowerCase().includes(q)) hits.push(`- [${E.n}] ${eLab(E, r).slice(0, 60)}`); }); });
         return hits.length ? `${hits.length} match(es) for "${q}":\n` + hits.slice(0, 10).join('\n') : `Nothing found for "${q}".`; }),
     summary: mk('read', '📊', 'Numbers and recent lines of one tab', '{"tab":"daily"}', 'that tab\'s data', 'summarize my money', { tab: 'daily' },
-      ({ tab }) => { const t = nTab(tab); gate(t); return tabLabel(t) + ':\n' + (tabData(t).lines || '(nothing yet)'); }),
+      ({ tab }) => { const t = nTab(tab); gate(t); return tabLabel(t) + ':\n' + (tabData(t, true).lines || '(nothing yet)'); }),
     week: mk('read', '🗓', 'Last 7 days vs the 7 before: tasks, money, trades, habits, goals + findings', '{}', 'tasks, money, trades, habits, goals (only shared tabs)', 'how is my weekly performance and what should I change?', {}, () => weekReview()),
     trading_review: mk('read', '🎓', 'Mentor review of your trades, strategies and rules', '{}', 'Trade Journal + Trading tabs', 'review my trading like a mentor', {}, () => { gate('journal'); gate('trading'); return String(mentorReport('')).slice(0, 900); }),
     how_to: mk('read', '🧭', 'How to do something in this app (exact tab and button names)', '{"q":"add a habit"}', 'the built-in app guide', 'how do I add a habit?', { q: 'add a habit' },

@@ -14902,6 +14902,35 @@ function guideFor(q, max = 2) {                           // keyword scoring (no
     .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, max).map(x => x.g);
 }
 const GUIDE_Q = /\b(how|where|what is|what does|which tab|open|add|create|set ?up|setting|settings|button|feature|mode|tab|use|enable|find|change|delete|export|import|backup)\b/i;
+/* One short instruction per tab: how to read that tab's data and answer. Kept small so a 270M model can follow it. */
+const TAB_TIPS = {
+  dashboard: 'Say what needs attention today first: overdue or pending tasks, then habits, then money.',
+  analytics: 'Give win rate and total P&L, then the one biggest weakness. Drawdown means the fall from the highest P&L.',
+  goals: 'Name each goal with its progress % and deadline. Point out the one that is late or stuck.',
+  habits: 'Name habits done and not done today, and their streaks. Suggest the next one to do.',
+  daily: 'List pending tasks, overdue first, then high priority, with date and time.',
+  diary: 'Summarise the mood and main points of the entries. Be gentle.',
+  psychology: 'Quote the saved rule that fits the question.',
+  marketplan: 'State the plan: levels, bias and what would cancel it.',
+  checklists: 'List the unticked items first.',
+  watchlist: 'List the symbols with their saved notes. Do not predict prices.',
+  styles: 'Describe the saved trading style and its rules.',
+  knowledge: 'Answer from the saved market notes.',
+  trading: 'Answer from the saved strategy and risk rules. No buy or sell calls.',
+  journal: 'Separate closed trades from open ones. Give P&L and win rate, then the most common mistake.',
+  money: 'Give income, expense and balance, then the biggest spending category. Use the saved currency.',
+  learning: 'List the lessons by title with the key point of each.',
+  calendar: 'List items by date, earliest first.',
+  strengths: 'List the saved strengths and weaknesses and one way to use or fix each.',
+  stickynotes: 'Find the matching note and give its text.',
+  log: 'Summarise recent activity, newest first.',
+  settings: 'Explain where the setting is. Change nothing.',
+  motivation: 'Share a saved quote that fits.',
+  market: 'Explain the saved market information. No predictions.' };
+function tabBrief(tab) {
+  const m = APPMAP[tab] || {}, fields = Object.values(ENT).filter(e => e.tab === tab).map(e => e.n + ' (' + e.f.map(f => f.l || f.k).join(', ') + ')').join('; ');
+  return 'TAB: ' + tabLabel(tab) + (m.w ? ' - ' + String(m.w).slice(0, 160) : '') + (fields ? '\nFIELDS: ' + fields.slice(0, 220) : '') + (TAB_TIPS[tab] ? '\nHOW TO ANSWER: ' + TAB_TIPS[tab] : '');
+}
 function buildContext(tab, ctxTokens, mode) {   // what the small model may know; stable prefix first so the engine can reuse its cache
   const M = MODES[mode] || MODES.normal, now = new Date();
   const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - tk(M.tokens) - 150) * 3.2)));
@@ -17398,7 +17427,10 @@ const MCP = (() => {
       card.step('\ud83d\udcbe Memory · ' + (mb === null ? 'OFF' : mb.length + ' past item' + (mb.length === 1 ? '' : 's') + ' used')).ok(mb === null ? 'Agent memory is OFF (/memory on).' : mb.length ? 'Similar earlier requests that worked, added as hints:\n' + mb.map(e => '\u2022 ' + String(e.q || '').slice(0, 70) + (e.ex ? ' \u2192 ' + String(e.ex).slice(0, 90) : '')).join('\n') : 'Nothing similar in memory yet.');
     } catch (e) {}
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
-    const sysFor = last => `${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
+    const ctxTab = ctx?.D?.tab || K.tab || (ENT[K.ek] || {}).tab || askTab(q) || activeTab(), brief = tabBrief(ctxTab);
+    // tiny model: only the tab's instruction and the data. Long tool lists and rules make a 270M model drift.
+    const tinySys = () => `You are Life Ledger Assistant.\n${brief}\nUse only the DATA below. Never invent names or numbers. If the answer is not there, say it is not saved yet. Reply in 2 to 4 short sentences.${role}\nDATA:\n` + res.map(x => x.t).join('\n').slice(0, budget);
+    const sysFor = last => isTiny() && !cfg.sysoff ? tinySys() : `${brief}\n${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly two lines and nothing else: line 1  CALL <tool> {json}  line 2  WHY <max 12 words: why this tool answers the question>\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + (cfg.sysoff ? ' = ' + String(t.d || '').slice(0, 90) : '')).join(cfg.sysoff ? '\n' : ' | ')) +
       `\nHOW TO CALL: write ONE line exactly like  CALL <tool name> {"key":"value"}  using only the tool names above; dates as YYYY-MM-DD; read the result, then call again or answer. Never guess a tool name or a value.\n` + aiRules(K.ek || null, cfg.sysoff || BRAIN.tier() === 'mid') + c2Brief(K.tab || activeTab(), K.ek) + `\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
     const extra = []; let out = '', sys = '';
@@ -17874,8 +17906,8 @@ const MCP = (() => {
   function decide(S, M, q) {
     if (!M) return { scope: S.scope, need: S.need, tab: S.tab, entity: S.entity, tools: [], why: 'no model guess available → using the rules guess' };
     if ((M.need === 'guide' || M.need === 'mentor') && S.need !== 'task') return { scope: M.scope, need: M.need, tab: M.tab || S.tab, entity: M.entity || S.entity, tools: M.tools, ask: M.ask, why: 'the model picked ' + M.need };
-    const tab = M.tab || S.tab, entity = M.entity || S.entity;
-    if (S.scope === M.scope && S.need === M.need) return { scope: M.scope, need: M.need, tab, entity, tools: M.tools, ask: M.ask, why: 'both agree' };
+    const tab = S.entity ? (S.tab || M.tab) : (M.tab || S.tab), entity = S.entity || M.entity;   // an item you named beats the model's guess
+    if (S.scope === M.scope && S.need === M.need) return { scope: M.scope, need: M.need, tab, entity, tools: M.tools, ask: M.ask, why: S.tab && M.tab && S.tab !== M.tab ? 'same action, different tabs → using the rules tab' : 'both agree' };
     const page = (S.scope === 'page' && (S.tab || S.entity)) || (M.scope === 'page' && (M.tab || M.entity));
     if (!page) return { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'they differ, no page or item found → general question' };
     const needs = new Set([S.need, M.need].filter(n => n !== 'chat')), l = String(q || '').toLowerCase().trim(),
@@ -17916,8 +17948,11 @@ const MCP = (() => {
     if (BRAIN.dmReady() && !cfg.sysoff) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
     const sure = !BRAIN.aiFirst() && Dm && Dm.conf >= .6 && Dm.scope === S.scope && Dm.need === S.need;
     const plainChat = !cfg.sysoff && !BRAIN.aiFirst() && !Dm && S.scope === 'general' && S.need === 'chat';       // rules already say "just answer" (e.g. "write 3 quotes"): a 0.6B router adds only delay and junk text       // rules and Decision Maker agree with high confidence → no need to spend a Gemma generation
+    // "add goal run fast": the verb and the item are both in your words, so the rules are enough
+    const named = !cfg.sysoff && S.need === 'task' && !!ENT[S.entity] && new RegExp('\\b(?:' + ENT[S.entity].al + ')\\b', 'i').test(q);
+    if (named) { S.tab = ENT[S.entity].tab; Dm = null; }
     let M = Dm, raw = '';
-    if (!sure && !plainChat && (cfg.sysoff || BRAIN.prof().gemmaRouter || BRAIN.aiFirst())) {
+    if (!named && !sure && !plainChat && (cfg.sysoff || BRAIN.prof().gemmaRouter || (BRAIN.aiFirst() && !isTiny()))) {
       const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live); G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
         if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); } } catch (e) {}
@@ -17925,6 +17960,7 @@ const MCP = (() => {
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (plainChat) card.step('AI router skipped').ok('rules read this as a plain writing/chat request → answering directly (no extra model call)');
     else if (sure) card.step('Gemma router skipped').ok('rules and Decision Maker already agree (' + Math.round(Dm.conf * 100) + '%) → saves a model call');
+    else if (named) card.step('AI router skipped').ok('you named the item (' + S.entity + '), so the rules are enough');
     else if (!Dm) card.step('Small-model mode (270M)').ok('Gemma is not asked to classify; rules decide' + (BRAIN.embReady() ? '' : ' (load the Decision Maker for better routing)'));
     let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, M, q);
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;

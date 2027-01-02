@@ -19713,9 +19713,9 @@ function agPick(q, K) {                // the master chooses sub agents: @mentio
   const forced = subs.filter(a => ment.some(m => m && (agSlug(a.name).startsWith(m) || agSlug(a.id) === m))); if (forced.length) return { list: forced, forced: true, why: forced.map(a => a.name + ' = chosen by @mention') };
   const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), hasW = w => new RegExp('\\b' + escRx(w) + '\\b', 'i').test(ql);
   const qw = new Set(skWords(q)), tab = K && K.tab, mt = (typeof findTabIn === 'function' && findTabIn(q)) || null;
-  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && hasW(w)) s += 3; }); const base = a.name.toLowerCase().replace(/ (agent|manager)$/, '').trim(); if (base && hasW(base)) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
-    const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) s += h; if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) s += 3; return { a, s }; });
-  return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s) };
+  const sc = subs.map(a => { let s = 0; const hits = []; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && hasW(w)) { s += 3; hits.push(w); } }); const base = a.name.toLowerCase().replace(/ (agent|manager)$/, '').trim(); if (base && hasW(base)) { s += 3; hits.push('name:' + base); } if (tab && a.tabs.includes(tab)) { s += 2; hits.push('tab:' + tab); } if (mt && a.tabs.includes(mt)) { s += 3; hits.push('page:' + mt); }
+    const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) { s += h; hits.push('prompt:' + h); } if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) { s += 3; hits.push('mentor'); } return { a, s, hits }; });
+  return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s + (x.hits.length ? ' (' + x.hits.slice(0, 4).join(', ') + ')' : '')) };
 }
 function agData(a, q, wide) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
   const base = (a.tools && a.tools.length ? a.tools : ['summary']).map(n => n === 'get_data' ? 'records' : n), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
@@ -19765,10 +19765,10 @@ async function multiRun(q, mode, K) {
   const tries = agTries();
   for (const a of pk.list) {
     ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name).ok('Task: ' + cq + '\nInstructions: ' + (tiny ? String(a.prompt).split(/(?<=\.)\s/)[0] : a.prompt) + '\nTabs it may read: ' + (a.tabs.join(', ') || 'none') + '\nTools: ' + ((a.tools && a.tools.length ? a.tools : ['summary']).join(', ')) + '\nMaster re-asks up to ' + tries + ' time(s) if the answer is wrong or incomplete.');
-    let r = null, ck = { p: {}, probs: [] }, fb = '', data = '';
+    let r = null, ck = { p: {}, probs: [] }, fb = '', data = ''; const at0 = Date.now();
     for (let t = 1; t <= tries; t++) {
       if (t > 1) ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name + ' · retry ' + t + '/' + tries).ok('Your last answer was not good enough:\n- ' + ck.probs.join('\n- ') + '\nRead your tabs again (wider this time) and fix it.');
-      data = await agData(a, cq, t > 1); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '')).ok(data || '(no data shared or saved for its tabs)');
+      data = await agData(a, cq, t > 1); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '') + (data ? ' · ' + data.length + ' chars' : '')).ok(data || '(no data shared or saved for its tabs)');
       if (!data.trim()) { ck = { p: {}, probs: ['no data was read for its tabs'] }; break; }
       fb = t > 1 ? '\nMASTER FEEDBACK, fix this: ' + ck.probs.join('; ') : '';
       r = await streamAI(() => [{ role: 'system', content: agSys(a, data, fb, tiny) }, { role: 'user', content: cq }], { tokens: tiny ? 90 + (t > 1 ? 20 : 0) : Math.min(tk(M.tokens), bigModel() ? 640 : 320), temp: tiny ? .2 : .3, label: a.icon + ' ' + a.name + (t > 1 ? ' · try ' + t : ''), think: cfg.think });
@@ -19782,12 +19782,13 @@ async function multiRun(q, mode, K) {
     let p = ck.p, low = ck.probs.length > 0;
     if (!p.finding) { p = agFallback(data); low = true; }
     if (/low/i.test(p.conf || '')) low = true;
-    const txt = agRender(a, p, low); res.push({ a, p, low, txt });
-    ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + (low ? ' (low confidence)' : ' (accepted ✓)')).ok(txt.replace(/\*\*/g, ''));
+    const txt = agRender(a, p, low), asec = ((Date.now() - at0) / 1000).toFixed(1) + 's'; res.push({ a, p, low, txt, sec: asec });
+    ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + (low ? ' (low confidence · ' : ' (accepted ✓ · ') + asec + ')').ok(txt.replace(/\*\*/g, ''));
   }
+  const lowNames = res.filter(x => x.low).map(x => x.a.name);
   let final = '';
   if (!many) final = res[0].txt;
-  else if (tiny) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (f ? '\n\n**First step:** ' + f.p.next : ''); ms(master.icon + ' ' + master.name + ' · combined by code (small model: no extra AI call)', 'k-chk').ok(final.replace(/\*\*/g, '')); }
+  else if (tiny) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (lowNames.length ? '\n\n⚠️ **Low confidence:** ' + lowNames.join(', ') : '') + (f ? '\n\n**First step:** ' + f.p.next : ''); ms(master.icon + ' ' + master.name + ' · combined by code (small model: no extra AI call)', 'k-chk').ok(final.replace(/\*\*/g, '')); }
   else {
     const notes = res.map(x => '[' + x.a.name + (x.low ? ' · LOW CONFIDENCE' : '') + '] ' + agText(x.p).replace(/\s+/g, ' ').slice(0, 600)); ms(master.icon + ' ' + master.name + ' · combining ' + notes.length + ' notes').ok(notes.join('\n'));
     let fb2 = '';
@@ -19799,11 +19800,15 @@ async function multiRun(q, mode, K) {
       if (!pr.length) { final = r.out; try { r.d.remove(); } catch (e) {} }
       else { try { r.d.remove(); } catch (e) {} if (t < 2) { ms(master.icon + ' ' + master.name + ' · own answer rejected', 'k-chk').fail(r.out + '\n\n❌ ' + pr.join('\n- ')); fb2 = '\nFIX: ' + pr.join('; ') + '.'; } else { ms(master.icon + ' ' + master.name + ' · combined by code', 'k-chk').fail('Its answer still had problems:\n- ' + pr.join('\n- ') + '\nThe code combines the specialist notes instead.'); } }
     }
-    if (!final) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (f ? '\n\n**First step:** ' + f.p.next : ''); }
-    else final = '🧠 ' + final;
+    if (!final) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (lowNames.length ? '\n\n⚠️ **Low confidence:** ' + lowNames.join(', ') : '') + (f ? '\n\n**First step:** ' + f.p.next : ''); }
+    else final = '🧠 ' + final + (lowNames.length ? '\n\n⚠️ _Uncertain sources: ' + lowNames.join(', ') + '_' : '');
   }
   const d = say(final, 'ai'); pushChat(cq, final); if (final.length > 200) { try { attachActions(d, final, { q, mode, src: 'ai' }); } catch (e) {} }
-  card.finish('Multi-agent · ' + pk.list.length + ' agent' + (many ? 's' : '') + ' · ' + (tiny ? 'small model' : 'medium model') + ' · ' + Math.round((Date.now() - t0) / 1000) + 's'); return true;
+  const usedSec = Math.round((Date.now() - t0) / 1000) + 's';
+  card.finish('Multi-agent · ' + pk.list.length + ' agent' + (many ? 's' : '') + ' · ' + (tiny ? 'small model' : 'medium model') + ' · ' + usedSec);
+  const temps = res.map(x => x.a).filter(a => a && a.temp);
+  if (temps.length) temps.forEach(ta => chips('⏳ Temporary sub-agent **' + ta.icon + ' ' + ta.name + '** finished this task. Keep it for future use?', [{ label: '💾 Save agent', fn: () => { const b = agGet(), k = b.findIndex(z => z.id === ta.id); if (k >= 0) { delete b[k].temp; b[k].locked = true; agSet(b); } say('✅ Saved ' + ta.name + ' permanently.', 'sys'); } }, { label: '🗑 Delete', fn: () => { agSet(agGet().filter(z => z.id !== ta.id)); say('🗑 Removed temporary agent ' + ta.name + '.', 'sys'); } }], 'sys'));
+  return true;
 }
 function setMChat(v, quiet) { cfg.mchat = !!v; SS('mchat', v ? '1' : '0'); document.body.classList.toggle('ll-mchat-min', !v); try { paintMulti(); } catch (e) {} if (!quiet) say(v ? '👁 Agent communication is SHOWN: you see the master and sub agents talking (tasks, data read, replies).' : '🙈 Agent communication is HIDDEN: you only see the final answer.', 'sys'); }
 function showAgents() {
@@ -19815,7 +19820,7 @@ function showAgents() {
     root.appendChild(el('div', '', '<b>🕸 Multi-agent</b> <small>' + (cfg.multi ? 'ON' : 'OFF') + ' · ' + a.filter(x => x.role === 'sub').length + ' sub agents · the master picks the specialists for data questions, they read only their own tabs, the master combines. Tip: write @finance or @risk in a question to choose one yourself.</small>'));
     const top = el('div', 'bt'); mkb(top, cfg.multi ? '⏸ Turn off' : '▶ Turn on', () => { setMulti(!cfg.multi, true); render(); }); mkb(top, cfg.mchat ? '👁 Chat: shown' : '🙈 Chat: hidden', () => { setMChat(!cfg.mchat, true); render(); }); root.appendChild(top);
     if (!hasM) root.appendChild(el('div', 'row', '<small>⚠️ No master agent is on, so the default master is used.</small>')); if (note) root.appendChild(el('div', 'row', '<small>' + esc(note) + '</small>'));
-    a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.icon) + ' ' + esc(x.name) + '</b> <small>' + (x.role === 'master' ? '👑 master' : 'sub agent') + (x.role === 'sub' ? ' · tabs: ' + esc(x.tabs.join(', ') || 'none') : '') + '</small><small>' + esc(x.prompt.slice(0, 110)) + '</small>'), bt = el('div', 'bt');
+    a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.icon) + ' ' + esc(x.name) + '</b> <small>' + (x.role === 'master' ? '👑 master' : (x.temp ? '⏳ temp sub agent' : '🔒 sub agent')) + (x.role === 'sub' ? ' · tabs: ' + esc(x.tabs.join(', ') || 'none') : '') + '</small><small>' + esc(x.prompt.slice(0, 110)) + '</small>'), bt = el('div', 'bt');
       mkb(bt, '✏️ Edit', () => { editing = i; render(); root.querySelector('.sk-form')?.scrollIntoView({ block: 'nearest' }); }); mkb(bt, x.on ? '⏸ Off' : '▶ On', () => { a[i].on = !a[i].on; agSet(a); render(); });
       mkb(bt, x.role === 'master' ? '👑 Master' : '👑 Make master', () => { a.forEach(z => { if (z.role === 'master') z.role = 'sub'; }); a[i].role = 'master'; agSet(a); render(); }).classList.toggle('on', x.role === 'master');
       mkb(bt, '⬆️ Export', () => saveFile('agent-' + agSlug(x.name) + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: [x] }, null, 1))); mkb(bt, '🗑', () => { if (!confirm('Delete agent "' + x.name + '"?')) return; a.splice(i, 1); if (editing === i) editing = null; else if (editing != null && editing > i) editing--; agSet(a); render(); }); r.appendChild(bt); root.appendChild(r); });

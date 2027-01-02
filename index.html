@@ -19808,8 +19808,6 @@ async function multiRun(q, mode, K) {
   const d = say(final, 'ai'); pushChat(cq, final); if (final.length > 200) { try { attachActions(d, final, { q, mode, src: 'ai' }); } catch (e) {} }
   const usedSec = Math.round((Date.now() - t0) / 1000) + 's';
   card.finish('Multi-agent · ' + pk.list.length + ' agent' + (many ? 's' : '') + ' · ' + (tiny ? 'small model' : 'medium model') + ' · ' + usedSec);
-  const temps = res.map(x => x.a).filter(a => a && a.temp);
-  if (temps.length) temps.forEach(ta => chips('⏳ Temporary sub-agent **' + ta.icon + ' ' + ta.name + '** finished this task. Keep it for future use?', [{ label: '💾 Save agent', fn: () => { const b = agGet(), k = b.findIndex(z => z.id === ta.id); if (k >= 0) { delete b[k].temp; b[k].locked = true; agSet(b); } say('✅ Saved ' + ta.name + ' permanently.', 'sys'); } }, { label: '🗑 Delete', fn: () => { agSet(agGet().filter(z => z.id !== ta.id)); say('🗑 Removed temporary agent ' + ta.name + '.', 'sys'); } }], 'sys'));
   return true;
 }
 function setMChat(v, quiet) { cfg.mchat = !!v; SS('mchat', v ? '1' : '0'); document.body.classList.toggle('ll-mchat-min', !v); try { paintMulti(); } catch (e) {} if (!quiet) say(v ? '👁 Agent communication is SHOWN: you see the master and sub agents talking (tasks, data read, replies).' : '🙈 Agent communication is HIDDEN: you only see the final answer.', 'sys'); }
@@ -19862,7 +19860,7 @@ function setRole(r, quiet) { cfg.persona = ROLES[r] ? r : 'auto'; SS('persona', 
 function showRoles() {
   const d = bubble('', 'ai', 'sys'); d.classList.add('llai-plan'); const root = document.createElement('div'); root.className = 'llai-sk'; d.body.appendChild(root);
   const cur = roleNow(), opts = [['auto', '🎭', 'Auto', 'Picks the right role for each message'], ...Object.entries(ROLES).map(([k, v]) => [k, v[0], v[1], v[2]])];
-  const h = document.createElement('div'); h.innerHTML = '<b>🎭 AI role</b>' + (cfg.talk ? ' <small>(Just talk is ON, so roles are paused)</small>' : ''); root.appendChild(h);
+  const h = document.createElement('div'); h.innerHTML = '<b>🎭 AI role</b>' + (cfg.talk ? ' <small>(Just talk is ON, so roles are paused)</small>' : cfg.sysoff ? ' <small>(AI only is ON — the model leads every decision)</small>' : ''); root.appendChild(h);
   opts.forEach(([k, ic, nm, ds]) => { const r = document.createElement('div'); r.className = 'row' + (k === cur ? ' sel' : ''); r.innerHTML = '<b>' + ic + ' ' + esc(nm) + (k === cur ? ' ✓' : '') + '</b><small>' + esc(ds) + '</small>'; r.style.cursor = 'pointer'; r.onclick = () => { setRole(k); }; root.appendChild(r); });
 }
 function roleApply(K, q) {                    // returns the classification to use for this message
@@ -19870,7 +19868,7 @@ function roleApply(K, q) {                    // returns the classification to u
   const tab = K.tab || (K.data ? activeTab() : null);
   if (r === 'chatbot') return { K: { kind: 'general', data: false, ek: null, tab: null }, q };
   if (r === 'assistant') return { K: { kind: K.kind === 'analysis' ? 'analysis' : 'read', data: true, ek: K.ek, tab: K.tab || activeTab() }, q };
-  if (r === 'agent') return { K: { kind: 'action', data: true, ek: K.ek || TAB_ENT[activeTab()] || null, tab: K.tab || activeTab() }, q };
+  if (r === 'agent') { const isReadQ = K.kind !== 'action' && (/\?\s*$/.test(q) || /^\s*(?:what|how|why|show|list|compare|review|summari)/i.test(q)); return isReadQ ? { K: { ...K, data: true, tab: K.tab || activeTab() }, q } : { K: { kind: 'action', data: true, ek: K.ek || TAB_ENT[activeTab()] || null, tab: K.tab || activeTab() }, q }; }
   const hint = /\b(trade|trades|trading|money|spend|spent|expense|journal|habit|task)\b/i.test(q) ? '' : ' (look at my recent trades, journal and spending decisions)';
   return { K: { kind: 'mentor', data: true, ek: K.ek, tab: K.tab || null }, q: q + hint };
 }
@@ -20265,7 +20263,7 @@ function c2TempMake(q, K) {
 function c2TempDone(ag, ran) {
   if (!ran) { agSet(agGet().filter(x => x.id !== ag.id)); return; }
   const seen = c2J(C2K.seen, {}), tab = ag.tabs[0]; seen[tab] = (seen[tab] || 0) + 1; c2W(C2K.seen, seen); const rec = seen[tab] >= 2;
-  const keep = () => { agSet(agGet().map(x => x.id === ag.id ? Object.assign({}, x, { temp: false, auto: true, kept: true }) : x)); say('💾 Saved sub agent "' + ag.name + '" for future tasks. Manage it in /agents.', 'sys'); };
+  const keep = () => { agSet(agGet().map(x => x.id === ag.id ? Object.assign({}, x, { temp: false, auto: true, kept: true, locked: true }) : x)); say('💾 Saved sub agent "' + ag.name + '" for future tasks. Manage it in /agents.', 'sys'); };
   const del = () => { agSet(agGet().filter(x => x.id !== ag.id)); say('🗑 Temporary sub agent "' + ag.name + '" deleted.', 'sys'); };
   const K1 = { label: '💾 Keep it', fn: keep }, D1 = { label: '🗑 Delete it', fn: del };
   choice('🧩 Temporary sub agent "' + ag.name + '" finished its work. Keep it for future tasks?\nAI suggests: ' + (rec ? 'KEEP (you asked about this area ' + seen[tab] + ' times).' : 'DELETE (first time for this area; I suggest keeping it if it comes up again).'), [K1, D1], 'sys');

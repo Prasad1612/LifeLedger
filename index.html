@@ -18126,10 +18126,32 @@ async function runMulti(parts) {
   if (my === multiReqId) bubble('\u2705 All ' + parts.length + ' requests are prepared. Approve the cards above, one by one or in any order. Cards you leave alone change nothing.', 'ai', 'sys');
   multiKeep = false;
 }
+/* Everyday sentences → the clear command the rules and small models understand ("please remind me to pay rent on 5 jan" → "add task pay rent on 5 jan").
+   Questions and plain chat are returned unchanged. Every change still goes through the approval card. */
+const NAT_DATE = '(?:today|tonight|tomorrow|(?:next\\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)day|next week|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|\\d{4}-\\d{2}-\\d{2})';
+function llNatural(raw) {
+  let t = String(raw || '').trim();
+  if (!t || /^[\/]/.test(t) || /^(?:how|what|why|when|where|which|who|is|are|am|do|does|did|should)\b/i.test(t)) return t;
+  const core = t.replace(/^(?:(?:hey|hi|ok|okay|so|and)[\s,]+)*(?:(?:please|pls|plz|kindly)\s+)?(?:(?:can|could|will|would) (?:you|u)\s+)?(?:(?:please|pls|plz)\s+)?/i, '').replace(/[\s,]*(?:please|pls|plz|thanks|thank you)?[.!?]*$/i, '');
+  const when = new RegExp('\\b' + NAT_DATE + '\\b', 'i'), R = [
+    [/^(?:remind me|set (?:a |an )?reminder|don'?t let me forget)\s+(?:to|about|for)\s+(.+)$/i, m => 'add task ' + m[1]],
+    [/^remind me\s+(.+?)\s+to\s+(.+)$/i, m => 'add task ' + m[2] + ' ' + m[1]],
+    [/^(?:don'?t forget|remember)\s+to\s+(.+)$/i, m => 'add task ' + m[1]],
+    [/^i\s+(?:need|have|want|must|should|got)\s*(?:to)?\s+(.+)$/i, m => when.test(m[1]) && !/^(?:know|ask|understand|see|learn (?:how|why|about))\b/i.test(m[1]) ? 'add task ' + m[1] : null],
+    [/^(?:my (?:new )?goal is|i (?:want to|will) set a goal)(?:\s+to)?\s+(.+)$/i, m => 'add goal ' + m[1]],
+    [/^i (?:want|would like) to (?:start|build) (?:a |the )?habit (?:of )?(.+)$/i, m => 'add habit ' + m[1]],
+    [/^(?:note|write) (?:this )?down[\s:,-]+(.+)$/i, m => 'add note ' + m[1]],
+    [/^(?:i(?:'ve| have)?\s+)?(?:finished|completed|done with)\s+(?:the |my )?(.+?)(?:\s+task)?$/i, m => 'complete task ' + m[1]],
+    [/^make (?:a |another )?copy of\s+(?:the |my )?(.+?)(?:\s+(task|goal|note))?$/i, m => 'copy ' + (m[2] || 'task') + ' ' + m[1]],
+    [/^(?:cancel|drop|get rid of|scrap)\s+(?:the |my )?(.+?)\s+(task|goal|habit|note)$/i, m => 'delete ' + m[2] + ' ' + m[1]],
+    [new RegExp('^(?:move|postpone|push|reschedule|shift)\\s+(?:the |my )?(.+?)(?:\\s+task)?\\s+(?:to|till|until)\\s+(' + NAT_DATE + ')$', 'i'), m => 'edit task ' + m[1] + ' date ' + m[2]]];
+  for (const [rx, f] of R) { const m = core.match(rx); if (m) { const out = f(m); if (out) return out.replace(/\s+/g, ' '); } }
+  return t;
+}
 async function handle0(text, opt) {
   text = String(text == null ? '' : text).trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
   if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
-  if (!opt?.again) bubble(text, 'me'); { const fx = (cfg.sysoff || cfg.talk) ? text : fuzzyFix(text); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (!opt?.again) bubble(text, 'me'); { let fx = (cfg.sysoff || cfg.talk) ? text : fuzzyFix(text); if (!cfg.talk && !form && !pending) fx = llNatural(fx); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy || reqDepth > 0) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
   if (cfg.talk && !/^\/\w/.test(text)) return talkChat(text);   // plain text = model; any /command (e.g. /help) still runs as a command
   if (pending && !opt?.multi) { if (YES.test(l)) { const i = pending.opts.findIndex(o => !NEGLAB(o)); if (i >= 0) return pending.settle(i); } else if (NO.test(l)) { const i = pending.opts.findIndex(NEGLAB); if (i >= 0) return pending.settle(i); } expire(); }   /* yes = first button that is not a "no"; no = the button that says no/cancel (never just the last one) */

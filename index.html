@@ -17975,7 +17975,7 @@ const MCP = (() => {
       if (G) s2.ok(fmtG(G)); else s2.fail('The model gave no readable answer, so the rules decide.\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');
-    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, named && isTiny() ? null : M, q);
+    let D = cfg.sysoff ? (M ? decide(M, M, q) : (S.scope === 'page' && !CHIT.test(String(q).trim()) ? { scope: 'page', need: S.kind === 'mentor' ? 'mentor' : S.need, tab: S.tab, entity: S.entity, tools: [], ask: '', why: 'AI only: the model gave no readable plan, so the keyword hint was used' } : { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'AI only: the model gave no plan, so it answers directly' })) : decide(S, (named || (S.need === 'task' && !!S.entity)) && isTiny() ? null : M, q);
     if (named && isTiny() && M && !cfg.sysoff) D.why = 'you named the item, so your words win over the small model\'s guess';
     const VAGUE = /^\s*(?:please\s+)?(?:change|edit|update|modify|delete|remove|fix|undo|do|copy|complete|finish|mark)\s+(?:it|that|this|them|one)\b/i;
     if (D.ask && !VAGUE.test(q)) D.ask = '';   // small models over-ask: keep the question only for truly vague messages ("change it")
@@ -17985,7 +17985,7 @@ const MCP = (() => {
     if (force && force.D) { D = { ...force.D, ask: '' }; }
     if (userStopped) { card.finish('Stopped'); return true; }
     card.step('Compare + decide').ok(`${D.why}\n→ scope=${D.scope} · need=${D.need}` + (D.tab ? ' · tab=' + D.tab : '') + (D.entity ? ' · item=' + D.entity : ''));
-    if (!force && !multiKeep && !named) { const dbt = doubtOf(S, M, D, q); if (dbt) { card.finish('Not sure what you mean → asking you'); askIntent(q, mode, K0, S, M, D, dbt); return true; } }
+    if (!force && !multiKeep && !named && !(isTiny() && S.need === 'task' && S.entity)) { const dbt = doubtOf(S, M, D, q); if (dbt) { card.finish('Not sure what you mean → asking you'); askIntent(q, mode, K0, S, M, D, dbt); return true; } }
     if (D.ask && D.scope === 'page' && !D.tab && !D.entity && S.need !== 'chat') {            // Gemma is unsure and nothing concrete was found: ask, then the chat continues
       card.finish('Needs one detail from you'); say('❓ ' + D.ask, 'ai'); pushChat(redact(q).slice(0, 300), D.ask); return true; }
     if (D.scope === 'general') { return ask(q, mode, { kind: (S.kind === 'mentor' || D.need === 'mentor') ? 'mentor' : 'general', data: false, ek: null, tab: null }, { card }); }
@@ -18107,6 +18107,7 @@ async function aiReplyAfter(text, seen, seq) {
   const replies = added().filter(n => n.matches('.llai-m.ai'));
   if (!replies.length || replies.some(n => n.querySelector('.llai-tag.ai'))) return;   // the AI already answered
   const result = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
+  if (waiting && isTiny()) return;                                // a small model only adds noise under a card that is waiting for Yes / No
   const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + result;
   const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' });
   if (!r || r.error || !r.out) return;

@@ -15138,6 +15138,7 @@ Object.assign(TOOLS, {
   add_checklist: { w: 1, say: a => `Create ${a.kind} checklist "${a.title}" with ${a.items.length} items for today`, run: a => { write('checklists', () => DB.push('checklists', mkChecklist(a.title, a.kind, a.items))); return `Checklist saved: ${a.title} (${a.items.length} items). Open the Checklists tab to see it.`; } },
   check_item: { w: 1, find: a => { const flat = []; DB.get('checklists').forEach(c => (c.items || []).forEach(it => { if (!it.done) flat.push({ c, it, text: it.text }); })); a.item = pick(flat, a.query, 'text'); return a.item ? '' : `I couldn't find an open checklist item like "${a.query}".`; },
     say: a => `Tick "${a.item.it.text}" in checklist "${a.item.c.title}"`, run: a => { write('checklists', () => { const arr = DB.get('checklists'), c = arr.find(x => x.id === a.item.c.id), it = c && c.items.find(i => i.id === a.item.it.id); if (it) it.done = true; DB.set('checklists', arr); }); return 'Ticked: ' + a.item.it.text; } },
+  tick_habit: { w: 1, find: findHabit, say: a => `${a.off ? 'Untick' : 'Tick'} habit "${a.item.name}" for today`, run: a => { const d = addDays(0); write('habits', () => DB.update('habits', a.item.id, { completions: { ...(a.item.completions || {}), [d]: !a.off } })); return `Habit "${a.item.name}" ${a.off ? 'unticked' : 'ticked'} for today.`; } },
   delete_habit: { w: 1, danger: 1, find: findHabit, say: a => `Delete habit "${a.item.name}"`, run: a => { write('habits', () => DB.remove('habits', a.item.id)); return 'Deleted. Say "undo" to bring it back.'; } },
   reopen_task: { w: 1, find: a => { const r = taskTarget(a.query, false); a.item = r.item || null; return r.item ? '' : r.err; }, say: a => `Untick task "${a.item.title}" (${a.item.date || 'no date'})\n${tickTxt(a.item.done)} → ${tickTxt(false)}`, run: a => { write('tasks', () => DB.update('tasks', a.item.id, { done: false })); return 'Re-opened: ' + a.item.title; } },
 });
@@ -17192,6 +17193,9 @@ function brainRun(v, text, tab) {
     case 'edit': {
       const ch = Object.fromEntries(Object.entries(v.fields || {}).filter(([k]) => !(E.noEdit || []).includes(k)));
       let tgt = String(v.target || '').trim();
+      let bare = String(text || '').replace(VERB.edit, '').replace(new RegExp('^(?:(?:the|my)\\s+)?(?:' + E.al + ')\\b\\s*', 'i'), '');
+      if (ek === 'goal') bare = bare.replace(/\s+to\s+(\d{1,3})\s*%/i, ' progress $1%');
+      if (!Object.keys(ch).length) return startEdit(ek, bare || text) || true;
       if (!tgt) tgt = inferEditTarget(E, text, ch);
       if (Object.keys(ch).length) {
         // AI already provided the fields → resolve the item and ask only for final approval
@@ -17202,6 +17206,7 @@ function brainRun(v, text, tab) {
       return startEdit(ek, text || tgt || '') || true;
     }
     case 'complete': {
+      if (ek === 'habit') return runCmd(cmd('tick_habit', { query: String(v.target || '').trim() || String(text).replace(MCP_VERB, ' ').replace(/\b(?:habit|as|done|today|the|my)\b/ig, ' ').replace(/\s+/g, ' ').trim(), off: UNDO_RX.test(text) })) || true;
       let tgt = (String(v.target || '').trim() || inferEditTarget(E, text, {})).replace(/^(?:reopen|re-open|uncomplete|unmark|untick|un-tick|uncheck|un-check)\s+/i, '');
       const wd = taskWhen(text || ''), un = UNDO_RX.test(text || '');
       return startEdit(ek, (tgt || text || '') + (wd.date && !taskWhen(tgt || '').date ? ' on ' + wd.date : '') + (un ? ' untick' : ' done')) || true;
@@ -17557,7 +17562,7 @@ const MCP = (() => {
         }
       }
     }
-    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && !(body && (A === 'complete' || A === 'delete'))) { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
+    if (!v || !v.ek || v.A === 'chat') { v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] }; if (usedModel && !(body && A !== 'add')) { try { say('⚠️ The AI did not return a usable plan for this request, so I open the normal form and ask you for the details. Nothing is saved until you approve.', 'sys'); } catch (e) {} } }   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
     if (v.A === 'add' && !cfg.sysoff && v.ek && ENT[v.ek]) { try { smartFill(v.ek, v.fields, text).forEach(o => { src[o.k] = 'sys'; notes.push(o.why); }); const uv = usualVals(v.ek); if (uv) notes.push('Your usual values on this tab (used when you leave a field out): ' + uv); } catch (e) {} }
     const E2 = ENT[v.ek];
     if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
@@ -17574,7 +17579,7 @@ const MCP = (() => {
     }
     if (v.A === 'add' && fillAll && E2.f.length && !cfg.sysoff) {      // AI + system only (AI only: the AI fills, the system adds nothing). Normal/Deep: complete the form, never leave obvious optional fields empty
       E2.f.forEach(f => { if (f.req || v.fields[f.k] !== undefined || f.k === E2.ti) return;
-        if (f.def !== undefined && f.def !== '' && f.t !== 'date') { v.fields[f.k] = f.def; src[f.k] = 'sys'; notes.push(`${f.l}: the AI left it empty → default "${f.def}" used`); }
+        if (f.def !== undefined && f.def !== '' && f.t !== 'date') { v.fields[f.k] = resolveDef(f, v.fields); src[f.k] = 'sys'; notes.push(`${f.l}: the AI left it empty → default "${v.fields[f.k]}" used`); }
         else if (mode === 'deep' && (f.t === 'text') && (f.k === 'notes' || f.k === 'desc' || f.k === 'details')) { const nm = v.fields[E2.ti] || ''; if (nm) { v.fields[f.k] = 'Added by AI for "' + String(nm).slice(0, 40) + '"'; src[f.k] = 'sys'; notes.push(`${f.l}: empty → short placeholder note`); } } });
     }
     v.dropped = (v.dropped || []).filter(k => v.fields[k] === undefined);
@@ -18105,6 +18110,8 @@ async function aiReplyAfter(text, seen, seq) {
   const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + result;
   const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' });
   if (!r || r.error || !r.out) return;
+  const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (flat(r.out) === flat(text)) { r.d.remove(); return; }           // a small model often just repeats the message: that is not an answer
   const known = (result + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
   pushChat(redact(text).slice(0, 300), r.out);
@@ -18173,7 +18180,7 @@ function llNatural(raw) {
     [/^(?:i(?:'ve| have)?\s+)?(?:finished|completed|done with)\s+(?:the |my )?(.+?)(?:\s+task)?$/i, m => 'complete task ' + m[1]],
     [/^make (?:a |another )?copy of\s+(?:the |my )?(.+?)(?:\s+(task|goal|note))?$/i, m => 'copy ' + (m[2] || 'task') + ' ' + m[1]],
     [/^(?:cancel|drop|get rid of|scrap)\s+(?:the |my )?(.+?)\s+(task|goal|habit|note)$/i, m => 'delete ' + m[2] + ' ' + m[1]],
-    [new RegExp('^(?:move|postpone|push|reschedule|shift)\\s+(?:the |my )?(.+?)(?:\\s+task)?\\s+(?:to|till|until)\\s+(' + NAT_DATE + ')$', 'i'), m => 'edit task ' + m[1] + ' date ' + m[2]]];
+    [new RegExp('^(?:move|postpone|push|reschedule|shift)\\s+(?:the |my )?(?:task\\s+)?(.+?)(?:\\s+task)?\\s+(?:to|till|until)\\s+(' + NAT_DATE + ')$', 'i'), m => 'edit task ' + m[1] + ' date ' + m[2]]];
   for (const [rx, f] of R) { const m = core.match(rx); if (m) { const out = f(m); if (out) return out.replace(/\s+/g, ' '); } }
   return llNaturalItem(core) || t;
 }

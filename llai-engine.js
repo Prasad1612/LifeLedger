@@ -140,6 +140,13 @@ function norm(messages) {
   while (rest.length && rest[0].role !== 'user') rest.shift();
   return { sys, rest: rest.length ? rest : [{ role: 'user', content: '' }] };
 }
+/* Too long for the window: cut the middle (rules, skills), keep the start (who you are, pinned facts) AND the user's data, which the app puts last */
+function squeeze(sys, max) {
+  if (sys.length <= max) return sys;
+  const i = sys.search(/\n(?:TOOL RESULTS:|DATA "|APP GUIDE:)/); if (i < 0) return sys.slice(0, max);
+  const data = sys.slice(i), head = Math.min(i, max - Math.min(data.length, Math.floor(max * 0.6)));
+  return sys.slice(0, head) + data.slice(0, max - head);
+}
 function fit(messages, ctxTokens, reserve = 220) {
   const budget = Math.max(300, Math.floor((ctxTokens - reserve - 40) * 3.2));      // chars; leaves room for the answer
   let { sys, rest } = norm(messages);
@@ -148,7 +155,7 @@ function fit(messages, ctxTokens, reserve = 220) {
   if (hist.length && hist[0].role !== 'user') hist.shift();
   const len = () => sys.length + [...hist, last].reduce((n, m) => n + m.content.length + 30, 0);
   if (len() > budget) hist = [];
-  if (len() > budget) sys = sys.slice(0, Math.max(120, budget - last.content.length - 60)) + '\nReply briefly.';
+  if (len() > budget) sys = squeeze(sys, Math.max(120, budget - last.content.length - 60)) + '\nReply briefly.';
   const msgs = [...hist, last];
   msgs[0] = { role: 'user', content: (sys ? sys + '\n\n' : '') + msgs[0].content };      // Gemma has no system role
   return msgs;
@@ -166,7 +173,7 @@ function fitRich(messages, ctxTokens, reserve = 512, small = false) {
   while (hist.length && hist[0].role !== 'user') hist.shift();
   const len = () => sys.length + [...hist, last].reduce((n, m) => n + m.content.length + 30, 0);
   while (hist.length && len() > budget) hist.splice(0, 2);
-  if (len() > budget) sys = sys.slice(0, Math.max(300, budget - last.content.length - 60));
+  if (len() > budget) sys = squeeze(sys, Math.max(300, budget - last.content.length - 60));
   return [...(sys ? [{ role: 'system', content: sys }] : []), ...hist, last];
 }
 /* Thinking: the model is asked to reason inside <thinking>…</thinking> and answer inside <answer>…</answer> (same method as gemma-webchat-claude.html).

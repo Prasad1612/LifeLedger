@@ -18072,7 +18072,33 @@ function setMode(m) { cfg.mode = m; SS('mode', m); updCtx(); document.querySelec
 
 async function handle(text, opt) {
   if (!opt?.again) userStopped = false;             // a new message from the person starts a fresh request
-  reqDepth++; setBusyUI(true); try { return await handle0(text, opt); } finally { reqDepth--; if (!reqDepth) { setBusyUI(false); if (!busy && userStopped) setReady(); } }
+  const seen = !opt?.again && !reqDepth ? new Set($('llAiLog').children) : null, seq = seen ? ++msgSeq : 0;
+  reqDepth++; setBusyUI(true); try { return await handle0(text, opt); } finally { reqDepth--; if (!reqDepth) { setBusyUI(false); if (!busy && userStopped) setReady(); } if (seen) aiReplyAfter(String(text || '').trim(), seen, seq).catch(() => {}); }
+}
+/* Every message gets an AI answer: when the rules handled it on their own, the model then replies in its own words.
+   The rule result / approval card stays as it is, so the facts are always visible next to the AI text. Not in Rules-only mode. */
+let msgSeq = 0;
+async function aiReplyAfter(text, seen, seq) {
+  const ready = () => !!(window.NativeLLM || window.LLAI?.loaded || loadOK);
+  if (!text || /^(\/|help$|what can you do)/i.test(text) || /^(stop|quiet|stop listening)$/i.test(text) || cfg.route === 'rules' || cfg.talk) return;
+  const log = $('llAiLog'), added = () => Array.from(log.children).filter(n => !seen.has(n));
+  // wait until the app has finished: nothing running and nothing new for about a second
+  for (let i = 0, still = 0, count = -1; still < 3; i++) {
+    await new Promise(r => setTimeout(r, 400));
+    if (seq !== msgSeq || userStopped || i > 200) return;
+    const n = added().length, idle = !busy && !reqDepth && !added().some(x => x.querySelector('.st.run'));
+    still = idle && n === count ? still + 1 : 0; count = n;
+  }
+  if (form || !ready()) return;                                   // a follow-up question is open, or no model is loaded
+  const replies = added().filter(n => n.matches('.llai-m.ai'));
+  if (!replies.length || replies.some(n => !n.classList.contains('llai-plan') && n.querySelector('.llai-tag.ai'))) return;   // the AI already answered
+  const result = replies.map(n => (n.body || n).textContent).join('\n').slice(0, 700), waiting = replies.some(n => n.classList.contains('llai-plan') || n.querySelector('button:not(.llai-fb button)'));
+  const sys = 'You are Life Ledger Assistant. The app already handled the message. Tell the user the RESULT in 1 to 3 short friendly sentences. Use only names and numbers from RESULT.' + (waiting ? ' Nothing is saved yet: ask the user to check the card above and approve it.' : '') + '\nRESULT:\n' + result;
+  const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(text).slice(0, 300) }], { tokens: 120, temp: .3, label: 'reply' });
+  if (!r || r.error || !r.out) return;
+  const known = (result + ' ' + text).replace(/,/g, '');
+  if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
+  pushChat(redact(text).slice(0, 300), r.out);
 }
 /* ---------- several requests in ONE sentence: "complete task run, add habit eat well, evening task list" ---------- */
 const MV_RX = /\b(?:add|create|make|write|generate|complete|finish|tick|untick|mark|delete|remove|edit|update|change|rename|show|list|tell|give|open|reopen|copy|plan|summari[sz]e|analy[sz]e)\b/i;

@@ -18146,7 +18146,7 @@ async function aiReplyAfter(text, seen, seq) {
   const r = await streamAI(() => llMessages(pk, text, size), { tokens: pk.tokens, temp: pk.free ? .7 : .3, label: 'reply', plain: true });
   if (!r || r.error || !r.out) return;
   const flat = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const said = llTidy(llClean(r.out, pk.task), pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
+  const said = llTidy(llClean(r.out, pk.task), pk.list ? '' : pk.context); if (!said || flat(r.out) === flat(text)) { r.d.remove(); return; }
   if (said !== r.out.trim()) { r.out = said; if (r.d.body) rich(r.d.body, said); }           // keep the formatting after removing repeats
   const known = (full + ' ' + text).replace(/,/g, '');
   if ((r.out.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []).some(x => !known.includes(x))) r.d.appendChild(Object.assign(document.createElement('small'), { textContent: '⚠️ The AI wrote a number that is not in the result. Trust the card above.' }));
@@ -18228,6 +18228,10 @@ function llPack(full, text, waiting, size) {
   const data = (structured ? (di < 0 ? [] : lines.slice(di)) : lines).map(clean).filter(x => x && !noise.test(x)).slice(0, L.data).map(x => x.slice(0, L.line));
   let kind = llKind(text); if (!waiting && /create|edit|copy|delete|tick/.test(kind)) kind = 'chat';
   if (!waiting && /analyse|explain|chat/.test(kind)) {            // a question, nothing to approve: the person's own words are the task, no labels or sentence limit to copy
+    if (size === 'tiny' && llShape(text) === 'list') {
+      const rows = [['What it is for', purpose.slice(0, 160)], ['Must fill', must], ['Optional', opt.slice(0, L.opt)], ['Your results', data[0]]].filter(x => x[1]).map(x => '- **' + x[0] + ':** ' + x[1]);
+      if (rows.length > 1) return { context: (page ? 'Page: ' + page + '\n' : '') + rows.join('\n'), task: '', free: true, list: true, tab: activeTab(), tokens: LL_FREE[size] };
+    }
     const info = [page && 'Page: ' + page, purpose && 'Used for: ' + purpose.slice(0, 160), data.join('\n'), llShape(text) === 'list' && must && 'Needed for a new entry: ' + must, llShape(text) === 'list' && opt && 'Also saved: ' + opt.slice(0, LL_LIMIT[size].opt)].filter(Boolean).join('\n');
     return { context: info, task: '', free: true, tab: activeTab(), tokens: LL_FREE[size] };
   }
@@ -18238,7 +18242,7 @@ function llPack(full, text, waiting, size) {
 }
 function llMessages(pk, text, size) {
   if (pk.free) {
-    const hint = llRule(text, size, pk.tab), ask = String(text).slice(0, 300), body = { role: 'user', content: redact(pk.context + '\n\n' + ask + (size === 'tiny' && hint ? '\n' + hint : '')) };
+    const hint = llRule(text, size, pk.tab), ask = String(text).slice(0, 300), body = { role: 'user', content: redact(pk.context + '\n\n' + ask + (size === 'tiny' && hint ? '\n' + (pk.list ? 'Explain each point above in your own simple words, as the same bullet list with the same bold names.' : hint) : '')) };
     return size === 'tiny' ? [body] : [{ role: 'system', content: hint }, body];
   }
   if (size === 'tiny') return [{ role: 'user', content: redact(pk.context + '\n\n' + pk.task) }];      // no system rules: a 270M model repeats them

@@ -7664,8 +7664,25 @@ function loadTradingSettingsValues() {
 }
 
 // ══════ DRAWDOWN CHART & PERFORMANCE ══════
+// Open trades at their estimated P&L (current price, or entry price = 0 until one is typed)
+function llOpenTrades(list) {
+  return list.filter(t => t.result === 'ongoing').map(t => {
+    const now = parseFloat(t.currentPrice || t.entry), pnl = (t.direction === 'long' ? now - t.entry : t.entry - now) * t.qty;
+    return { ...t, date: (t.date || '') + ' (open)', pnl: Math.round((pnl || 0) * 100) / 100 };
+  }).sort((a,b) => a.date.localeCompare(b.date));
+}
+// Closed trades in entry order (same rule as the Trade Journal curves)
+function anClosedTrades() {
+  return getModeTrades(anFilterMode).filter(t => t.result !== 'ongoing' && isFinite(parseFloat(t.pnl)))
+    .sort((a,b) => (a.date||'').localeCompare(b.date||'') || (a.createdAt||'').localeCompare(b.createdAt||''));
+}
+// Axis label: 2 decimals for small values, short form for large ones
+function anAxis(v, cur) {
+  const a = Math.abs(v), t = a >= 1e7 ? (a/1e7).toFixed(1)+'Cr' : a >= 1e5 ? (a/1e5).toFixed(1)+'L' : a >= 1e3 ? (a/1e3).toFixed(1)+'k' : a.toFixed(2);
+  return (v < 0 ? '-' : '') + cur + t;
+}
 function renderDrawdownChart() {
-  const trades = [...getModeTrades(anFilterMode)].sort((a,b)=>a.date.localeCompare(b.date));
+  const trades = [...anClosedTrades(), ...llOpenTrades(getModeTrades(anFilterMode))];
   const canvas = document.getElementById('drawdownChart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -7680,32 +7697,32 @@ function renderDrawdownChart() {
   let cum = 0;
   let peak = 0;
   const points = [{date:'start', val:0}, ...trades.map(t => {
-    cum += (parseFloat(t.pnl)||0);
+    cum += parseFloat(t.pnl);
     if (cum > peak) peak = cum;
-    const dd = cum - peak;   // 0 at a peak, negative below it
+    const dd = Math.round((cum - peak) * 100) / 100; // 0 at a peak, negative below it
     return {date: t.date, val: dd};
   })];
   const vals = points.map(p=>p.val);
-  const peakDD = -Math.min(...vals);
-  const maxV = peakDD > 0 ? peakDD : 1;
-  const pad = {top:20,right:14,bottom:28,left:64};
+  const minV = Math.min(0, ...vals);
+  const range = -minV || 1; // scale to the real data
+  const pad = {top:20,right:14,bottom:28,left:50};
   const cW = W-pad.left-pad.right, cH = H-pad.top-pad.bottom;
-  const toY = v => pad.top + cH*(-v/maxV);   // 0 on top, losses hang down
+  const toY = v => pad.top + cH*(-v/range); // zero on top, losses go down
   const toX = i => pad.left + i*(cW/(points.length-1||1));
   const cur = getProfile().currency || '₹';
-  [0, -maxV/2, -maxV].forEach(v => {
+  [0, -range/2, -range].forEach(v => {
     const y = toY(v);
     ctx.strokeStyle=gridColor; ctx.lineWidth=1; ctx.setLineDash([3,3]);
     ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle=labelColor; ctx.font='9px monospace';
-    ctx.fillText((v<0?'-':'')+cur+llAmt(v), 2, y+3, pad.left-4);
+    ctx.fillText(anAxis(v, cur), 2, y+3);
   });
   ctx.beginPath();
   points.forEach((p,i) => { i===0?ctx.moveTo(toX(i),toY(p.val)):ctx.lineTo(toX(i),toY(p.val)); });
   ctx.lineTo(toX(points.length-1), toY(0)); ctx.lineTo(toX(0), toY(0)); ctx.closePath();
   const grad = ctx.createLinearGradient(0,pad.top,0,H-pad.bottom);
-  grad.addColorStop(0,'rgba(239,68,68,0)'); grad.addColorStop(1,'rgba(239,68,68,0.2)');
+  grad.addColorStop(0,'rgba(239,68,68,0)'); grad.addColorStop(1,'rgba(239,68,68,0.25)');
   ctx.fillStyle = grad; ctx.fill();
   ctx.beginPath();
   points.forEach((p,i) => { i===0?ctx.moveTo(toX(i),toY(p.val)):ctx.lineTo(toX(i),toY(p.val)); });
@@ -7715,7 +7732,7 @@ function renderDrawdownChart() {
     ctx.beginPath(); ctx.arc(toX(i),toY(p.val),3,0,Math.PI*2); ctx.fill();
   });
   canvas.chartType = 'drawdown';
-  canvas.chartData = { pad, cW, cH, minV: -maxV, maxV: 0, range: maxV, points };
+  canvas.chartData = { pad, cW, cH, minV: -range, maxV: 0, range, points };
 }
 function renderStrategyPerformanceCharts() {
   const container = document.getElementById('strategyChartsContainer');
@@ -10300,7 +10317,7 @@ function renderPieCharts() {
 }
 
 function renderPnlChart() {
-  const trades = [...getModeTrades(anFilterMode)].sort((a,b)=>a.date.localeCompare(b.date));
+  const trades = [...anClosedTrades(), ...llOpenTrades(getModeTrades(anFilterMode))];
   const canvas = document.getElementById('pnlChart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
@@ -10315,11 +10332,11 @@ function renderPnlChart() {
   const labelColor = isDark?'#fff':'#000';
 
   let cum = 0;
-  const points = [{date:'start', val:0}, ...trades.map(t => { cum += (parseFloat(t.pnl)||0); return {date: t.date, val: cum}; })];
+  const points = [{date:'start', val:0}, ...trades.map(t => { cum += parseFloat(t.pnl); return {date: t.date, val: cum}; })];
   const vals = points.map(p=>p.val);
   const minV = Math.min(0, ...vals), maxV = Math.max(0, ...vals);
   const range = maxV - minV || 1;
-  const pad = {top:20,right:14,bottom:28,left:64};
+  const pad = {top:20,right:14,bottom:28,left:50};
   const cW = W-pad.left-pad.right, cH = H-pad.top-pad.bottom;
   const toY = v => pad.top + cH*(1-(v-minV)/range);
   const toX = i => pad.left + i*(cW/(points.length-1||1));
@@ -10332,7 +10349,7 @@ function renderPnlChart() {
     ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle=labelColor; ctx.font='9px monospace';
-    ctx.fillText((v<0?'-':'+')+cur+llAmt(v), 0, y+3, pad.left-4);
+    ctx.fillText((v>0?'+':'')+anAxis(v, cur), 0, y+3);
   });
 
   // Zero line
@@ -11014,7 +11031,7 @@ function setupChartInteractivity() {
         if (canvas.chartType === 'pnl') {
           tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--green)">Cumulative P&L: <b>${llPnl(pt.val, cur)}</b></div>`;
         } else {
-          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${pt.val<0?'-':''}${cur}${llAmt(pt.val)}</b></div>`;
+          tooltipHtml = `<div>📅 <b>${pt.date}</b></div><div style="margin-top:4px;color:var(--red)">Drawdown: <b>${pt.val ? llPnl(pt.val, cur) : cur + llAmt(0)}</b></div>`;
         }
       } else if (canvas.chartType === 'incomeExpense') {
         const { pad, cW, cH, months, incomeData, expenseData, maxVal } = canvas.chartData;
@@ -22272,6 +22289,8 @@ window.mdEnhance=function(host,X){
         const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0');
         tr = tjRange === 'today' ? all.filter(x => (x.date || '') === cut) : all.filter(x => (x.date || '') >= cut);
       }
+      const open = (rfRes === 'all' || rfRes === 'ongoing') ? llOpenTrades(getModeTrades(tjFilterMode).filter(x => !rfSym || (x.symbol || '').toUpperCase().includes(rfSym))) : [];
+      const closedN = tr.length; tr = tr.concat(open);
       if (!host.querySelector('.tj-flt')) {
         host.innerHTML = `<div class="tj-flt" style="grid-column:1/-1">
           <span class="tj-flt-l">📈 Performance curves</span>
@@ -22299,15 +22318,15 @@ window.mdEnhance=function(host,X){
         ['all', 'live', 'paper'].forEach(m => { const b = $('tj-mode-' + m); if (b) b.className = 'btn ' + (m === tjFilterMode ? 'btn-primary' : 'btn-ghost') + ' btn-sm'; });
       }
       const cntEl = host.querySelector('.tj-flt-n');
-      if (cntEl) cntEl.textContent = `${tr.length} closed trade${tr.length === 1 ? '' : 's'}${tjRange === 'all' ? '' : tjRange === 'today' ? ' · today' : ' · last ' + TJ_DAYS[tjRange] + ' days'}`;
+      if (cntEl) cntEl.textContent = `${closedN} closed · ${open.length} open${tjRange === 'all' ? '' : tjRange === 'today' ? ' · today' : ' · last ' + TJ_DAYS[tjRange] + ' days'}`;
       const body = $('tjCurvesBody');
-      if (!tr.length) { body.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:12px;">No closed trades ' + (tjRange === 'all' ? 'for the selected filters.' : 'in this period. Try a longer range or different filter.') + '</div>'; return; }
+      if (!tr.length) { body.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:12px;">No trades ' + (tjRange === 'all' ? 'for the selected filters.' : 'in this period. Try a longer range or different filter.') + '</div>'; return; }
       let cum = 0, peak = 0, mdd = 0; const eq = [{ d: 'start', v: 0 }], dd = [{ d: 'start', v: 0 }];
       tr.forEach(x => { const pn = parseFloat(x.pnl); cum += pn; peak = Math.max(peak, cum); mdd = Math.max(mdd, peak - cum); const o = { d: x.date, s: x.symbol || '', p: pn }; eq.push({ ...o, v: Math.round(cum * 100) / 100 }); dd.push({ ...o, v: -Math.round((peak - cum) * 100) / 100 }); });
       const hw = host.clientWidth || 0, cols = hw >= 640 ? 2 : 1, W = hw ? Math.max(280, Math.min(1200, Math.floor((hw - (cols - 1) * 14) / cols) - 28)) : 560;
       const money = v => (v < 0 ? '-' : '') + cur + llAmt(v);
       body.innerHTML = `<div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Cumulative P&amp;L Curve</div></div>
-        <div class="tj-chips"><span>Net <b style="color:${cum >= 0 ? 'var(--green)' : 'var(--red)'}">${money(cum)}</b></span><span>Peak <b>${money(peak)}</b></span><span>${tr.length} closed trades</span></div>${tjSvg(eq, 'eq', W)}</div>
+        <div class="tj-chips"><span>Net <b style="color:${cum >= 0 ? 'var(--green)' : 'var(--red)'}">${money(cum)}</b></span><span>Peak <b>${money(peak)}</b></span><span>${closedN} closed · ${open.length} open</span></div>${tjSvg(eq, 'eq', W)}</div>
         <div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-red"></div>Drawdown Chart</div></div>
         <div class="tj-chips"><span>Max drawdown <b style="color:var(--red)">${money(-mdd)}</b></span><span>Now <b>${money(dd[dd.length - 1].v)}</b></span></div>${tjSvg(dd, 'dd', W)}</div>`;
       tjHover(body, eq, dd, cur);

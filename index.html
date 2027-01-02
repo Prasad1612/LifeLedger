@@ -17555,7 +17555,7 @@ const MCP = (() => {
     const smallSys = () => js
       ? `Reply with ONE JSON object only.\nToday: ${addDays(0)}\nKeys: ${E.f.map(f => f.k).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nEXAMPLE\nUser: ${smallExU[A] || smallExU.edit}\nJSON: ${JSON.stringify(smallExJ[A] || smallExJ.edit)}` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\nJSON: ${JSON.stringify({ action: 'add', entity: ek, fields: SAMPLE[ek].f })}` : '')
       : `Copy the user's words into form lines. Reply with the lines only.\nToday is ${addDays(0)}.\nFields: ${E.f.map(f => f.l).join(', ')}` + (A !== 'add' ? `\n${(pack.match(/^EXISTING .*$/m) || [''])[0]}\nEXAMPLE\nUser: ${smallExU[A] || smallExU.edit}\n${smallExL[A] || smallExL.edit}` : SAMPLE[ek] ? `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n${exLines(ek)}` : '');
-    const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into|<existing name>|exact existing name|Give only the fields that change|Give no fields/.test(String(o));
+    const leaked = o => /DATES:|SYSTEM HINTS|PLAYBOOK|ENTITY:|REQUIRED:|MODE (?:QUICK|NORMAL|DEEP)|Never write the word|Copy the user's words into|Reply with ONE JSON object only|^Keys:\s|<existing name>|exact existing name|Give only the fields that change|Give no fields/.test(String(o));
     const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
     let rf = {}; if (A === 'add' && !cfg.sysoff) { try { rf = extract(E, text, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(text), ...(rf.mode ? { mode: rf.mode } : {}) }; } catch (e) {} }
@@ -17607,7 +17607,7 @@ const MCP = (() => {
     if (v.A === 'add' && !cfg.sysoff && v.ek && ENT[v.ek]) { try { smartFill(v.ek, v.fields, text).forEach(o => { src[o.k] = 'sys'; notes.push(o.why); }); const uv = usualVals(v.ek); if (uv) notes.push('Your usual values on this tab (used when you leave a field out): ' + uv); } catch (e) {} }
     const E2 = ENT[v.ek];
     if (v.A === 'edit' && !cfg.sysoff && E2 && E2.ti) {
-      const rm = text.match(new RegExp('\\brename\\s+(?:(?:a|an|the|my)\\s+)?(?:' + E2.al + '\\s+)?(.+?)\\s+(?:to|as|into)\\s+(.+)$', 'i'));
+      const rm = text.match(new RegExp('\\brename\\s+(?:(?:a|an|the|my)\\s+)?(?:' + E2.al + '\\s+)?(.+?)\\s+(?:to|as|into)\\s+(.+?)[.!?\\s]*$', 'i'));
       if (rm) {
         const oldT = rm[1].trim(), newT = rm[2].trim();
         if (oldT && newT) {
@@ -18023,15 +18023,17 @@ const MCP = (() => {
     if (!(force && force.D) && hasModel) {
       const s2 = card.step(aiName() + ' guess (knows my tools + tabs)'); let G = null;
       try {
+        const qClean = String(q).replace(/\s+/g, ' ').trim();
         if (isTiny()) {
-          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + q.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
+          raw = await callModel(ROUTER_SYS_LINES_TINY(), 'User: ' + qClean.slice(0, 320) + '\nscope:', false, 64, 0, s2.live, true);
           G = cleanGuess(lineGuess('scope: ' + String(raw).replace(/^\s*scope\s*[:=]\s*/i, '').split(/\n\s*User:/)[0]));
         } else {
-          raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
+          raw = await callModel(ROUTER_SYS(), 'User: ' + qClean.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320, undefined, s2.live);
           G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
-          if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
+          if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + qClean.slice(0, 400) + '\nscope:', false, 90, undefined, s2.live); G = cleanGuess(lineGuess('scope:' + raw)); }
         }
       } catch (e) {}
+      if (userStopped) { card.finish('Stopped'); return true; }
       if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a usable router answer)\n' + String(raw || '').slice(0, 300));
       M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
     } else if (!hasModel) card.step('AI router: no model loaded').ok('rules decide');

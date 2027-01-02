@@ -143,7 +143,7 @@ Retrieval depends on the **model tier**:
 
 | Tier | Models | Behaviour |
 |---|---|---|
-| **tiny** | Gemma 3 270M | Compact 4-line router (`ROUTER_SYS_LINES_TINY()`: `scope`, `need`, `tab`, `entity` with 3 pure examples and `tinyGuess()` fallback). Action field fill follows your **Output format** setting (Lines or JSON). 3 short retrieved chunks, 3 rounds |
+| **tiny** | Gemma 3 270M | Skips the AI router when rules already name the item or in Mixed mode (uses Rules + optional Decision Maker to avoid 270M echoes/hallucinations). AI-only mode still runs the router. Action field fill follows your **Output format** setting (Lines or JSON). 3 short retrieved chunks, 3 rounds |
 | **mid** | Gemma 4 E2B and similar | Full capability briefing. The model may classify and plan. 6 chunks, 5 rounds |
 
 ---
